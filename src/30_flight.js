@@ -55,7 +55,9 @@ const Climb=(()=>{
   d*=o.warp;const n=Math.ceil(d/.25);d/=n;
   for(let i=0;i<n&&!o.done;i++){
    const S=o.st[o.stage],r=o.R+o.h,v=Math.hypot(o.vx,o.vy),rho=rhoAt(o,o.h),thin=o.rho0?1-Math.min(1,rho/1.225):1;
-   o.g=guide(o);o.th=clamp(o.th+steer*.030*d*(easy?1:1.25),-.2,2.6);if(easy)o.th=clamp(o.th,o.g-.15,o.g+.15); // in Beginner the computer keeps the nose near the way
+   o.g=guide(o);o.th=clamp(o.th+steer*.030*d*(easy?1:1.25),-.2,2.6);if(easy){let k=1; // in Beginner the computer keeps the nose near the way, and pulls it up when a stick held to the right would cost the climb
+    if(o.E){const u=Math.min(o.h*.03,700*(1-clamp(o.vx/o.vo))**2);k=clamp((o.vy-u)/(20+u*.3),-1,1)}o.th=clamp(o.th,o.g-.15,o.g+.15*k)}
+   {const up=.1+Math.max(0,o.h-(o.E?0:o.w.from*1e3))/400;o.th=clamp(o.th,-up,up)} // near the ground it stays upright, so it cannot tip over on the pad
    if(easy&&Math.abs(steer)<.1||o.auto)o.th+=(o.g-o.th)*Math.min(1,.22*d);
    // Engines push harder and use fuel better in space. They throttle down where the air pushes hardest, and before the crew feels more than 4 g.
    const slow=clamp(1.35-(o.q||0)/9e4,.68,1);let F=o.prop>0?S.F*thr*slow*lerp(S.sl,1,thin):0;if(F/o.m>4*G0)F=4*G0*o.m;
@@ -66,7 +68,7 @@ const Climb=(()=>{
    const vx=o.vx,vy=o.vy;o.vy+=(a*Math.cos(o.th)-D*(v?vy/v:0)-gr+vx*vx/r)*d;o.vx+=(a*Math.sin(o.th)-D*(v?vx/v:0)-vx*vy/r)*d;
    o.h+=o.vy*d;o.x=(o.x||0)+o.vx/r*d;o.t+=d;o.maxQ=Math.max(o.maxQ,o.q);o.G=a/G0;o.maxG=Math.max(o.maxG,o.G);
    if(a)o.off+=Math.abs(o.th-o.g)*d;
-   const base=o.E?0:o.w.from*1e3;if(o.h<base){o.h=base;o.vy=Math.max(0,o.vy);o.vx*=o.E?0:1}
+   const base=o.E?0:o.w.from*1e3;if(o.h<base){o.h=base;o.vy=Math.max(0,o.vy);o.vx=0}
    if(o.prop<=1e-9&&o.stage<o.st.length-1){o.stage++;o.m=o.st[o.stage].m0;o.prop=o.st[o.stage].prop;o.staged=1}
    // Done when the path misses the ground and the thick air all the way around: that is an orbit
    if(o.vx>=o.vo*.97&&o.h>(o.E?120e3:o.ht*.3))o.low=lowest(o);
@@ -100,13 +102,15 @@ const Entry=(()=>{const RE=6371e3,MU=398600e9,BC=360,LD=.32,NOSE=5;
   return o};
  // The safe lane is the path that the computer would fly: height for each speed
  const lane=w=>{const o=make(w),L=[[o.v,o.h]];o.auto=1;for(let i=0;i<4000&&!o.done;i++){step(o,1/30,0,1);if(i%6===0&&o.v<L[L.length-1][0])L.push([o.v,o.h])}return L};
- const laneAt=(L,v)=>{for(let i=1;i<L.length;i++)if(L[i][0]<=v){const[a,b]=L[i-1],[c,e]=L[i];return lerp(b,e,clamp((a-v)/(a-c||1)))}return L[L.length-1][1]};
+ // While it still falls faster and faster, only being below the start of the lane counts: the air is too thin to change much
+ const laneAt=(L,v,h)=>{if(h!==undefined&&L[1]&&v>L[1][0])return clamp(h,L[1][1],L[0][1]);for(let i=1;i<L.length;i++)if(L[i][0]<=v){const[a,b]=L[i-1],[c,e]=L[i];return lerp(b,e,clamp((a-v)/(a-c||1)))}return L[L.length-1][1]};
  return{make,step,flux,glowT,lane,laneAt}})();
 
 // Landing: a lander over the real terrain. It has mass that falls as fuel burns, it turns slowly, and it feels the air and the wind.
 const Lander=(()=>{const M=1500,A=12,VOL=2;let m=null,flame,ch,P; // kg when full, m² of drag area, m³ of air pushed aside
  // Drag area of the open parachutes, m². Mars needs huge ones. On Titan one small one is enough. Venus needs none: a drag ring does it.
  const CHUTE={mars:320,titan:60,venus:0,trap:320},SIZE={titan:.43},START={mars:1500,venus:210,titan:190,trap:430};
+ const gnd=(x,z)=>Math.max(Land.h(x,z),Land.lake-.7); // on a lake the lander floats
  const dens=w=>w.kind>1&&w.kind!==3,ca=(w,on)=>A+(on?CHUTE[w.id]??20:0);
  // Full tank = 47 s (Advanced) or 59 s (Beginner) of full thrust. What that weighs follows from the exhaust speed.
  const burnRate=easy=>easy?.017:.021,load=(w,easy)=>Math.min(.6,2.6*w.g/((w.star?9000:3050)*burnRate(easy)));
@@ -123,7 +127,7 @@ const Lander=(()=>{const M=1500,A=12,VOL=2;let m=null,flame,ch,P; // kg when ful
  // The steady falling speed: the push of the air equals the weight (less the little bit that floats)
  const lift=(w,mass)=>w.rho*VOL/mass,term=(w,c,mass=M)=>w.rho?Math.sqrt(2*mass*w.g*(1-lift(w,mass))/(w.rho*ca(w,c))):Infinity;
  function step(d,inp,easy){
-  const w=P.w,h=P.y-Land.h(P.x,P.z),help=easy||P.auto;P.t+=d;P.h=h;
+  const w=P.w,h=P.y-gnd(P.x,P.z),help=easy||P.auto;P.t+=d;P.h=h;
   P.m=M*(1-load(w,easy)*(1-P.fuel));
   const a=P.F*M/P.m,g=w.g*(1-lift(w,P.m)),net=a-g;            // the lighter it gets, the harder the same engine pushes
   let thr=inp.go&&P.fuel>0?1:0,ix=inp.x,iy=inp.y;
@@ -136,7 +140,7 @@ const Lander=(()=>{const M=1500,A=12,VOL=2;let m=null,flame,ch,P; // kg when ful
   // where the air alone cannot land you, the parachute is let go before the engine takes over
   if(P.chute===1&&w.id!=='titan'&&(inp.go||inp.brk||P.burn||h<(w.id==='mars'?300:110)))P.chute=2;
   P.thr+=(thr-P.thr)*Math.min(1,d*5);if(P.fuel<=0)P.thr=0;   // an engine needs about a fifth of a second to answer
-  P.fuel=Math.max(0,P.fuel-P.thr*d*burnRate(easy));
+  P.fuel=Math.max(0,P.fuel-P.thr*d*burnRate(easy)/(P.tank||1)); // tank: bigger tanks last longer
   if(help&&Math.hypot(ix,iy)<.12){
    const D=Math.hypot(P.x,P.z)||1,vd=Math.min(16,D*.12),wx=-P.x/D*vd,wz=-P.z/D*vd,k=P.thr>.3?.145/Math.max(.5,w.g/3):w.rho>1?.35:.11;
    ix=clamp((wx-P.vx)*k,-.8,.8);iy=clamp((wz-P.vz)*k,-.8,.8);P.hands=1}else P.hands=0;
@@ -151,7 +155,7 @@ const Lander=(()=>{const M=1500,A=12,VOL=2;let m=null,flame,ch,P; // kg when ful
   P.vx+=(T*Math.sin(P.tx)+P.tx*(side+wing))*d;P.vz+=(T*Math.sin(P.tz)+P.tz*(side+wing))*d;P.vy+=(T*cs-g)*d;
   const f=1/(1+dr*d);P.vx=wi+(P.vx-wi)*f;P.vz=wi*.4+(P.vz-wi*.4)*f;P.vy*=f;
   P.x+=P.vx*d;P.y+=P.vy*d;P.z+=P.vz*d;
-  if(P.y-Land.h(P.x,P.z)<=.05){P.hit=Math.hypot(P.vy,Math.hypot(P.vx,P.vz)*.8);P.off=Math.hypot(P.x,P.z);P.y=Land.h(P.x,P.z);P.done=1;P.vx=P.vy=P.vz=0;P.thr=0}
+  if(P.y-gnd(P.x,P.z)<=.05){P.hit=Math.hypot(P.vy,Math.hypot(P.vx,P.vz)*.8);P.off=Math.hypot(P.x,P.z);P.y=gnd(P.x,P.z);P.wet=P.y>Land.h(P.x,P.z);P.done=1;P.vx=P.vy=P.vz=0;P.thr=0}
   pose();return P}
  function pose(){m.position.set(P.x,P.y,P.z);m.rotation.set(P.tz,0,-P.tx);flame.material.uniforms.uP.value=P.thr;flame.material.uniforms.uW.value=P.w.rho>.5?0:.8;
   flame.visible=P.thr>.02;ch.visible=P.chute===1&&!P.done;if(P.done)m.rotation.set(0,0,0)}
