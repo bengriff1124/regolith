@@ -24,6 +24,8 @@ const adopt=()=>{try{const s=localStorage.getItem(KEY);if(!s||s===disk)return;co
 addEventListener('storage',e=>{if(e.key===KEY)adopt()});
 const spd=v=>SAVE.units==='km'?v*3.6:v*2.237,spdU=()=>SAVE.units==='km'?'km/h':'mph';
 const dist=m=>SAVE.units==='km'?(m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(m<1e4?1:0)} km`):(m<300?`${Math.round(m*3.281/10)*10} ft`:`${(m/1609.3).toFixed(m<16000?1:0)} mi`);
+// speeds and heights in flight: km/s and m, or mi/s, mph and ft
+const metric=()=>SAVE.units==='km',kms=v=>metric()?`${(v/1e3).toFixed(1)} km/s`:`${(v/1609.3).toFixed(1)} mi/s`,mps=v=>metric()?`${v.toFixed(1)} m/s`:`${(v*2.237).toFixed(1)} mph`,len=m=>metric()?`${num(Math.round(m))} m`:`${num(Math.round(m*3.281))} ft`,high=m=>metric()?(m<1e4?len(m):`${num(m/1e3)} km`):m<3e3?len(m):`${num(m/1609.3)} mi`;
 const temp=c=>SAVE.units==='km'?`${num(c)}°C`:`${num(c*1.8+32)}°F`;
 
 // The state of the current mission
