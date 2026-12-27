@@ -31,5 +31,7 @@ Plain scripts, no bundler. `tools/build.sh` joins `src/*.html` and `src/*.js` in
 `WORLDS` are places to land. `GALS` are galaxies. `ALL` is both. `G.inGal` is true while flying in a galaxy.
 `window.rego` exposes the game to tests. `regoStop` stops the loop, `regoSkip=N` draws one frame in N.
 
+`tools/site.sh` adds `site/` (icon, install, offline copy) and makes `_site/`. A push to `main` puts that on GitHub Pages, so `main` must always work.
+
 ## Before you finish
 Run `tools/build.sh`, `tools/bot.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.
