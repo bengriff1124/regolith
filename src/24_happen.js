@@ -53,7 +53,8 @@ const Scar=(()=>{const L=[],MAX=4,NB=46,h0=Land.h,o=new THREE.Object3D(),col=new
  Land.h=(x,z)=>{let y=h0(x,z);for(const c of L)y+=shape(c,x,z);return Shake.a>0?y+Shake.a*Shake.n(U.uT.value-(x+z)*.006,0):y};
  Land.nor=(x,z,o,e=1.6)=>{const h=Land.h;return o.set(h(x-e,z)-h(x+e,z),2*e,h(x,z-e)-h(x,z+e)).normalize()};
  // old stones that lay where the crater is now are gone
- Land.hit=(x,z)=>L.some(c=>Math.hypot(x-c.x,z-c.z)<c.R*1.15);
+ const taken=Land.taken=[]; // field rocks that a quake shook loose: they have their own body now
+ Land.hit=(x,z)=>taken.some(q=>Math.abs(q[0]-x)<.02&&Math.abs(q[1]-z)<.02)||L.some(c=>Math.hypot(x-c.x,z-c.z)<c.R*1.15);
  // Every grain flies its own arc. The first ones, from the middle, are the fastest; the last ones just roll over the rim.
  // Speed at the start: .6 sqrt(g R) (x/R)^-2, about 45 degrees up (scaling law for craters in sand)
  const n=12000,g=new THREE.BufferGeometry(),A=new Float32Array(n*4),K=new Float32Array(n*3),r=rng(5);for(let i=0;i<n;i++){A.set([r(),r(),r(),r()],i*4);K[i*3]=i%2}
@@ -104,7 +105,7 @@ void main(){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;vO=0.;vL=vec3(0.);vK=p
   if(ch)sync();
   if(act){const a=act.age;u.eQ.value.set(act.p,a,act.g,act.T);u.eP.value=innerHeight*R.getPixelRatio()/Math.tan(cam.fov*DEG/2);g.setDrawRange(0,[2400,6000,n][Q.tier]);
    const s=(calm?.25:1)*(Q.tier?1:.3)*Math.min(1,a/.02)*(Math.exp(-a/.085)+.05*Math.exp(-a/.5));fu.fI.value=s;F.visible=s>.003;U.uFl.value.w=s>.003?s*2600:0;if(a>26||a*act.g>70){P.visible=false;F.visible=false;U.uFl.value.w=0;act=null}}}
- function clear(){L.length=0;act=null;P.visible=F.visible=false;U.uFl.value.w=0;if(B)B.count=0;sync()}
+ function clear(){L.length=0;taken.length=0;act=null;P.visible=F.visible=false;U.uFl.value.w=0;if(B)B.count=0;sync()}
  // draws everything once with nothing in it, so that the graphics chip has it ready before the first flash
  const warm=v=>{if(act)return;if(v){blocks();u.eQ.value.set(0,-9,1,1);fu.fI.value=0;g.setDrawRange(0,3)}P.visible=F.visible=!!v};
  return{hit,step,clear,free,warm,L}})();
@@ -133,18 +134,23 @@ void main(){vec2 q=vT.xy;float w=vT.w,e=.02*w+length(vW-cameraPosition)*.0008,h=
 const Tumble=(()=>{const V3=THREE.Vector3,r=new V3(),n=new V3(),t=new V3(),a=new V3(),b=new V3(),low=new V3(),dq=new THREE.Quaternion(),hull=new Map();
  // the 60 corners that stick out most
  const corners=g=>{let H=hull.get(g);if(H)return H;H=[];const P=g.attributes.position;for(let i=0;i<60;i++){const y=1-2*(i+.5)/60,s=Math.sqrt(1-y*y),f=i*2.39996,x=Math.cos(f)*s,z=Math.sin(f)*s;let k=0,m=-9;for(let j=0;j<P.count;j++){const q=P.getX(j)*x+P.getY(j)*y+P.getZ(j)*z;if(q>m){m=q;k=j}}H.push(new V3().fromBufferAttribute(P,k))}hull.set(g,H);return H};
- return{make(m,x,z,vx,vz){const s=m.scale.x,B={m,s,p:m.position.set(x,Land.h(x,z)+s*1.2,z),v:new V3(vx,.6,vz),w:new V3(vz/s,0,-vx/s),H:corners(m.geometry).map(q=>q.clone().multiply(m.scale)),I:.4*s*s*.85,tr:{},on:0,rest:0,puff:0};m.quaternion.set(Math.random()-.5,Math.random()-.5,Math.random()-.5,Math.random()).normalize();return B},
-  step(B,d){if(B.rest>.6)return;const g=G.w.g,so=soilOf(),N=Math.max(1,Math.ceil(d/.005)),h=d/N,p=B.p,v=B.v,w=B.w,Q0=B.m.quaternion,drag=.09*(G.w.rho||0)/1000/B.s;let on=0,kick=0;
-   for(let k=0;k<N;k++){v.y-=g*h;v.multiplyScalar(1-Math.min(.3,drag*v.length()*h));p.addScaledVector(v,h);dq.set(w.x*h/2,w.y*h/2,w.z*h/2,1);Q0.premultiply(dq).normalize();if(k%4===0){Land.nor(p.x,p.z,n,.7);B.gy=Land.h(p.x,p.z);B.gx=p.x;B.gz=p.z}
+ // B.hold: still stuck in the soil. B.push: seconds left in which the strong waves drive it on, at up to V along kx, kz
+ return{make(m){const s=m.scale.x,B={m,s,p:m.position,v:new V3(),w:new V3(),hold:1,push:0,V:0,kx:0,kz:0,sp:0,x0:m.position.clone(),q0:m.quaternion.clone(),H:corners(m.geometry).map(q=>q.clone().multiply(m.scale)),I:.4*s*s*.85,tr:{},on:0,rest:0,puff:0};return B},
+  // soil runs off the top while it rocks in its hollow
+  rattle(B,d,k){const t=U.uT.value,a=k*.05;B.p.copy(B.x0);B.p.y+=Math.abs(Shake.n(t,B.s*9))*k*.02;dq.set(Shake.n(t,B.s*5)*a,0,Shake.n(t,B.s*7)*a,1).normalize();B.m.quaternion.copy(B.q0).premultiply(dq);
+   if(Math.random()<d*22*k){const f=Math.random()*TAU,c=Math.cos(f),e=Math.sin(f);Dust.put(B.p.x+c*B.s*.75,B.p.y+B.s*(.1+.5*Math.random()),B.p.z+e*B.s*.75,c*(.3+Math.random()*.5),.15+.3*Math.random(),e*(.3+Math.random()*.5),.14+B.s*.22,.6)}},
+  free(B,vx,vz,T){B.hold=0;B.push=T;B.age=0;B.V=Math.hypot(vx,vz);B.kx=vx/B.V;B.kz=vz/B.V;B.tr={};for(let i=0;i<9;i++){const f=i*.7;Dust.put(B.p.x+Math.cos(f)*B.s,B.p.y-B.s*.1,B.p.z+Math.sin(f)*B.s,Math.cos(f)*.7+vx*.12,.5+Math.random()*.9,Math.sin(f)*.7+vz*.12,.2+B.s*.3,.6)}},
+  step(B,d){if(B.hold||B.rest>.6)return;const g=G.w.g,so=soilOf(),N=Math.max(1,Math.ceil(d/.005)),h=d/N,p=B.p,v=B.v,w=B.w,Q0=B.m.quaternion,drag=.09*(G.w.rho||0)/1000/B.s;let on=0,kick=0;
+   for(let k=0;k<N;k++){v.y-=g*h;if(B.push>0){B.push-=h;B.age+=h;if(v.x*B.kx+v.z*B.kz<B.V){const a=(B.V/.9+.8*g)*h;v.x+=B.kx*a;v.z+=B.kz*a;w.x+=B.kz*a/B.s;w.z-=B.kx*a/B.s}}v.multiplyScalar(1-Math.min(.3,drag*v.length()*h));p.addScaledVector(v,h);dq.set(w.x*h/2,w.y*h/2,w.z*h/2,1);Q0.premultiply(dq).normalize();if(k%4===0){Land.nor(p.x,p.z,n,.7);B.gy=Land.h(p.x,p.z);B.gx=p.x;B.gz=p.z}
     const gd=(p.x-B.gx)*n.x+(p.y-B.gy)*n.y+(p.z-B.gz)*n.z;if(gd>B.s*1.5)continue;let m=1e9;for(const c of B.H){r.copy(c).applyQuaternion(Q0);const q=r.dot(n);if(q<m){m=q;low.copy(r)}}
-    const pen=-(gd+m)-so.sink*1.2;if(pen<0)continue;on=1;p.addScaledVector(n,pen);t.crossVectors(w,low).add(v);const vn=t.dot(n);if(vn>=0)continue;kick=Math.max(kick,-vn);
+    const pen=-(gd+m)-so.sink*1.2;if(pen<0)continue;on=1;p.addScaledVector(n,B.push>0&&B.age<.9?Math.min(pen,h*B.s*1.3):pen);t.crossVectors(w,low).add(v);const vn=t.dot(n);if(vn>=0)continue;kick=Math.max(kick,-vn);
     a.crossVectors(low,n);const jn=-(1+(vn<-.8?.28:0))*vn/(1+a.lengthSq()/B.I);t.addScaledVector(n,-vn);const vt=t.length();b.copy(n).multiplyScalar(jn);
     if(vt>1e-4){t.multiplyScalar(1/vt);a.crossVectors(low,t);b.addScaledVector(t,-Math.min(.75*jn,vt/(1+a.lengthSq()/B.I)))}v.add(b);w.addScaledVector(a.crossVectors(low,b),1/B.I);
     // soft ground takes a little speed at every moment of contact
     const V=v.length(),c=Math.max(0,1-(so.rr*.9*g*h)/Math.max(V,.05));v.multiplyScalar(c);w.multiplyScalar(c*(1-h*.25))}
    B.on=on;B.kick=kick;B.sp=Math.hypot(v.x,v.z);if(B.sp<.25&&w.length()<.4&&on)B.rest+=d;else B.rest=0;
    Trails.put(B.tr,p.x,p.z,B.s*.62,p.y-Land.h(p.x,p.z)<B.s*1.05&&B.sp>.25);
-   if(on&&B.sp>1){B.puff+=B.sp*d;if(B.puff>.8||kick>1.2){B.puff=0;for(let i=0;i<2;i++)Dust.put(p.x+(Math.random()-.5)*B.s,B.gy+.08,p.z+(Math.random()-.5)*B.s,v.x*.35+(Math.random()-.5)*1.5,.5+Math.min(2,kick)*.6+Math.random(),v.z*.35+(Math.random()-.5)*1.5,.12+B.s*.12,.3)}}}}})();
+   if(on&&B.sp>1){B.puff+=B.sp*d;if(B.puff>.45||kick>1.2){B.puff=0;for(let i=0;i<3;i++)Dust.put(p.x+(Math.random()-.5)*B.s,B.gy+.08,p.z+(Math.random()-.5)*B.s,v.x*.35+(Math.random()-.5)*1.5,.5+Math.min(2,kick)*.6+Math.random(),v.z*.35+(Math.random()-.5)*1.5,.16+B.s*.28,.5)}}}}})();
 
 // ----- methane rain. Each drop hangs in the world and falls at 1.6 m/s; a camera that moves sees it as a short streak -----
 const Rain=(()=>{const n=3600,g=new THREE.InstancedBufferGeometry(),q=new THREE.PlaneGeometry(2,2);g.index=q.index;g.setAttribute('position',q.attributes.position);const A=new Float32Array(n*4),r=rng(8);for(let i=0;i<n*4;i++)A[i]=r();g.setAttribute('aR',new THREE.InstancedBufferAttribute(A,4));
