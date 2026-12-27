@@ -90,7 +90,7 @@ const ROVERS=['pebble','mule','skipper','lantern'];
 function makeAstro(paint){return Kit.make('astro',Kit.mat({paint,dust:.28,low:.18}))}
 
 function makeRover(kind,look={}){const P=PILOTS[kind],g=new THREE.Group(),pm=new THREE.MeshStandardMaterial({color:look.paint||P.paint}),tm=new THREE.MeshStandardMaterial({color:look.trim||'#24282b'}),o={paint:pm.color,trim:tm.color};
- const mb=Kit.mat({...o,dust:.3,low:.3}),mw=Kit.mat({...o,dust:.62,low:.1,wear:.8}),ms=Kit.mat({...o,dust:.45,low:.12,wear:.7}),ma=Kit.mat({...o,dust:.26,low:.15}),body=Kit.make(ROVERS[kind],mb),h=Kit.geo(ROVERS[kind]).h;
+ const mb=Kit.mat({...o,dust:.3,low:.3}),mw=Kit.mat({...o,dust:.62,low:.1,wear:.8}),ms=Kit.mat({...o,dust:.32,low:.12,wear:.7}),ma=Kit.mat({...o,dust:.26,low:.15}),body=Kit.make(ROVERS[kind],mb),h=Kit.geo(ROVERS[kind]).h;
  const[px,py,pz,pw,ph]=h.plate,pl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),onLand(new THREE.MeshStandardMaterial({map:plateTex(SAVE.team||'Homeward'),roughness:.6})));pl.position.set(px,py,pz+.002);pl.receiveShadow=true;body.add(pl);g.add(body);
  const crew=h.seats.map(s=>{const a=Kit.make('astro',ma);a.position.set(...s);body.add(a);return a});
  // wheels, uprights with fenders, wishbones and spring legs. The driving code moves `st` and `w`; the rest follows here
