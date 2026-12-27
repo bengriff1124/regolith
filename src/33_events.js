@@ -26,6 +26,9 @@ const Events=(()=>{let grp=null,ev=null,rolls=[],hot=0,hotF=null,next=14,str=nul
 
  // ----- the bigger things -----
  const quakeWord=()=>G.w.id==='venus'||G.w.star?'The ground shakes':G.w.id==='europa'?'The ice cracks and shakes':G.w.id==='mars'?'A marsquake':'A moonquake';
+ // a small pointer of one fixed size on the screen, above each rock that comes loose
+ const PT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d');q.beginPath();q.moveTo(8,14);q.lineTo(56,14);q.lineTo(32,54);q.closePath();q.lineJoin='round';q.lineWidth=9;q.strokeStyle='#190700';q.stroke();q.lineWidth=3;q.strokeStyle=q.fillStyle='#ff6a2a';q.stroke();q.fill();const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;return new THREE.SpriteMaterial({map,color:'#ff7a50',depthTest:false,depthWrite:false,transparent:true,sizeAttenuation:false,toneMapped:false})})();
+ const unpoint=e=>{for(const r of e.R)if(r.pt){drop(r.pt);r.pt=null}};
  const START={
   // In 2013 a stone of about 40 kg made a crater 18 m wide on the Moon. This one is about half as wide
   meteor(e){let x,z,R,ok=0;for(let i=0;i<8&&!ok;i++){[x,z]=ahead(aim(e.V),62+Math.random()*24,(Math.random()-.5)*28);R=4.2+Math.random()*1.1;ok=dry(x,z)&&D(x,z)>=52&&Scar.free(x,z,R)&&Land.blocks(x,z)<.6}if(!ok)return 0;
@@ -37,7 +40,7 @@ const Events=(()=>{let grp=null,ev=null,rolls=[],hot=0,hotF=null,next=14,str=nul
      if(al<20||al>130||q<7||q>45||!dry(x,z))continue;const down=(Land.h(x,z)-Land.h(x-c0*Math.sign(sd)*8,z-s0*Math.sign(sd)*8))/8;C.push({I,i,t,x,z,s,al,sd,f:Math.abs(al-62)/40+Math.abs(q-16)/18-down*4-s*2.5})}});if(C.length>3)break}
    if(!C.length)return 0;C.sort((a,b)=>a.f-b.f);while(rolls.length>9)drop(rolls.shift().m);G.marks=G.marks.filter(m=>!m.rolled||rolls.some(r=>r.mk===m));
    Object.assign(e,{left:13,R:[],hit:0,name:quakeWord()});for(const c of C.slice(0,8)){c.I.getMatrixAt(c.i,m4);const k=new THREE.Color();if(c.I.instanceColor)c.I.getColorAt(c.i,k);const m=new THREE.Mesh(Rocks.I[c.t%3].geometry,RockFX.make({color:k,roughness:Rocks.mat.roughness}));
-     lightUp(m.material);m4.decompose(m.position,m.quaternion,m.scale);m.castShadow=m.receiveShadow=true;G0().add(m);Land.taken.push([m.position.x,m.position.z]);const r=Tumble.make(m);r.sd=c.sd;e.R.push(r);rolls.push(r)}
+     lightUp(m.material);m4.decompose(m.position,m.quaternion,m.scale);m.castShadow=m.receiveShadow=true;G0().add(m);Land.taken.push([m.position.x,m.position.z]);const r=Tumble.make(m);r.sd=c.sd;r.pt=new THREE.Sprite(PT);r.pt.scale.setScalar(.045);r.pt.renderOrder=9;G0().add(r.pt);e.R.push(r);rolls.push(r)}
    Rocks.move(cam.position.x,cam.position.z,true);Snd.thud();say(`${quakeWord()}. ${G.w.id==='europa'?'Ice blocks':'Rocks'} are coming loose. Dodge them.`,'warn');return 1},
   echo(e){const[x,z]=ahead(aim(e.V),58+Math.random()*30,(Math.random()<.5?-1:1)*(22+Math.random()*26));if(!dry(x,z))return 0;Object.assign(e,{x,z,left:52,hid:1,name:'Radar echo',bp:0});say('The radar hears something under the ground. Follow the signal.','now');return 1},
   rain(e){e.left=34;e.f=0;e.name='Methane rain';e.m=1;G.slick=.8;say('It rains liquid methane. The big drops fall as slowly as snow. Drive on to fill the rain gauge.','now');return 1},
@@ -51,12 +54,13 @@ const Events=(()=>{let grp=null,ev=null,rolls=[],hot=0,hotF=null,next=14,str=nul
     // each one lets go so that it crosses the way a little ahead of the rover, never right in front of it. Heavy worlds stop a rock sooner, so it needs more speed
     const a=aim(e.V),s0=Math.sin(a),c0=Math.cos(a),sp=Math.max(3,Math.abs(Rover.sp)),rr=soilOf().rr*G.w.g;
     for(const r of e.R)if(r.hold){Tumble.rattle(r,d,s);const dx=r.p.x-p.x,dz=r.p.z-p.z,al=dx*s0-dz*c0,sd=dx*c0+dz*s0,q=Math.abs(sd),V=Math.min(8.5,Math.sqrt(6+2.4*rr*(q+6)));if(t>1.4&&al>15&&al-13<sp*(q/(V*.8)+.9))Tumble.free(r,-c0*Math.sign(sd)*V,-s0*Math.sign(sd)*V,(q+5)/V)}
+    for(const r of e.R)if(r.pt){const al=(r.p.x-p.x)*s0-(r.p.z-p.z)*c0;r.pt.position.set(r.p.x,r.p.y+r.s+.35+Math.hypot(r.p.x-cam.position.x,r.p.z-cam.position.z)*.02,r.p.z);if(al<-2||r.hit||!r.hold&&r.rest>.3){drop(r.pt);r.pt=null}}
     for(const r of e.R){const s=r.s;if(!r.hold&&!r.hit&&r.sp>.6&&Math.hypot(r.p.x-p.x,r.p.z-p.z)<s+1.5&&Math.abs(r.p.y-p.y)<s+1.2){r.hit=1;e.hit++;Rover.hp=Math.max(.25,Rover.hp-.07);Rover.v.x+=r.v.x*.35;Rover.v.z+=r.v.z*.35;Rover.v.y+=.6;r.v.x*=-.4;r.v.z*=-.4;Snd.thud();shk=.6;pop('Bumped by a rolling rock')}}
     if(e.left<=0)e.hit?say('The ground is quiet again.'):win(60,'You dodged them all')},
   echo(e,d){const q=D(e.x,e.z);e.sig=clamp(1.08-q/105);e.bp-=d;if(e.bp<0){e.bp=lerp(1.3,.16,e.sig);Snd.tone(500+e.sig*900,.05,.06)}if(q<6){G0().add(Flags.make(e.x,e.z));win(80,'Found it');say(`The radar found it. ${ECHO[G.w.id]||'Layers of rock under the ground.'}`)}else if(e.left<=0)say('The signal is gone. You will hear another one.')},
   rain(e,d){if(Math.abs(Rover.sp)>1.5)e.f+=d/16;if(e.f>=1)win(60,'The rain gauge is full');else if(e.left<=0)say('The rain is over.')},
   devil(e,d){const m=e.m,s=m.mesh.userData.go;if(s.value<1)s.value=Math.min(1,s.value+d*.4);if(D(m.x,m.z)<16){Rover.v.x+=(Math.random()-.5)*d*3;Rover.v.z+=(Math.random()-.5)*d*3}const q=D(m.x,m.z),a=aim(e.V);e.x=m.x;e.z=m.z;const[gx,gz]=ahead(a,Math.min(60,q*.8));m.cx[0]+=clamp(gx-m.cx[0],-5*d,5*d);m.cx[1]+=clamp(gz-m.cx[1],-5*d,5*d);if(q<9){G.power+=40;win(50,'Clean panels');say('The dust is off the panels. You get 40 more seconds. Wind probably cleaned the rover Spirit like this in 2005.')}else if(e.left<=0)say('The dust devil has faded away.')}};
- function stop(){if(ev){if(ev.k==='rain')G.slick=1;if(ev.k==='devil'){ev.m.r0=70;ev.m.cx=[ev.m.x-Math.sin(ev.m.a)*70,ev.m.z-Math.cos(ev.m.a*1.3)*70];ev.m.mesh.userData.go.value=1}drop(ev.pole);Shake.a=0;ev=null}next=24+Math.random()*16}
+ function stop(){if(ev){if(ev.k==='quake')unpoint(ev);if(ev.k==='rain')G.slick=1;if(ev.k==='devil'){ev.m.r0=70;ev.m.cx=[ev.m.x-Math.sin(ev.m.a)*70,ev.m.z-Math.cos(ev.m.a*1.3)*70];ev.m.mesh.userData.go.value=1}drop(ev.pole);Shake.a=0;ev=null}next=24+Math.random()*16}
  function clear(){if(ev)stop();Scar.clear();Trails.clear();Rain.clear();rolls=[];lift.length=0;U.uDv.value.w=0;Shake.a=0;hot=3;str=null;strT=4;next=14;sum=0;G.slick=1;if(grp)while(grp.children.length)grp.remove(grp.children[0])}
  // things that go on after the event is over, or without one: soil that still falls, stones that still roll, ground that dries
  function world(d){if(hot>0){hot--;const air=G.w.rho>0;if(!air)Scar.warm(hot);if(hot===2){hotF=Flags.make(0,0);hotF.position.y-=60;G0().add(hotF)}if(!hot)drop(hotF)}
