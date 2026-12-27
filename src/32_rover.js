@@ -121,7 +121,7 @@ const Rover=(()=>{
   else if((tr+=d)>1&&on>2){tr=0;safe=[p.x-Math.sin(yw)*6,p.z+Math.cos(yw)*6]}
   if(on<1)X.airT+=d;else{if(X.airT>.55)X.landed=X.airT;X.airT=0}
   X.on=on;X.sp=Math.hypot(v.x,v.z)*(v.x*Math.sin(yw)-v.z*Math.cos(yw)<0?-1:1);
-  up.set(0,1,0).applyQuaternion(q);X.flip=up.y<.3&&V<2?X.flip+d:0;if(X.flip>1.4){place(p.x,p.z,yw);X.flip=0;X.righted=1}
+  up.set(0,1,0).applyQuaternion(q);X.flip=(up.y<.45||on<1&&p.y<Land.h(p.x,p.z)+.8)&&V<3?X.flip+d:0;if(X.flip>1.4){place(p.x,p.z,yw);X.flip=0;X.righted=1}
   if(G.mode==='drive'){if(DRAG()*V*V>.35)Learn.note('thickdrive');if(!o.easy&&X.slips[2]>.6&&soil.sink>.02&&X.sp<3&&(X.dig=(X.dig||0)+d)>2)Learn.note('sand')}
   // dust and tracks. A spinning wheel throws more dust, and throws it backwards.
   for(let i=0;i<4;i++){r.set(W4[i][0],0,W4[i][1]).applyQuaternion(q);const x=p.x+r.x,z=p.z+r.z,down=su[i]<REST-.03,sl=X.slips[i];
