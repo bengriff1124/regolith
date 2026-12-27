@@ -86,17 +86,17 @@ const Land=(()=>{
      // rafts: pieces of the old ridged ice, tilted and lifted, in a jumble of refrozen ice
      const n=13;const cell=(i,j)=>{const a=((i%n)+n)%n,b=((j%n)+n)%n;return[i+.2+.6*hash2(a,b,5),j+.2+.6*hash2(a,b,6),hash2(a,b,7),hash2(a,b,8)-.5,hash2(a,b,9)-.5]};
      each((k,u,v)=>{const x=u*n+F[k]*.55,z=v*n+E[k]*.10,I=Math.floor(x),J=Math.floor(z);let a=9,b=9,c=null;for(let q=-1;q<=1;q++)for(let p=-1;p<=1;p++){const o=cell(I+p,J+q),d=Math.hypot(o[0]-x,o[1]-z);if(d<a){b=a;a=d;c=o}else if(d<b)b=d}
-      const e=(b-a)*.5*P/n,raft=c[2]<.55?smooth(7,38,e):0,ht=9+c[2]*26;H[k]=H[k]*raft+raft*(ht+(c[3]*(x-c[0])+c[4]*(z-c[1]))*24)+(1-raft)*(E[k]*9+F[k]*9);put(k,1,(1-raft)*255);put(k,2,(1-raft)*(120+E[k]*170));put(k,3,raft<.7&&raft>.02?255:(1-raft)*140);put(k,0,132+raft*8)});
+      const e=(b-a)*.5*P/n,raft=c[2]<.55?smooth(7,38,e):0,ht=9+c[2]*26;H[k]=H[k]*raft+raft*(ht+(c[3]*(x-c[0])+c[4]*(z-c[1]))*24)+(1-raft)*(E[k]*9+F[k]*9);put(k,1,(1-raft)*255);put(k,2,(1-raft)*(80+E[k]*260+F[k]*120));put(k,3,raft<.7&&raft>.02?255:(1-raft)*140);put(k,0,132+raft*8)});
      pair(.35,.12,13,34,3,.8);craters(r,14,{min:7,max:26,steep:.4,fresh:.3})},
    (r,F,f)=>{grooves(F,[[120,30,3.6,0],[-44,150,4,99999]]);const E=field(16,99,4,.55,1);each((k,u,v)=>{const x=wrapD(u)*P-160,z=wrapD(v)*P+520,d=Math.hypot(x,z*1.2)/640+F[k]*.3,m=1-smooth(.72,1.06,d);
-      H[k]+=F[k]*12-m*26+m*E[k]*5+(d>.7&&d<1.6?5*Math.sin(d*34)*smooth(.7,.95,d)*(1-smooth(1.2,1.6,d)):0);put(k,1,m*260);put(k,2,m*(200+E[k]*140));put(k,3,m*120)});
+      H[k]+=F[k]*12-m*26+m*E[k]*5+(d>.7&&d<1.6?5*Math.sin(d*34)*smooth(.7,.95,d)*(1-smooth(1.2,1.6,d)):0);put(k,1,m*260);put(k,2,m*(170+E[k]*260));put(k,3,m*120)});
      pair(-.5,.86,17,40,5,.95);pair(1,.62,15,34,8,.9);pair(0,.2,12,30,11,.8);craters(r,10,{min:7,max:24,steep:.4,fresh:.3})},
    (r,F,f)=>{grooves(F,[[96,40,4.2,0],[110,8,4,99999],[-70,120,3.4,400400]]);each(k=>{H[k]+=F[k]*16});pair(-.5,.10,20,44,2,.95);pair(-.5,.42,18,38,4,.9);pair(-1,.86,22,46,6,.95);pair(1,.66,14,32,9,.8);
      // the crack the vapor comes from
      each((k,u,v)=>{const q=Math.abs(wrapD(u-.063+(v-.826)*.4+.004*Math.sin(v*TAU*9)))*P;if(q<34){H[k]-=9*(1-smooth(5,34,q));put(k,2,Math.max(A[k*4+2],(1-smooth(6,34,q))*230))}});craters(r,10,{min:7,max:24,steep:.4,fresh:.3})}],
   venus:[
-   (r,F,f)=>{const E=field(9,95,4,.5);each((k,u,v)=>{H[k]+=F[k]*8+E[k]*1.2;put(k,1,(E[k]-.12)*420);put(k,0,128+F[k]*30)});wrinkle(F);for(const[d,a,q,t]of[[420,1.2,150,13],[760,-1.3,190,20],[950,.5,170,16],[1300,2.2,260,30]])shield(d,a,q,t);craters(r,3,{min:60,max:120,steep:.3,fresh:0})},
-   (r,F,f)=>{const E=field(8,95,5,.5);hill(2300,.12,1500,330,.12,1.2);each((k,u,v)=>{const q=(F[k]*.8+E[k]*.5+1)*6,n=Math.floor(q),g=q-n,y=hash2(n,3,7);H[k]+=F[k]*52+4.5*smooth(0,.10,g)-4.5*g;put(k,0,86+y*78);put(k,1,(g<.2?255:0)+(y<.4?210:0));put(k,3,g<.12?230:0)});shield(620,1.3,170,26);shield(900,-1.1,220,34)},
+   (r,F,f)=>{const E=field(9,95,4,.5);each((k,u,v)=>{H[k]+=F[k]*8+E[k]*1.2;put(k,1,(E[k]-.2)*420);put(k,0,128+F[k]*30)});wrinkle(F);for(const[d,a,q,t]of[[420,1.2,150,13],[760,-1.3,190,20],[950,.5,170,16],[1300,2.2,260,30]])shield(d,a,q,t);craters(r,3,{min:60,max:120,steep:.3,fresh:0})},
+   (r,F,f)=>{const E=field(8,95,5,.5);hill(2300,.12,1500,330,.12,1.2);each((k,u,v)=>{const q=(F[k]*.8+E[k]*.5+1)*6,n=Math.floor(q),g=q-n,y=hash2(n,3,7);H[k]+=F[k]*52+4.5*smooth(0,.10,g)-4.5*g;put(k,0,100+y*62);put(k,1,(g<.2?255:0)+(E[k]-.2)*300);put(k,3,g<.12?230:0)});shield(620,1.3,170,26);shield(900,-1.1,220,34)},
    (r,F,f)=>{const E=field(12,95,4,.5);each((k,u,v)=>{const a=Math.sin((u*11+v*5+F[k]*1.1)*Math.PI),b=Math.sin((u*-6+v*13+F[k]*.9+.3)*Math.PI);
       H[k]+=F[k]*26+30*(1-Math.abs(a))*(.6+F[k]*.7)+15*(1-Math.abs(b))+E[k]*4;const low=smooth(.6,.95,Math.abs(a))*smooth(.5,.9,Math.abs(b));put(k,1,low*200);put(k,0,150-low*50+E[k]*24);put(k,2,(1-Math.abs(a))*110);put(k,3,140*(1-low))});butte(-.45,560,120,40,1,f);butte(.9,840,170,54,2,f)}],
   prox:[
@@ -150,7 +150,7 @@ void main(){vec2 p=floor(gl_FragCoord.xy);float h=H(p);vec3 n=normalize(vec3(H(p
  // how blocky the ground is here, 0 to 1
  const blocks=(x,z)=>A[((Math.round(z/C)&M)*N+(Math.round(x/C)&M))*4+3]/255,soil=(x,z)=>A[((Math.round(z/C)&M)*N+(Math.round(x/C)&M))*4+1]/255;
  // the kinds of ground at each site: main, second (numbers in 19_soil.js), then how strongly layers show on steep faces
- const KIND={moon:[[0,1,0],[0,1,0],[0,1,.25]],mars:[[2,3,1],[2,3,.5],[2,3,1]],titan:[[8,9,.3],[8,9,.3],[8,9,.2]],europa:[[6,7,.12],[6,7,.12],[6,7,.12]],venus:[[4,5,.5],[4,5,.4],[4,5,.7]],
+ const KIND={moon:[[0,1,0],[0,1,0],[0,1,.25]],mars:[[2,3,1],[10,3,.5],[2,3,1]],titan:[[8,9,.3],[8,9,.3],[8,9,.2]],europa:[[6,7,.12],[6,7,.12],[6,7,.12]],venus:[[4,5,.5],[4,5,.4],[4,5,.7]],
   prox:[[0,5,.3],[0,5,.6],[0,5,.3]],trap:[[8,3,.5],[5,3,.8],[5,3,.5]],lhs:[[0,5,.3],[0,5,.2],[0,5,.6]]};
  return{h,nor,shade,make,blocks,soil,P,C,get lake(){return lake},H,N}})();
 U.uMat=U.uMat||{value:null};
@@ -158,15 +158,15 @@ U.uMat=U.uMat||{value:null};
 // Colors of the ground as eyes would see them in white light. Main soil dark and bright, second soil dark and bright, steep faces dark and bright, stain.
 const GROUND={
  moon:['#45433f','#aaa69e','#3f3d3a','#b0aca4','#5a5753','#a5a199','#6b6864'],
- mars:['#564538','#b48861','#453a32','#a0774f','#6a4c38','#b88d66','#b89370'],
+ mars:['#4f443a','#ad8965','#40382f','#967555','#635041','#b2906e','#b49679'],
  titan:['#2a1f13','#a98a5f','#1f1509','#5f4424','#4a3820','#97784d','#a08a62'],
- europa:['#93a3ad','#f1f3f2','#6b4c39','#cdb8a4','#8fa3b0','#dfe8ec','#8c5b3d'],
+ europa:['#93a3ad','#f1f3f2','#84746a','#dad4cb','#8fa3b0','#dfe8ec','#9a7860'],
  venus:['#2b2621','#8d7c69','#221e1a','#6b5d50','#3d352d','#8d7b68','#9c8c79'],
  prox:['#3a302a','#8d7768','#2c2521','#77665a','#453a33','#8a7566','#94806f'],
  trap:['#332f2b','#90867b','#38322c','#867a6c','#423c36','#8b8075','#c3ced3'],
  lhs:['#1c1a18','#544d47','#181614','#4b443f','#24211e','#5a534c','#5e564f']};
 // One color that stands for each world: thrown dust, the map
-const GC={moon:['#8d8a84','#6d6a66','#a39f98'],mars:['#a17b58','#6f5747','#b9936c'],titan:['#6f5535','#4a3820','#a48a62'],europa:['#dbe1e3','#b3bfc7','#8d6248'],venus:['#7d6c5a','#4d4439','#93816d'],prox:['#7b6153','#574339','#947b69'],trap:['#8b8078','#665c56','#a59b92'],lhs:['#4a4643','#302d2b','#645c56']};
+const GC={moon:['#8d8a84','#6d6a66','#a39f98'],mars:['#9b7c5e','#6a584a','#b3936f'],titan:['#6f5535','#4a3820','#a48a62'],europa:['#dbe1e3','#b3bfc7','#8d6248'],venus:['#7d6c5a','#4d4439','#93816d'],prox:['#7b6153','#574339','#947b69'],trap:['#8b8078','#665c56','#a59b92'],lhs:['#4a4643','#302d2b','#645c56']};
 
 // GLSL shared by the ground and the rocks. If the light specialist's haze exists it is used, otherwise three.js fog stays.
 const LANDFX={
@@ -189,7 +189,7 @@ const Ground=(()=>{const n=128,g=new THREE.BufferGeometry(),p=[],ix=[];for(let j
  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(p.length).fill(1),3));
  const hole=[];const q=n/4+2;for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!(i>=q&&i<n-q&&j>=q&&j<n-q)){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;hole.push(a,c,b,b,c,d)}
  const g2=g.clone();g.setIndex(ix);g2.setIndex(hole);const L=[];
- const X={uPal:{value:Array.from({length:7},()=>new THREE.Color())},uLy:{value:0},uPh:{value:0},uQl:{value:2},uDsp:{value:new THREE.Vector2(.5,0)},uAir:{value:0}};
+ const X={uPal:{value:Array.from({length:7},()=>new THREE.Color())},uLy:{value:0},uPh:{value:0},uQl:{value:2},uDsp:{value:new THREE.Vector2(.5,0)},uAir:{value:0},uOf:{value:new THREE.Vector2()}};
  const TAP=`
 // the tile without a visible repeat: two shifted copies, and slow noise picks between them
 vec4 tap(highp sampler2D t,vec2 u,vec2 dx,vec2 dy,float k){float l=k*9.,i=floor(l),f=smoothstep(.36,.64,l-i);vec2 a=fract(sin(vec2(3.1,7.3)*i)*7.),b=fract(sin(vec2(3.1,7.3)*(i+1.))*7.);
@@ -197,23 +197,23 @@ vec4 tap(highp sampler2D t,vec2 u,vec2 dx,vec2 dy,float k){float l=k*9.,i=floor(
 `;
  for(let l=0;l<10;l++){const st=.25*(1<<l),o={value:new THREE.Vector2()},box={value:new THREE.Vector4(1,1,-1,-1)},m=new THREE.MeshStandardMaterial({roughness:.97,metalness:0,envMapIntensity:.25});
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,X,{uO:o,uS:{value:st},uB:box});
-   s.vertexShader=`uniform vec2 uO;uniform float uS;uniform highp sampler2D uTH;uniform vec2 uDsp;varying vec3 vWP;
+   s.vertexShader=`uniform vec2 uO;uniform float uS;uniform highp sampler2D uTH;uniform vec2 uDsp;uniform highp vec2 uOf;varying vec3 vWP;
 `+LANDFX.h+`// small pits, ripples and slabs really move the ground near the camera
-float dsp(vec2 w){if(uDsp.y<=0.)return 0.;float d=distance(w,cameraPosition.xz);if(d>28.)return 0.;return uDsp.y*(textureLod(uTH,w/40.,3.).a-uDsp.x)*1.6*smoothstep(28.,16.,d);}
+float dsp(vec2 w){if(uDsp.y<=0.)return 0.;float d=distance(w,cameraPosition.xz);if(d>28.)return 0.;return uDsp.y*(textureLod(uTH,(w+uOf)/40.,3.).a-uDsp.x)*1.6*smoothstep(28.,16.,d);}
 float hd(vec2 w){return hh(w)+min(dsp(w),.03);}
 `+s.vertexShader.replace('#include <begin_vertex>',`vec2 q=position.xz;float e=max(abs(q.x),abs(q.y))/64.;float mo=smoothstep(.72,.94,e);
 vec2 od=mod(q,2.);vec2 w0=uO+q*uS;float y0=hd(w0);float y1=mo>0.?.5*(hd(w0-od*uS)+hd(w0+od*uS)):y0;
 vec3 transformed=vec3(w0.x,mix(y0,y1,mo),w0.y);vWP=transformed;`);
-   s.fragmentShader=`uniform float uLy,uPh,uQl,uLake,uAir;uniform vec3 uPal[7];uniform vec4 uB;uniform highp vec3 uSun;
+   s.fragmentShader=`uniform float uLy,uPh,uQl,uLake,uAir;uniform highp vec2 uOf;uniform vec3 uPal[7];uniform vec4 uB;uniform highp vec3 uSun;
 uniform highp sampler2D uTA,uTB,uTM,uNZ,uMat;float gRf=.97,gSpc=1.;
 `+BAKED+'\n'+LANDFX.haze()+LANDFX.ph+TAP+sunShadow(s.fragmentShader).replace('#include <color_fragment>',`if(vWP.x>uB.x&&vWP.x<uB.z&&vWP.z>uB.y&&vWP.z<uB.w)discard;
 vec2 wp=vWP.xz;vec3 vv=cameraPosition-vWP;float dst=length(vv);vv/=dst;
 vec4 nt=texture2D(uN,wp/4096.+.5/1024.),mt=texture2D(uMat,wp/4096.+.5/1024.);vec3 gn;gn.xz=nt.rg*2.-1.;gn.y=sqrt(max(.05,1.-dot(gn.xz,gn.xz)));
 vec4 z1=texture2D(uNZ,wp/697.),z2=texture2D(uNZ,wp/83.+.37),z3=texture2D(uNZ,wp/3911.+.6);
 // which soil lies here, and how steep it is
-float kb=smoothstep(.34,.66,mt.g+(z2.x-.5)*.8+(z2.z-.5)*.5),cw=smoothstep(.13,.30,1.-gn.y+(z2.y-.5)*.12);
-vec2 dx=dFdx(wp),dy=dFdy(wp);float k=z1.a;
-vec4 a=kb<.99?tap(uTA,wp/40.,dx/40.,dy/40.,k):vec4(.5),b=kb>.01?tap(uTB,wp/40.+.4,dx/40.,dy/40.,k):vec4(.5);
+float kb=smoothstep(.30,.70,mt.g+(z2.x-.5)*.8+(z2.z-.5)*.6),cw=smoothstep(.13,.30,1.-gn.y+(z2.y-.5)*.12);
+vec2 dx=dFdx(wp),dy=dFdy(wp);float k=z1.a;vec2 wt=wp+uOf;
+vec4 a=kb<.99?tap(uTA,wt/40.,dx/40.,dy/40.,k):vec4(.5),b=kb>.01?tap(uTB,wt/40.+.4,dx/40.,dy/40.,k):vec4(.5);
 vec4 t=mix(a,b,kb);vec2 sl=(t.xy-.5)*2.5;float sh=t.z,tn=t.w;
 vec3 c=mix(mix(uPal[0],uPal[1],a.w),mix(uPal[2],uPal[3],b.w),kb);
 // grain, only where it can be seen
@@ -225,7 +225,7 @@ vec3 cn=vec3(0);if(cw>.01){bool sx=abs(gn.x)>abs(gn.z);vec2 sp=sx?wp.yx:wp;sp=ve
  vec3 cc=mix(uPal[4],uPal[5],clamp(mix(s.w,ly*.75+s.w*.35,uLy),0.,1.));c=mix(c,cc,cw*.85);sl=mix(sl,vec2(0),cw*.8);
  cn=(sx?vec3(0,s2.y,s2.x):vec3(s2.x,s2.y,0))*cw*.8;cn.y+=(ly-.5)*uLy*cw*.5;sh=mix(sh,sqrt(s.z),cw);}
 // stain, bright rays, slow changes from place to place
-c=mix(c,uPal[6]*(.55+.9*tn),clamp(mt.b*(.55+.9*z2.y)-.08*(1.-tn),0.,.92));
+c=mix(c,uPal[6]*(.55+.9*tn),clamp(mt.b*(.25+1.4*z2.y)-.3*(1.-tn),0.,.9));
 c*=mt.r*2.*(.74+.52*z1.x)*(.86+.28*z3.y)*(.9+.2*z2.x);
 if(uAir>.5)c=mix(c,uPal[1]*.82,.22*smoothstep(.42,.75,z1.y)*gn.y*(1.-kb)); // settled dust
 float wet=uLake>-999.?1.-smoothstep(.1,1.6,vWP.y-uLake+(z2.x-.5)*1.2):0.;c*=1.-.5*wet;gRf=mix(.97,.5,wet);
@@ -240,13 +240,13 @@ c*=mix(1.,nt.a,.55)*(.55+.55*nt.a);diffuseColor.rgb=max(c,vec3(.004));gSpc=mix(.
  let first=0,vis=true;const none=[9,9,-9,-9];
  // fewer fine rings on slower devices: 25 cm, 50 cm or 2 m steps
  function level(){const f=[3,1,0][Q.tier];X.uQl.value=Q.tier;if(f===first)return;first=f;L.forEach((l,i)=>{l.M.geometry=i===f?g:g2;l.M.visible=vis&&i>=f;if(i<=f)l.box.value.set(...none)})}
- return{L,phase:X.uPh,look(w,k){(GROUND[w.id]||GROUND.moon).forEach((c,i)=>X.uPal.value[i].set(c));if(w.id==='mars'&&G.site===1)X.uPal.value[6].set('#dfe7ea');X.uLy.value=k[2];X.uPh.value=[1,.35,0,.55,0][w.id==='prox'?0:w.kind];X.uAir.value=w.id==='mars'?1:0;
-   const dp={0:[.53,1],2:[.56,1],4:[.5,1],6:[.55,1],8:[.53,1],5:[.53,1]}[k[0]]||[.5,1];X.uDsp.value.set(...dp)},
+ return{L,phase:X.uPh,look(w,k){(GROUND[w.id]||GROUND.moon).forEach((c,i)=>X.uPal.value[i].set(c));if(w.id==='mars'&&G.site===1)X.uPal.value[6].set('#dfe7ea');X.uLy.value=k[2];X.uOf.value.set(G.site*11.3+w.id.length*5.1,G.site*17.9+w.g*3);X.uPh.value=[1,.35,0,.55,0][w.id==='prox'?0:w.kind];X.uAir.value=w.id==='mars'?1:0;
+   const dp={0:[.53,1],2:[.56,1],10:[.54,1],4:[.5,1],6:[.55,1],8:[.53,1],5:[.53,1]}[k[0]]||[.5,1];X.uDsp.value.set(...dp)},
   move(x,z){level();let pv=null;for(let i=first;i<L.length;i++){const l=L[i],s=l.st*2;l.o.value.set(Math.round(x/s)*s,Math.round(z/s)*s);if(pv){const h=pv.st*62.2;l.box.value.set(pv.o.value.x-h+.01,pv.o.value.y-h+.01,pv.o.value.x+h-.01,pv.o.value.y+h-.01)}pv=l}},
   show(v){vis=v;L.forEach((l,i)=>l.M.visible=v&&i>=first)}}})();
 
 // Stone colors per world: three rocks and the dust that settles on top
-const STONE={moon:['#8f8b84','#77736d','#a5a098','#7d7a74'],mars:['#6b5a4e','#54473e','#86694f','#ad835c'],titan:['#a48b66','#8b7350','#b9a27c','#4a371f'],europa:['#e3eaed','#c9d6de','#cdbfb0','#eef0ee'],
+const STONE={moon:['#8f8b84','#77736d','#a5a098','#7d7a74'],mars:['#6b5a4e','#54473e','#7d6654','#a5835f'],titan:['#a48b66','#8b7350','#b9a27c','#4a371f'],europa:['#e3eaed','#c9d6de','#cdbfb0','#eef0ee'],
  venus:['#7a6a59','#5a4d42','#8c7a67','#5a4c3f'],prox:['#6f5d50','#574840','#85705f','#6d5a4c'],trap:['#7d746b','#5d554d','#948a7f','#80776a'],lhs:['#3c3733','#2b2725','#4c4640','#37322e']};
 // How the stones of a world look: sharp, slab, round or ice; how many; and the steepness of the size law (few big, many small)
 const STONES={moon:['sharp',1,.60],mars:['worn',1.5,.60],titan:['round',1.1,.44],europa:['ice',1,.62],venus:['slab',.9,.52],prox:['sharp',1.2,.6],trap:['worn',1.1,.55],lhs:['sharp',1.2,.6]};

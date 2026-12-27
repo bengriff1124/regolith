@@ -64,12 +64,13 @@ vec2 surf(vec2 u){float h=0.,t=.5,m;vec3 id;
   t=sl>so?.56+.16*(id.y-.5)+.07*(b.y-.5)+.09*fbm(u,30.,5,.6,19):.16+.06*fbm(u,60.,3,.6,20);h=max(sl,so);
   float s1=.5;e=max(stones(u,64.,.16,.03,.16,.0,44,s1),stones(u,190.,.34*(1.3-m),.012,.05,.05,54,s1));if(e>.004){h+=e;t=.28+.35*s1;}}
  else if(uK==5){ // rubble and flows: angular pieces of lava on dark soil
-  vec2 w=warp(u,9.,.02,6);float r=ridge(w,14.,5,.5,31);h=.05*fbm(u,6.,5,.5,8)+.035*r;t=.34+.12*r+.08*fbm(u,50.,4,.6,26);
-  float s1=.5,q=max(max(stones(u,24.,.45,.10,.55,.0,45,s1),stones(u,62.,.5,.05,.24,.05,55,s1)),stones(u,170.,.55,.015,.08,.1,65,s1));if(q>.004){h+=q;t=.22+.5*s1;}}
+  vec2 w=warp(u,9.,.02,6);float r=ridge(w,14.,5,.5,31);h=.05*fbm(u,6.,5,.5,8)+.035*r;t=.27+.12*r+.08*fbm(u,50.,4,.6,26);
+  float s1=.5,q=max(max(stones(u,24.,.45,.10,.55,.0,45,s1),stones(u,62.,.5,.05,.24,.05,55,s1)),stones(u,170.,.55,.015,.08,.1,65,s1));if(q>.004){h+=q*1.15;t=.44+.7*(s1-.42);}}
  else if(uK==6){ // Europa: hard ice with fine ridges, narrow cracks and broken pieces
-  vec2 w=warp(u,5.,.02,5);float a=ripple(w,vec2(7.,3.),.5,27),b=ripple(w,vec2(-9.,16.),.6,28);h=.16*pow(a,1.6)+.09*pow(b,1.8)*smoothstep(-.2,.3,gn(u,4.,29))+.05*fbm(u,9.,6,.5,8);
-  float e=plates(warp(u,14.,.012,9),9.,.95,13,id);h-=.10*(1.-smoothstep(.0,.03,e))*step(.35,id.x);t=.66+.10*fbm(u,12.,6,.6,17)-.30*(1.-smoothstep(.0,.05,e))*step(.35,id.x)-.1*(1.-a);
-  float s1=.5,q=max(max(stones(u,22.,.18,.08,.5,.0,46,s1),stones(u,56.,.3,.04,.24,.05,56,s1)),stones(u,150.,.3,.015,.08,.1,66,s1));if(q>.004){h+=q;t=.6+.35*s1;}}
+  vec2 w=warp(u,5.,.02,5);float a=ripple(w,vec2(7.,3.),.5,27),b=ripple(w,vec2(-9.,16.),.6,28),c=ripple(w,vec2(31.,12.),1.1,33);
+  h=.20*pow(a,1.6)+.12*pow(b,1.8)*smoothstep(-.2,.3,gn(u,4.,29))+.035*pow(c,1.5)*smoothstep(-.3,.3,gn(u,5.,30))+.035*ridge(u,14.,6,.55,8);
+  float e=plates(warp(u,20.,.007,9),5.,1.,13,id),cr=(1.-smoothstep(.0,.010,e))*step(.55,id.x);h-=.16*cr;t=.60+.13*fbm(u,12.,7,.65,17)-.22*cr-.12*(1.-a)+.08*c;
+  float s1=.5,q=max(max(stones(u,22.,.22,.08,.6,.0,46,s1),stones(u,56.,.4,.04,.26,.05,56,s1)),stones(u,150.,.45,.015,.08,.1,66,s1));if(q>.004){h+=q;t=.6+.4*s1;}}
  else if(uK==7){ // salt-stained rough ice: knobs, frost and grit
   h=.12*ridge(u,10.,6,.5,9)*.6+.05*fbm(u,30.,4,.55,8);t=.45+.2*fbm(u,9.,6,.6,18);
   float s1=.5,q=max(stones(u,30.,.4,.06,.42,.05,47,s1),stones(u,90.,.45,.03,.14,.1,57,s1));if(q>.004){h+=q;t=.35+.5*s1;}}
@@ -77,6 +78,10 @@ vec2 surf(vec2 u){float h=0.,t=.5,m;vec3 id;
   m=smoothstep(-.35,.45,fbm(u,5.,4,.5,3));h=.05*fbm(u,6.,6,.5,8);t=.26+.09*fbm(u,14.,5,.6,17);
   float s1=.5,q=max(max(stones(u,34.,.12+.30*m,.05,.30,1.,48,s1),stones(u,95.,.12+.5*m,.03,.13,1.,58,s1)),stones(u,230.,.1+.5*m,.012,.05,1.,68,s1));
   if(q>.003){h+=q*.9;t=.55+.5*s1;}}
+ else if(uK==10){ // Mars, northern plain: dusty polygons with shallow troughs over buried ice, scattered pebbles, few stones
+  vec2 w=warp(u,6.,.02,5);float e=plates(w,6.,.8,13,id),e2=plates(w+.3,19.,.8,14,id),tr=1.-smoothstep(.0,.13,e),t2=1.-smoothstep(.0,.10,e2);
+  h=.06*fbm(u,6.,6,.5,8)-.13*tr-.025*t2+.012*ripple(u,vec2(40.,19.),2.4,6);t=.50+.10*fbm(u,14.,6,.6,17)-.10*tr-.04*t2;
+  float s1=.5;m=max(max(stones(u,36.,.12+.3*tr,.04,.24,.3,42,s1),stones(u,90.,.25+.3*tr,.025,.10,.3,52,s1)),stones(u,230.,.45,.010,.04,.35,62,s1));if(m>.004){h+=m;t=.10+.35*s1;}}
  else{ // Titan: dune sand with soft ripples
   float a=ripple(u,vec2(6.,17.),1.1,18),b=ripple(u,vec2(38.,97.),2.6,19);h=a*.09+b*.010+.05*fbm(u,3.,3,.5,23);t=.40+.16*a+.08*b+.04*fbm(u,40.,4,.6,25);}
  return vec2(h,t);}
@@ -101,7 +106,7 @@ void main(){vec2 p=floor(gl_FragCoord.xy);float n=float(uN0),px=uSz/n,h=H(p);
  float el=uS.y/length(uS.xz),lt=1.,d=1.4,j=h3(p,4096.,5).x;vec2 a=normalize(uS.xz);
  for(int i=0;i<36;i++){float q=d*(.9+.2*j);lt=min(lt,(h+q*px*el-H(p+a*q+.5))/(q*px*uSoft+px*.35)+.6);d=d*1.12+.55;}lt=clamp(lt,0.,1.);
  float o=0.;for(int i=0;i<16;i++){float b=float(i)*2.4+j*6.283,r=1.5+float(i)*float(i)*.16;o+=clamp((H(p+vec2(cos(b),sin(b))*r+.5)-h)/(r*px)-.05,0.,1.2);}
- o=1./(1.+o*.22);float t=texelFetch(uA,ivec2(p),0).z;gl_FragColor=vec4(clamp(s*.4+.5,0.,1.),lt,clamp(t*o,0.,1.));}`;
+ o=1.06/(1.+o*.34);float t=texelFetch(uA,ivec2(p),0).z;gl_FragColor=vec4(clamp(s*.4+.5,0.,1.),lt,clamp(t*o,0.,1.));}`;
  const FN=LIB+`void main(){gl_FragColor=clamp(vec4(fbm(vUv,4.,5,.55,1),fbm(vUv,8.,5,.55,11),fbm(vUv,20.,4,.6,21),1.5*gn(vUv,8.,31))*.55+.5,0.,1.);}`;
  const sc=new THREE.Scene(),oc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),me=new THREE.Mesh(new THREE.PlaneGeometry(2,2));me.frustumCulled=false;sc.add(me);
  const mk=(f,u)=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:f,uniforms:u,depthTest:false,depthWrite:false});
