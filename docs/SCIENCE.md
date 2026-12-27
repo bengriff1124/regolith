@@ -84,6 +84,9 @@ Looked up among them: [98% of the water used again on the space station](https:/
 - **Estimates, not measurements:** how well wheels grip on every world, most of all on ice at -170°C, on Titan and on planets of other stars; how deep wheels sink; the 4 m/s wind on TRAPPIST-1 e.
 
 ## Bent on purpose
+- The launch coast is simplified and its clouds are made up.
+- Venus and Titan show cloud from orbit, because that is what an eye would see.
+- The engines hold for 0.6 seconds before liftoff. Real rockets hold for longer.
 - At Shackleton the Sun stands at its true height, about 1.5°, but shadows are drawn lighter than they would be, so that players can see the ground.
 - Wheels grip better than the Moon cars' did, and the motors are stronger. In Beginner, wheels hold still better on steep ground, and more again when the rover is stuck.
 - On worlds with weak gravity the battery lasts up to a quarter longer.
