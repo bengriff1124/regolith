@@ -310,7 +310,7 @@ const Rocks=(()=>{const mat=RockFX.make(),o=new THREE.Object3D(),col=new THREE.C
     o.rotation.set(nv.z*.9+(h2-.5)*(style==='slab'?.25:.7),h1*40,-nv.x*.9+(h1*7%1-.5)*(style==='slab'?.25:.7));o.scale.setScalar(s);o.updateMatrix();
     I[t].setMatrixAt(cn[t],o.matrix);col.copy(pal[(q*7+(h2*9|0))%3]).multiplyScalar(.72+.5*h2);I[t].setColorAt(cn[t]++,col);if(s>.62&&dc<150)solid.push({x:px,z:pz,r:s*.85,y})}}
   I.forEach((m,t)=>{m.count=cn[t];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true})}
- return{set,move,rockGeo,mat,get style(){return style},get solid(){return solid},show(v){vis=v;I.forEach(m=>m.visible=v)}}})();
+ return{set,move,rockGeo,mat,get style(){return style},get I(){return I},get solid(){return solid},show(v){vis=v;I.forEach(m=>m.visible=v)}}})();
 
 // Liquid methane on Titan. The seas there are almost as flat as glass: the waves are only a few millimeters high
 const Lake=(()=>{const m=new THREE.MeshStandardMaterial({color:'#160d05',roughness:.05,metalness:0,envMapIntensity:1.2,transparent:true,opacity:.95}),M=new THREE.Mesh(new THREE.PlaneGeometry(16000,16000).rotateX(-Math.PI/2),m);

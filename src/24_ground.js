@@ -26,19 +26,24 @@ vec2 lean(float y){return vec2(sin(y*4.2+uT*.31),cos(y*3.1+uT*.23)-1.)*uR.z*.035
 void main(){vec3 o=modelMatrix[3].xyz;vec2 f=o.xz-cameraPosition.xz;f/=max(length(f),.01);float y=pow(uv.y,1.7),W=mix(uR.x*2.6,uR.y*1.5,min(1.,y*1.5)),z=1.-2.*(aI+.5)/uM;
  vec2 p=lean(y)+f*z*W+vec2(-f.y,f.x)*position.x*2.*W;vP=vec3(p,y).xzy;vWP=o+vec3(p.x,y*uR.z,p.y);gl_Position=projectionMatrix*viewMatrix*vec4(vWP,1.);}`,
   fragmentShader:`uniform highp sampler2D uNZ;varying vec3 vWP,vP;uniform highp vec3 uR;uniform vec3 uC,uLit;uniform highp vec3 uSun;uniform float uO,uM,uGo;uniform highp float uT;
-`+LANDFX.haze()+`vec2 lean(float y){return vec2(sin(y*4.2+uT*.31),cos(y*3.1+uT*.23)-1.)*uR.z*.035*y+vec2(y*y*uR.z*.10,0.);}
-void main(){float y=vP.y,H=y*uR.z;vec2 d=vP.xz-lean(y);float l=length(d),R=mix(uR.x,uR.y,pow(y,.8)),q=l/R;
- // the wall, thinner dust inside, and the skirt
- float wall=exp(-pow((q-.8)/.26,2.)),core=.30*smoothstep(1.,.4,q),sk=exp(-H*.75)*exp(-pow((l-R*1.25)/(R*.7),2.))*1.3,D=wall+core+sk;if(D<.02)discard;
- // the turning: two copies of the pattern take turns, so that it never winds up into threads
- float an=atan(d.y,d.x)/6.2831853,w=11./(6.28*R)*(q<1.?1.:1./q),t1=fract(uT*.8),t2=fract(uT*.8+.5),k=abs(2.*t1-1.),n=0.;
- for(int i=0;i<2;i++){float t=i<1?t1:t2,s=an-w*(t-.5)/.8,v=H-2.*t/.8;vec2 e=i<1?vec2(0.):vec2(.37,.61);
-  vec4 a=textureLod(uNZ,vec2(s*1.+v*.022,v*.034+q*.13)+e,0.),b=textureLod(uNZ,vec2(s*2.+v*.05,v*.10+q*.3)+e.yx,0.);n+=(a.x*.55+b.z*.45)*(i<1?1.-k:k);}
- D*=smoothstep(.34,.70,n)*1.5;D*=(1.-.75*smoothstep(.0,.8,y))*smoothstep(1.,.75,y)*mix(1.,1.7,exp(-H*.12))*smoothstep(uGo*1.25,uGo*1.25-.25,y)*min(1.,uGo*2.);
- float near=smoothstep(.6,5.,distance(vWP,cameraPosition)),th=2.*mix(uR.x*2.6,uR.y*1.5,min(1.,y*1.5))/uM; // how thick this sheet of dust is
- float a=(1.-exp(-D*th*uO*.062))*near;if(a<.003)discard;
- vec3 V=normalize(vWP-cameraPosition);float mu=dot(V,uSun),sd=dot(d/max(l,.01),normalize(uSun.xz));
- vec3 c=uC*uLit*(.95+.32*sd*min(1.,q)+.9*pow(max(mu,0.),5.))*(.86+.3*n);gl_FragColor=vec4(haze(c,vWP),a);
+`+LANDFX.h+LANDFX.haze()+`vec2 lean(float y){return vec2(sin(y*4.2+uT*.31),cos(y*3.1+uT*.23)-1.)*uR.z*.035*y+vec2(y*y*uR.z*.10,0.);}
+// soft noise in space, made of flat noise in layers 2.5 m apart that melt into each other
+float puff(vec3 p){float l=p.y*.4,i=floor(l),f=l-i;f=f*f*(3.-2.*f);vec2 u=p.xz*.043;vec4 a=textureLod(uNZ,u+fract(i*vec2(.371,.617)),0.),b=textureLod(uNZ,u+fract((i+1.)*vec2(.371,.617)),0.);a=mix(a,b,f);return a.x*.30+a.y*.45+a.z*.25;}
+void main(){float y=vP.y,H=y*uR.z,W=mix(uR.x*2.6,uR.y*1.5,min(1.,y*1.5)),th=2.*W/uM; // th: how thick this sheet of dust is
+ vec3 V=vWP-cameraPosition;float dc=length(V);V/=dc;
+ // every pixel looks at another depth inside its sheet, so that no sheet shows
+ float ji=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*th*(uM>10.?1.:.5);vec2 d=vP.xz-lean(y)+V.xz*ji;float l=length(d),R=mix(uR.x,uR.y,pow(y,.8))*(.88+.24*textureLod(uNZ,vec2(H*.016-uT*.03,.4),0.).y),q=l/R;
+ // the wall, thinner dust inside, and heavier grains that roll around the foot
+ float wall=exp(-pow((q-.72)/.34,2.)),core=.34*smoothstep(1.,.3,q),fo=exp(-H*.34),sk=fo*exp(-pow((l-R*1.05)/(R*.85),2.))*1.7,D=wall+core+sk;if(D<.02)discard;
+ // the dust turns with the wind. Two copies of the pattern take turns, so that it never winds up into threads
+ float w=11./R*(q<1.?1.:1./(q*q)),n=0.;
+ for(int i=0;i<2;i++){float t=fract(uT*.8+float(i)*.5),k=1.-abs(2.*t-1.),g=w*(t-.5)/.8+H*.10,c=cos(g),s=sin(g);if(k<.02)continue;n+=puff(vec3(c*d.x+s*d.y,H-2.4*uT,c*d.y-s*d.x)+float(i)*vec3(7.3,0.,3.1))*k;}
+ D*=smoothstep(.30,.72,n)*1.25+.12;D*=(1.-.72*smoothstep(0.,.8,y))*smoothstep(1.,.6,y)*(1.+.8*fo)*smoothstep(uGo*1.25,uGo*1.25-.25,y)*min(1.,uGo*2.);
+ // it thins out over the soil instead of being cut off by it, and right in front of the lens
+ if(H<9.)D*=smoothstep(0.,.5+.9*min(th,2.),vWP.y-hh0(vWP.xz)+.15);
+ float a=(1.-exp(-D*th*uO*.075))*smoothstep(1.,1.+max(4.,th*2.5),dc);if(a<.002)discard;
+ float mu=dot(V,uSun),sd=dot(d/max(l,.01),normalize(uSun.xz)); // the side toward the Sun is brighter; dust in front of the Sun glows
+ vec3 c=uC*uLit*(.92+.34*sd*min(1.,q)+.9*pow(max(mu,0.),5.))*(.80+.42*n);gl_FragColor=vec4(haze(c,vWP),a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});m.fragmentShader=LANDFX.uniq(m.fragmentShader);const M=new THREE.Mesh(g,m);M.renderOrder=3;M.frustumCulled=false;M.userData.go=u.uGo;
