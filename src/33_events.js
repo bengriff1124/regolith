@@ -8,7 +8,7 @@ const Events=(()=>{let grp=null,ev=null,rolls=[],hot=0,hotF=null,next=14,str=nul
  const drop=o=>{if(o&&o.parent)o.parent.remove(o)};
  const dry=(x,z)=>Land.h(x,z)>Land.lake+1.2,D=(x,z)=>Math.hypot(x-Rover.p.x,z-Rover.p.z);
  // inside a giant rock, a dome or the old robot nothing can be reached
- const built=(x,z,r)=>(G.marks||[]).some(m=>m.solid&&Math.hypot(m.x-x,m.z-z)<m.solid+r);
+ const built=(x,z,r)=>(G.marks||[]).some(m=>m.solid&&Math.hypot(m.x-x,m.z-z)<m.solid+(m.wide||0)+r);
  const aim=T=>Math.atan2(T.x-Rover.p.x,-(T.z-Rover.p.z));
  const ahead=(a,d,side=0)=>[Rover.p.x+Math.sin(a)*d+Math.cos(a)*side,Rover.p.z-Math.cos(a)*d+Math.sin(a)*side];
 

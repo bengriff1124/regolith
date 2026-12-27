@@ -47,11 +47,11 @@ const Rover=(()=>{
   let hv=Math.min(Math.max(2,Math.sqrt(mg*.7*D/(2*Math.max(.04,Math.abs(Math.sin(e)))))),Math.max(1.6,stopFrom(D-(o.stop||4),can)));
   if(Math.abs(e)>1.4)hv=Math.min(hv,3);
   if(D>14){const far=8+V*1.3+V*V/(3*mg),sy=Math.sin(y),cy=Math.cos(y),e0=e;
-   const see=(x,z,R)=>{const dx=x-p.x,dz=z-p.z,al=dx*sy-dz*cy,sd=dx*cy+dz*sy;
+   const see=(x,z,R,m)=>{const dx=x-p.x,dz=z-p.z,al=dx*sy-dz*cy,sd=dx*cy+dz*sy;
     // a giant one: along its side, on the side where the target is
-    if(R>4){const l=Math.hypot(al,sd),q=Math.atan2(sd,al),u=q-e0,k=Math.sin(u)>=0?1:-1;if(l<far+R&&l<D+R&&Math.cos(u)>0&&l*Math.abs(Math.sin(u))<R+1.9){const m=q-k*Math.asin(Math.min(1,(R+2.4)/l));e=k>0?Math.min(e,m):Math.max(e,m);if(Math.cos(q)>0)hv=Math.min(hv,Math.max(5,stopFrom(l-R-3,can)))}return}
+    if(R>4){const l=Math.hypot(al,sd),q=Math.atan2(sd,al),u=q-e0;if(l<far+R&&l<D+R&&Math.cos(u)>0&&l*Math.abs(Math.sin(u))<R+1.9){const k=m.way=m.way&&Math.abs(Math.sin(u))<.6?m.way:Math.sin(u)>=0?1:-1,g=q-k*Math.asin(Math.min(1,(R+2.4)/l));e=k>0?Math.min(e,g):Math.max(e,g);if(Math.cos(q)>0)hv=Math.min(hv,Math.max(5,stopFrom(l-R-3,can)))}else m.way=0;return}
     if(al>-R&&al<far+R&&al<D&&Math.abs(sd)<R+1.9){const near=al<8+V*1.6+R;e-=(sd>=0?1:-1)*(near?.7:.35);hv=Math.min(hv,Math.max(5,stopFrom(al-R-3,can)))}};
-   for(const s of Rocks.solid)see(s.x,s.z,s.r);for(const m of G.marks||[])if(m.solid)see(m.x,m.z,m.solid);if(G.landerOn&&Math.hypot(o.tx,o.tz)>8)see(0,0,3.1)}
+   for(const m of G.marks||[])if(m.solid)see(m.x,m.z,m.solid+(m.wide||0),m);for(const s of Rocks.solid)see(s.x,s.z,s.r);if(G.landerOn&&Math.hypot(o.tx,o.tz)>8)see(0,0,3.1)}
   X.help=1;return[hv,clamp(e*1.5,-.75,.75)]}
 
  // The forces of one step of h seconds. Everything is per kilogram, so a force is also an acceleration.
@@ -119,7 +119,7 @@ const Rover=(()=>{
    p.addScaledVector(v,h);dq.set(w.x*h/2,w.y*h/2,w.z*h/2,1);q.premultiply(dq);
    q.normalize()}
   // rocks are solid
-  for(const s of Rocks.solid)rock(s.x,s.z,s.r,s.y);for(const m of G.marks||[])if(m.solid)rock(m.x,m.z,m.solid,m.y);if(G.landerOn)rock(0,0,3.1,p.y);
+  for(const s of Rocks.solid)rock(s.x,s.z,s.r,s.y);for(const m of G.marks||[])if(m.solid){const k=m.wide?clamp((p.x-m.x)*m.ax+(p.z-m.z)*m.az,-m.wide,m.wide):0;rock(m.x+k*(m.ax||0),m.z+k*(m.az||0),m.solid,m.y)}if(G.landerOn)rock(0,0,3.1,p.y);
   // liquid methane: the rover does not go swimming
   X.wet=0;const wl=Land.lake,dep=wl-Land.h(p.x,p.z),yw=yaw();
   // Too deep, or wheels that find no hold in it: the crew pulls the rover back to dry ground where it has just been
