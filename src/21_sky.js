@@ -23,7 +23,7 @@ const Sky=(()=>{
   uRd:{value:4.5e-5},uBr:{value:34},uPl:{value:0},uPd:{value:new THREE.Vector3(0,0,-1)},uGnd:{value:new THREE.Color()},uEnv:{value:0},uT:U.uT,
   uLand:{value:1},uPi:{value:1},uPt:{value:tex(0)}};
  for(const k of['uHzB','uHzT','uHzO','uHzW','uHzN','uHzS','uHzG','uHzH'])u[k]=U[k];
- const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,uniforms:u,
+ const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:u,
   vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',
   fragmentShader:NOISE+HAZE+`varying vec3 d;uniform vec3 uTop,uHor,uSun,uSc,uPd,uGnd;uniform float uRd,uBr,uSt,uDisc,uPl,uEnv,uT,uLand,uPi;uniform sampler2D uPt;
 float star(vec3 v,float s,float t){vec3 a=abs(v);vec2 p=a.x>a.y&&a.x>a.z?v.yz/a.x+sign(v.x)*3.:a.y>a.z?v.xz/a.y+sign(v.y)*7.:v.xy/a.z+sign(v.z)*11.;
@@ -58,7 +58,7 @@ void main(){vec3 v=normalize(d);float mu=dot(v,uSun),off=max(0.,1.-mu);vec3 c;
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }}`});
- const M=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),m);M.frustumCulled=false;M.renderOrder=-10;scene.add(M);
+ const M=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),m);M.frustumCulled=false;M.renderOrder=10;scene.add(M); // after the land, so only the sky you see is worked out
  const es=new THREE.Scene(),em=new THREE.Mesh(M.geometry,m),ec=new THREE.PMREMGenerator(R);es.add(em);let env,kept=null;
  const star=r=>{u.uRd.value=r?r*r/2:4.5e-5;u.uBr.value=r?Math.max(5,34*Math.min(1,.0011/(r*r))):34};
  // Pictures of Earth and Jupiter come in later; until then the disc has one plain color
@@ -87,11 +87,22 @@ void main(){vec3 v=normalize(d);float mu=dot(v,uSun),off=max(0.,1.-mu);vec3 c;
   u.uGnd.value.copy(lit).multiplyScalar(1/Math.PI);u.uLand.value=1;u.uEnv.value=1;if(env)env.dispose();env=ec.fromScene(es,.03,.1,10);scene.environment=env.texture;u.uEnv.value=0}
  // Flights use the same dome with their own numbers. This puts the land's numbers back.
  function land(on){if(on===(u.uLand.value>.5))return;if(on&&kept){for(const n of KEEP)u[n].value=kept[n];u.uSc.value.copy(kept.sc);U.uSun.value.copy(kept.sun)}u.uLand.value=on?1:0}
- return{M,u,star,set,land}})();
+ // After the graphics were lost: make the land's reflections again, and leave a flight's numbers alone
+ function redo(w){if(!w||!w.sky)return;const fly=u.uLand.value<.5,o={},s=U.uSun.value.clone(),c=u.uSc.value.clone();for(const n of KEEP)o[n]=u[n].value&&u[n].value.clone?u[n].value.clone():u[n].value;set(w);
+  if(fly){for(const n of KEEP)u[n].value=o[n];U.uSun.value.copy(s);u.uSc.value.copy(c);u.uLand.value=0}}
+ return{M,u,star,set,land,redo}})();
 
-// How much detail to draw: 2 full, 1 medium, 0 light. Auto steps down when frames are slow.
-const Q={tier:2,ms:16,n:0,set(t){this.tier=t;R.setPixelRatio(Math.min(devicePixelRatio||1,[1,1.4,2][t]));R.shadowMap.enabled=t>0;U.uDet.value=1;
+// How much detail to draw: 2 full, 1 medium, 0 light. Auto starts phones at 1, steps down within a few seconds when frames are slow,
+// and tries more when they are quick. A step down that does not help (a phone that saves power at 30 frames) is taken back.
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+// Launches and rides home are heavier than the rest, so they (`qf`) and everything else (`qa`) each remember their own level.
+const Q={tier:2,ms:16,n:0,good:0,top:2,was:0,lock:0,key:'qa',start(){this.top=2;this.lock=this.was=0;return SAVE.q==='auto'?clamp(SAVE[this.key]??SAVE.qa??(TOUCH?1:2),0,2):+SAVE.q},
+ scene(k){if(k===this.key)return;this.key=k;const t=this.start();if(t!==this.tier)this.set(t)},set(t){this.tier=t;this.n=-3;this.good=0;R.setPixelRatio(Math.min(devicePixelRatio||1,[1,1.4,2][t]));R.shadowMap.enabled=t>0;U.uDet.value=1;
   U.uShN.value=[0,7,14][t];U.uCtD.value=t?0:.8;const n=t>1?2048:1024;if(sun.shadow.mapSize.x!==n){sun.shadow.mapSize.set(n,n);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}sunFar.shadow.needsUpdate=true;
   scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>{lightUp(m);m.needsUpdate=true})});resize()},
- frame(ms){if(SAVE.q!=='auto')return;this.ms=lerp(this.ms,ms,.04);if(++this.n>150){this.n=0;if(this.ms>30&&this.tier>0)this.set(this.tier-1)}}};
+ auto(t){SAVE[this.key]=t;save();this.set(t)},
+ frame(ms){if(SAVE.q!=='auto'||ms>1500)return;if(++this.n<1)return;this.ms=lerp(this.ms,Math.min(ms,150),.1);if(this.n<(this.ms>60?12:45))return;this.n=0;
+  if(this.was){const w=this.was;this.was=0;if(this.ms>w*.9){this.lock=w*1.5;this.top=2;return this.auto(this.tier+1)}}
+  if(this.ms>Math.max(24,this.lock)&&this.tier>0){this.was=this.ms;this.top=this.tier-1;return this.auto(this.top)}
+  if(this.ms<18&&this.tier<this.top){if(++this.good>6)this.auto(this.tier+1)}else this.good=0}};
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);Post.size();cam.aspect=w/h;cam.updateProjectionMatrix()}

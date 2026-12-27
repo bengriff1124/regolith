@@ -22,7 +22,7 @@ const inp={x:0,y:0,go:0,brk:0,kx:0,ky:0};
 
 // All sound is made in code. In a vacuum you only hear what comes through the frame, so everything outside is muffled.
 const Snd=(()=>{let A,out,eng,engG,engF,osc,oscG,wind,windG,windF;
- const start=()=>{if(A){if(A.state==='suspended')A.resume();return}try{A=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ const start=()=>{if(A){if(A.state!=='running')A.resume();return}try{A=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
   out=A.createGain();out.gain.value=SAVE.snd?.7:0;out.connect(A.destination);
   const b=A.createBuffer(1,A.sampleRate*2,A.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=.97*l+.03*(Math.random()*2-1);d[i]=l*8}
   const noise=()=>{const s=A.createBufferSource();s.buffer=b;s.loop=true;s.start();return s},F=(t,f)=>{const x=A.createBiquadFilter();x.type=t;x.frequency.value=f;return x},g0=()=>{const g=A.createGain();g.gain.value=0;return g};

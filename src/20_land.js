@@ -146,7 +146,7 @@ void main(){vec2 p=floor(gl_FragCoord.xy);float h=H(p);vec3 n=normalize(vec3(H(p
   tH.needsUpdate=tA.needsUpdate=true;uN.uSoft.value=Math.max(.012,(w.sky.rad||.0047)*1.6);uN.uMin.value=w.kind===2||w.kind===4?.6:0;bake();
   const k=KIND[w.id][siteN];Soil.make(k[0],k[1],w.sky.rad||.0047);Ground.look(w,k)}
  const bake=()=>Soil.run(mN,rN);
- R.domElement.addEventListener('webglcontextrestored',()=>setTimeout(()=>{if(rN){bake();Soil.redo()}},60));
+ R.domElement.addEventListener('webglcontextrestored',()=>setTimeout(()=>{if(rN){bake();Soil.redo();sunFar.shadow.needsUpdate=true;Sky.redo(W0)}Space.redo();gone=0;if(SAVE.q==='auto'&&Q.tier>1)Q.set(1);if(typeof render==='function')render()},60));
  // how blocky the ground is here, 0 to 1
  const blocks=(x,z)=>A[((Math.round(z/C)&M)*N+(Math.round(x/C)&M))*4+3]/255,soil=(x,z)=>A[((Math.round(z/C)&M)*N+(Math.round(x/C)&M))*4+1]/255;
  // the kinds of ground at each site: main, second (numbers in 19_soil.js), then how strongly layers show on steep faces

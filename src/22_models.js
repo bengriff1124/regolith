@@ -58,8 +58,8 @@ const Kit=(()=>{const D=typeof DATA_MODELS==='undefined'?null:DATA_MODELS,made={
   tex.dispose();tex.image={data:out,width:S,height:S,depth:LAYERS};tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=true;tex.anisotropy=Q.tier>1?4:1;tex.needsUpdate=true}).catch(()=>{})}
  // paint, foil, cloth, metal and dust in one material. o.paint and o.trim are colors, o.dust from 0 to 1, o.low lets dust collect low on the body
  function mat(o={}){const m=onLand(new THREE.MeshStandardMaterial({side:o.side||THREE.FrontSide,envMapIntensity:o.env||1})),first=m.onBeforeCompile,key=m.customProgramCacheKey.bind(m);
-  const u=m.userData.u={uKit:{value:tex},uPaint:{value:o.paint||new THREE.Color('#d9d7d0')},uTrim:{value:o.trim||new THREE.Color('#24282b')},uDirt:{value:new THREE.Vector4(o.dust??.4,o.low??.3,o.wear??.5,1)},uDustC:U.uC1};
-  m.userData.hz=1;m.customProgramCacheKey=()=>key()+'kit'+(Q.tier?1:0);
+  const u=m.userData.u={uKit:{value:tex},uPaint:{value:o.paint||new THREE.Color('#d9d7d0')},uTrim:{value:o.trim||new THREE.Color('#24282b')},uDirt:{value:new THREE.Vector4(o.dust??.4,o.low??.3,o.wear??.5,1)},uDustC:U.uC1};if(o.alive){u.uLean={value:new THREE.Vector4()};u.uHead={value:new THREE.Vector2()}}
+  m.userData.hz=1;m.customProgramCacheKey=()=>key()+'kit'+(Q.tier?1:0)+(o.alive?'a':'');
   m.onBeforeCompile=(s,r)=>{first.call(m,s,r);Object.assign(s.uniforms,u);const bump=Q.tier>0;
    s.vertexShader='attribute vec4 aC,aM;varying vec4 kC,kM;varying vec3 kP;varying vec2 kU;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkC=aC;kM=aM;kU=uv;kP=position;');
    s.fragmentShader='varying vec4 kC,kM;varying vec3 kP;varying vec2 kU;uniform mediump sampler2DArray uKit;uniform vec3 uPaint,uTrim,uDustC;uniform vec4 uDirt;vec4 kT;vec3 kE;float kDust,kBare;\n'+s.fragmentShader
@@ -76,8 +76,15 @@ diffuseColor.rgb=mix(kb,uDustC,kDust);`)
    .replace('#include <normal_fragment_maps>',bump?`{vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(kU),s1=dFdy(kU);vec3 r1=cross(q1,normal),r0=cross(normal,q0);vec3 T=r1*s0.x+r0*s1.x,B=r1*s0.y+r0*s1.y;
 float dt=max(dot(T,T),dot(B,B));if(dt>0.){vec2 k=(kT.xy*2.-1.)*(1.-kDust*.55);normal=normalize((T*k.x+B*k.y)*inversesqrt(dt)*faceDirection+normal*sqrt(max(.02,1.-dot(k,k))));}}`:'')
    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=kE*(1.-kDust);')
-   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=kC.a;reflectedLight.indirectSpecular*=kC.a*kC.a;reflectedLight.directDiffuse*=.62+.38*kC.a;reflectedLight.directSpecular*=smoothstep(0.,.5,kC.a);')};
+   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=kC.a;reflectedLight.indirectSpecular*=kC.a*kC.a;reflectedLight.directDiffuse*=.62+.38*kC.a;reflectedLight.directSpecular*=smoothstep(0.,.5,kC.a);');if(o.alive)alive(s)};
   return m}
+ // a suit with somebody in it: the upper body gives way, the hands stay on the bar, the helmet turns. Also draws the colored bands with clean edges
+ function alive(s){s.vertexShader='uniform vec4 uLean;uniform vec2 uHead;bool hd;mat3 hR;\n'+s.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+hd=position.y>.752&&length(position.xz)<.215&&position.z<.176;if(hd){float a=cos(uHead.x),b=sin(uHead.x),c=cos(uHead.y),d=sin(uHead.y);hR=mat3(a,0.,-b,0.,1.,0.,b,0.,a)*mat3(1.,0.,0.,0.,c,d,0.,-d,c);objectNormal=hR*objectNormal;}`)
+  .replace('#include <begin_vertex>',`#include <begin_vertex>
+if(hd)transformed=hR*(position-vec3(0.,.74,0.))+vec3(0.,.74,0.)+uLean.xyz;else{float w=smoothstep(.1,.62,position.y);w*=1.-smoothstep(.16,.36,-position.z);transformed+=uLean.xyz*w;transformed.z-=uLean.w*.0025*smoothstep(.3,.5,position.y)*step(position.z,-.05)*w;}`);
+  s.fragmentShader=s.fragmentShader.replace('kE=vec3(0.);kBare=0.;',`kE=vec3(0.);kBare=0.;
+if(lay>8.5&&lay<10.5){vec3 p=vec3(abs(kP.x),kP.yz),a=lay<9.5?vec3(.215,.6,.03):vec3(.175,.2,-.45),e=(lay<9.5?vec3(.325,.36,-.12):vec3(.165,-.15,-.56))-a;float t=dot(p-a,e)/dot(e,e);vec2 r=lay<9.5?vec2(.44,.60):vec2(.50,.59);if(distance(p,a+e*t)<.15&&kC.r>.7){if(t>r.x&&t<r.y)kb=uPaint*.88;else kb=vec3(.67,.635,.555);}}`)}
  // a model as a group; the fine part goes away far off and on slow phones
  function make(name,m,far=45){const e=geo(name),g=new THREE.Group();if(!e)return g;load();const a=new THREE.Mesh(e.main,m);a.castShadow=a.receiveShadow=true;g.add(a);if(e.fine){const f=new THREE.Mesh(e.fine,m);f.receiveShadow=true;g.add(f);
    a.onBeforeRender=()=>{f.visible=Q.tier>0&&cam.position.distanceTo(vK.setFromMatrixPosition(a.matrixWorld))<far*(Q.tier>1?1:.4)}}return g}
@@ -87,12 +94,10 @@ float dt=max(dot(T,T),dot(B,B));if(dt>0.){vec2 k=(kT.xy*2.-1.)*(1.-kDust*.55);no
  return{geo,mat,make,many,load}})();
 
 const ROVERS=['pebble','mule','skipper','lantern'];
-function makeAstro(paint){return Kit.make('astro',Kit.mat({paint,dust:.28,low:.18}))}
-
 function makeRover(kind,look={}){const P=PILOTS[kind],g=new THREE.Group(),pm=new THREE.MeshStandardMaterial({color:look.paint||P.paint}),tm=new THREE.MeshStandardMaterial({color:look.trim||'#24282b'}),o={paint:pm.color,trim:tm.color};
- const mb=Kit.mat({...o,dust:.3,low:.3}),mw=Kit.mat({...o,dust:.62,low:.1,wear:.8}),ms=Kit.mat({...o,dust:.32,low:.12,wear:.7}),ma=Kit.mat({...o,dust:.26,low:.15}),body=Kit.make(ROVERS[kind],mb),h=Kit.geo(ROVERS[kind]).h;
+ const mb=Kit.mat({...o,dust:.3,low:.3}),mw=Kit.mat({...o,dust:.62,low:.1,wear:.8}),ms=Kit.mat({...o,dust:.32,low:.12,wear:.7}),body=Kit.make(ROVERS[kind],mb),h=Kit.geo(ROVERS[kind]).h;
  const[px,py,pz,pw,ph]=h.plate,pl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),onLand(new THREE.MeshStandardMaterial({map:plateTex(SAVE.team||'Homeward'),roughness:.6})));pl.position.set(px,py,pz+.002);pl.receiveShadow=true;body.add(pl);g.add(body);
- const crew=h.seats.map(s=>{const a=Kit.make('astro',ma);a.position.set(...s);body.add(a);return a});
+ const crew=h.seats.map((s,i)=>{const a=Crew.make({...o,dust:.26,low:.15},i?'greta':P.face,i);a.position.set(...s);body.add(a);return a}),ma=crew.map(c=>c.userData.mat).filter(Boolean);
  // wheels, uprights with fenders, wishbones and spring legs. The driving code moves `st` and `w`; the rest follows here
  const L=1.45,Wd=1.08,wheels=[[-Wd,-L],[Wd,-L],[-Wd,L],[Wd,L]].map(([x,z])=>{const st=new THREE.Object3D(),w=new THREE.Object3D();st.position.set(x,-.58,z);st.add(w);return{st,w,x,z,arm:new THREE.Object3D()}});
  const iw=Kit.many('wheel',mw,4),ic=Kit.many('carrier',ms,4),ia=Kit.many('arm',ms,8),id=Kit.many('damper',ms,4),k=P.wr/.46;g.add(iw,ic,ia,id);
@@ -105,8 +110,8 @@ function makeRover(kind,look={}){const P=PILOTS[kind],g=new THREE.Group(),pm=new
    b.set(s*.44,0,o.z);a.set(s*.32,-.42,o.z).lerp(x.set(hx,hy-.095,hz),.62);y.subVectors(b,a);const l=y.length();y.multiplyScalar(1/l);z.set(0,0,1);x.crossVectors(y,z).normalize();z.crossVectors(x,y);M.makeBasis(x,y,z);M.scale(s3.set(1,l,1));M.setPosition(a);id.set(i,M)});
   for(const q of[iw,ic,ia,id])q.done();
   // the longer the drive, the more dust; and the crew leans a little in turns
-  const p=g.position,d=last.x===last.x?last.distanceTo(p):0;last.copy(p);if(d<4)way+=d;const wn=(G.w&&G.w.kind===3?.35:1)*(.55+.75*(1-Math.exp(-way/700)));for(const m of[mb,mw,ms,ma])m.userData.u.uDirt.value.w=wn;
-  const t=THREE.MathUtils.clamp((wheels[0].st.position.y-wheels[1].st.position.y)*.5,-.05,.05);lean+=(t-lean)*.08;for(const c of crew)c.rotation.z=lean}
+  const p=g.position,d=last.x===last.x?last.distanceTo(p):0;last.copy(p);if(d<4)way+=d;const wn=(G.w&&G.w.kind===3?.35:1)*(.55+.75*(1-Math.exp(-way/700)));for(const m of[mb,mw,ms,...ma])m.userData.u.uDirt.value.w=wn;
+  const t=THREE.MathUtils.clamp((wheels[0].st.position.y-wheels[1].st.position.y)*.5,-.05,.05);lean+=(t-lean)*.08;for(const c of crew){c.rotation.z=lean;if(c.userData.live)c.userData.live(g,wheels[0].st.rotation.y)}}
  g.updateMatrixWorld=function(f){tick();THREE.Object3D.prototype.updateMatrixWorld.call(this,f)};
  g.userData={body,wheels,pm,tm};return g}
 

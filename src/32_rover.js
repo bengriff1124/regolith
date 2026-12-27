@@ -1,10 +1,10 @@
 // ===== Driving: four sprung wheels, grip that comes from weight, soft soil, and jumps that last longer on small worlds =====
 // The four pilots and their rovers. v top speed m/s, ac pull, grip, pow battery seconds, sci extra science, wr wheel radius
 const PILOTS=[
- {id:'pebble',n:'Wren Adeyemi',rv:'Pebble',perk:'Finds more in every sample: 15% more science',v:13.5,ac:1,grip:1.05,pow:330,sci:1.15,rack:6,wr:.46,paint:'#1f4f93',skin:'#7a4a2e',hair:'#1b1412',hs:0},
- {id:'mule',n:'Soren Lindqvist',rv:'Mule',perk:'Carries 8 samples and shrugs off bumps',v:11.5,ac:1.1,grip:1.15,pow:350,sci:1,rack:8,wr:.52,paint:'#e2ab1c',skin:'#e8b998',hair:'#c9a35e',hs:1,tough:.5,two:1},
- {id:'skipper',n:'Rafi Castellanos',rv:'Skipper',perk:'The fastest rover, and it flies the best jumps',v:17,ac:1.35,grip:1,pow:310,sci:1,rack:6,wr:.46,paint:'#dd4f17',skin:'#c08a5e',hair:'#2a1a12',hs:2},
- {id:'lantern',n:'Mei Tanaka',rv:'Lantern',perk:'Nuclear battery: 90 more seconds on the ground',v:12.5,ac:1,grip:1.1,pow:430,sci:1,rack:6,wr:.48,paint:'#e9e7e0',skin:'#ecc6a0',hair:'#14110f',hs:3}];
+ {id:'pebble',n:'Wren Adeyemi',rv:'Pebble',perk:'Finds more in every sample: 15% more science',v:13.5,ac:1,grip:1.05,pow:330,sci:1.15,rack:6,wr:.46,paint:'#1f4f93',face:'wren'},
+ {id:'mule',n:'Soren Lindqvist',rv:'Mule',perk:'Carries 8 samples and shrugs off bumps',v:11.5,ac:1.1,grip:1.15,pow:350,sci:1,rack:8,wr:.52,paint:'#e2ab1c',face:'soren',tough:.5,two:1},
+ {id:'skipper',n:'Rafi Castellanos',rv:'Skipper',perk:'The fastest rover, and it flies the best jumps',v:17,ac:1.35,grip:1,pow:310,sci:1,rack:6,wr:.46,paint:'#dd4f17',face:'rafi'},
+ {id:'lantern',n:'Mei Tanaka',rv:'Lantern',perk:'Nuclear battery: 90 more seconds on the ground',v:12.5,ac:1,grip:1.1,pow:430,sci:1,rack:6,wr:.48,paint:'#e9e7e0',face:'mei'}];
 // The way around water and cliffs: the cheapest path over 16 m squares to the target. Steep ground costs a lot, water is closed.
 const Route=(()=>{const N=128,C=16,D=new Int32Array(N*N),K0=new Uint8Array(N*N),NB=[[1,10],[-1,10],[N,10],[-N,10],[N+1,14],[N-1,14],[-N+1,14],[-N-1,14]],FAR=1e9;let key='',land='';const ix=v=>clamp(Math.round(v/C)+N/2,1,N-2),wx=i=>(i-N/2)*C,dry=(x,z)=>Land.h(x,z)>Land.lake+.35,nv=new THREE.Vector3();
  // the steepest climb (height per distance) this rover manages here, with some to spare

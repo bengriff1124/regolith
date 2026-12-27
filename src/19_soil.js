@@ -121,7 +121,7 @@ void main(){vec2 p=floor(gl_FragCoord.xy);float n=float(uN0),px=uSz/n,h=H(p);
   if(!T[k]||T[k].width!==n){T[k]&&T[k].dispose();T[k]=RT(n,true,8)}u2.uA.value=a.texture;u2.uN0.value=n;run(m2,T[k]);
   if(keep){T[keep]&&T[keep].dispose();T[keep]=a}else a.dispose();return T[k].texture};
  // which grounds a world has: [main, second, soft edge of shadows]
- function make(ka,kb,sunRad,lost){const s=U.uSun.value,n=typeof Q!=='undefined'&&Q.tier<1?1024:2048,id=[ka,kb,s.x.toFixed(3),s.y.toFixed(3),n].join();if(id===key&&!lost)return;key=id;st=[ka,kb,sunRad];
+ function make(ka,kb,sunRad,lost){const s=U.uSun.value,n=typeof Q!=='undefined'&&Q.tier<2?1024:2048,id=[ka,kb,s.x.toFixed(3),s.y.toFixed(3),n].join();if(id===key&&!lost)return;key=id;st=[ka,kb,sunRad];
   if(!T.nz||lost){T.nz=RT(256,true,4);run(mn,T.nz);U.uNZ.value=T.nz.texture}
   u2.uS.value.copy(s);u2.uSoft.value=Math.max(.05,sunRad*2.5);u2.uAx.value=ka===4?1.4:1; // under a hazy sky only hollows show the shape
   U.uTA.value=tile('a',n,ka,SA,1.6,0,'h');U.uTH.value=T.h.texture;U.uTB.value=tile('b',1024,kb,SA,1.6,0);U.uTM.value=tile('m',1024,ka,SM,.12,1)}

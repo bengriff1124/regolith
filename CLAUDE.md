@@ -38,5 +38,9 @@ Plain scripts, no bundler. `tools/build.sh` joins `src/*.html` and `src/*.js` in
 
 `tools/site.sh` adds `site/` (icon, install, offline copy) and makes `_site/`. A push to `main` puts that on GitHub Pages, so `main` must always work.
 
+Phones: `Q` in `21_sky.js` picks the quality by itself (saved in `SAVE.qa`, and `SAVE.qf` for launches and rides home). When the graphics are lost, the game pauses and builds its pictures again (`webglcontextrestored` in `20_land.js`): anything else drawn into a target once must be made again there.
+
+People: portraits are `FACES[id]`, faces inside helmets are `HEADS[id]` (`tools/art/people`: `faces.py`, then `finish.py`; `faces.py --visor`, then `heads.py`). `Crew` in `22_people.js` puts them in the suit and moves the body.
+
 ## Before you finish
 Run `tools/build.sh`, `node tools/physics_test.cjs`, `python3 tools/shader_test.py` (after any shader change), `tools/bot.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.
