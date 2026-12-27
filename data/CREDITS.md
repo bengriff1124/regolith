@@ -12,3 +12,10 @@ NASA works. NASA says its content is generally not subject to copyright in the U
 | Mars, Europa | NASA 3D Resources ("free and without copyright" in its README) | GitHub `nasa/NASA-3D-Resources`. Mars was toned to natural color. Europa's gray map was colored: the dark parts are the rust-colored ones |
 
 The cloud map of Earth is our own work, made from noise and simple winds. It is not a picture of one real day.
+
+## `data/data_sky.js`
+| What | Source and licence | Used in |
+|---|---|---|
+| Coastlines of the Earth in the Moon's sky | Natural Earth 1:50m land, public domain, read from the npm package `world-atlas` 2.0.2 (ISC) | `data/data_sky.js` |
+
+Earth's colors and clouds and all of Jupiter are computed by `tools/art/bake_planets.py`.
