@@ -57,8 +57,8 @@ vec2 gX,gY;vec4 detail(sampler2D t,vec2 p,float fp,float n){float k=log2(fp*n*.3
 #if KIND==5
 // thin clouds drawn at 2.5 km. The map gives the weather, the noise gives the shapes
 float cloud(vec2 p,vec3 N,float fp){p+=9.*(textureLod(uT2,p/173.,max(0.,log2(fp*1.5))).ra-.5)+2.2*(textureLod(uT2,p/31.,max(0.,log2(fp*8.3))).ra-.5);float c=uCp*textureLod(uCl,geo(N),max(0.,log2(fp/19.5))).r;c=mix(c+.11,.30,uQ.w);
- float a=textureLod(uT2,p/310.+.3,max(0.,log2(fp*256./310.))).g,b=textureLod(uT2,p/67.+.1,max(0.,log2(fp*256./67.))).g,d=textureLod(uT2,p/12.3,max(0.,log2(fp*256./12.3))).g,e=textureLod(uT2,p/2.7,max(0.,log2(fp*256./2.7))).r;
- float n=a*.27+b*.27+d*.26+e*.20;return smoothstep(.50,1.02,c*1.05+.06+(n-.42)*1.35);}
+ float a=textureLod(uT2,p/310.+.3,max(0.,log2(fp*256./310.))).g,b=textureLod(uT2,p/67.+.1,max(0.,log2(fp*256./67.))).g,k0=c*1.05+.06+(a*.27+b*.27-.42)*1.35;if(k0+.62<.5)return 0.; // clear sky whatever the two fine layers say
+ float d=textureLod(uT2,p/12.3,max(0.,log2(fp*256./12.3))).g,e=textureLod(uT2,p/2.7,max(0.,log2(fp*256./2.7))).r,n=a*.27+b*.27+d*.26+e*.20;return smoothstep(.50,1.02,c*1.05+.06+(n-.42)*1.35);}
 // the coast around the launch site, in km. x is east. Returns color, and how much is water (a)
 vec4 site(vec2 q,float fp){float n=textureLod(uT2,q*.11+.2,max(0.,log2(fp*28.))).r,m=textureLod(uT2,q*.9,max(0.,log2(fp*230.))).r,f=textureLod(uT2,q*9.,max(0.,log2(fp*2300.))).b,g=textureLod(uT2,q*47.,max(0.,log2(fp*12000.))).b;
  float east=.42+.10*sin(q.y*.6+.4)+.05*(n-.5)-.02*q.y,sea=smoothstep(-.004,.004,q.x-east+(m-.5)*.012);
@@ -114,7 +114,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
 #ifdef CLOUDS
  // ---- cloud layer, 2.5 km up. Seen from above or from below ----
  {float hc=uH-2.5,c1=hc*(2.*uR+uH+2.5),q=b*b-c1;if(q>0.){float s=sqrt(q);tc=hc>0.?(b<0.?c1/(-b+s):-1.):(hit?-1.:-b+s);if(tc>0.&&tc<t){vec3 P=rd*tc,N=normalize(vec3(P.x,ro+P.y,P.z));float fp=tc*uPx/sqrt(max(.03,abs(dot(rd,N))));vec2 p=vec2(uX+uR*atan(N.x,N.y),uR*asin(clamp(N.z,-1.,1.)));p.x+=uT*.004;
-   ca=cloud(p,N,fp);float far=clamp(fp*1.2,1.1,30.),c2=cloud(p+uS.xz*far,N,fp);ca*=smoothstep(.05,.9,abs(hc));float ms=dot(N,uS),th=clamp(.94+(ca-c2)*1.1-.16*ca,.25,1.45);
+   ca=cloud(p,N,fp);float far=clamp(fp*1.2,1.1,30.),c2=ca>0.?cloud(p+uS.xz*far,N,fp):0.;ca*=smoothstep(.05,.9,abs(hc));float ms=dot(N,uS),th=clamp(.94+(ca-c2)*1.1-.16*ca,.25,1.45);
    vec3 sun=sunAt(3.,ms);cc3=hc>0.?uE*(sun*(.20+.75*max(0.,ms))*th+vec3(.13,.19,.28)*smoothstep(-.1,.3,ms))*.92/PI:uE*(sun*mix(1.05,.42,ca)+vec3(.09,.12,.17))*(.72+.4*pow(max(mu,0.),6.))/PI;}else tc=1e9;}}
 #endif
 #ifdef AIR
@@ -204,7 +204,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
  function draw(h,Rk,H,skyTop,skyHor,move){const cp=cam.position,gy=mode==='launch'?4:0,hc=Math.max(1e-3,(h+cp.y+gy)/1000);
   // the site frame turns under the ship as it flies on; the Sun stays where it is
   rot.makeRotationZ(-move);u.uM.value.setFromMatrix4(new THREE.Matrix4().multiplyMatrices(M0,rot));u.uS.value.copy(S0).applyAxisAngle(v.set(0,0,1),move);
-  u.uV.value.setFromMatrix4(cam.matrixWorld);cam.updateMatrixWorld();u.uV.value.setFromMatrix4(cam.matrixWorld);const f=Math.tan(cam.fov*DEG/2);u.uF.value.set(f*cam.aspect,f);u.uPx.value=2*f/Math.max(300,R.domElement.height);
+  u.uV.value.setFromMatrix4(cam.matrixWorld);cam.updateMatrixWorld();u.uV.value.setFromMatrix4(cam.matrixWorld);const f=Math.tan(cam.fov*DEG/2);u.uF.value.set(f*cam.aspect,f);const sk=[.5,.66,1][Q.tier];u.uPx.value=2*f/Math.max(300,R.domElement.height*sk);
   u.uH.value=hc;const X0=move*u.uR.value;u.uX.value=(X0+cp.x/1000)%16384;const near=mode==='launch'?1-smooth(25,60,Math.abs(X0)):0;u.uQ.value.set(X0+cp.x/1000,cp.z/1000,near,mode==='launch'?1-smooth(25,190,Math.abs(X0)+hc):0);
   if(u.uMap.k){const t=tex[u.uMap.k];u.uMap.value=t.ok?t.t:lit;u.uMp.value=t.ok}if(tex.cloud){u.uCl.value=tex.cloud.ok?tex.cloud.t:lit;u.uCp.value=tex.cloud.ok}
   const a=H?Math.exp(-h/(H*1.25)):0;u.uSt.value=.30*(1-Math.min(1,a*3))*(w0&&(w0.kind===2||w0.kind===4)?smooth(.4,.8,h/1000/air.top):1);
@@ -215,6 +215,8 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   L.position.copy(u.uS.value).multiplyScalar(200);L.target.position.set(0,mode==='launch'?24:0,0);L.position.add(L.target.position);const q=mode==='launch'?74:14,c=L.shadow.camera;if(c.right!==q){c.left=c.bottom=-q;c.right=c.top=q;c.near=40;c.far=360;c.updateProjectionMatrix()}
   if(smoke){const s=smoke.userData.u;s.uSunV.value.copy(u.uS.value).transformDirection(cam.matrixWorldInverse);s.uUpV.value.set(0,1,0).transformDirection(cam.matrixWorldInverse);s.uSunC.value.copy(L.color).multiplyScalar(1.12);s.uSkyC.value.setRGB(.24,.31,.41).multiplyScalar(.35+.65*a);trail.material.uniforms.uSv.value.copy(s.uSunV.value)}
   live(h,move);const n0=U.uN.value;U.uN.value=lit;
-  Post.begin();R.render(bg,flat);R.clearDepth();R.render(fg,cam);Post.end();U.uN.value=n0}
- const v2c=new THREE.Color(),E5=()=>!w0;
+  // on slower machines the ground and sky are drawn smaller and stretched; the ship stays sharp
+  let lo=false;if(sk<1&&HDR){R.getDrawingBufferSize(vs);const x=Math.ceil(vs.x*sk),y=Math.ceil(vs.y*sk);if(!low)low=new THREE.WebGLRenderTarget(x,y,{type:THREE.HalfFloatType,depthBuffer:false});else if(low.width!==x||low.height!==y)low.setSize(x,y);R.setRenderTarget(low);R.render(bg,flat);R.setRenderTarget(null);lo=true}
+  Post.begin();if(lo){up.uniforms.t.value=low.texture;R.render(upS,flat)}else R.render(bg,flat);R.clearDepth();R.render(fg,cam);Post.end();U.uN.value=n0}
+ const v2c=new THREE.Color(),E5=()=>!w0,vs=new THREE.Vector2(),upS=new THREE.Scene(),up=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null}},vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});let low=null;{const m=new THREE.Mesh(quad.geometry,up);m.frustumCulled=false;upS.add(m)}
  return{setup,draw,fg,L,map:k=>map(k),get ship(){return ship},get fl(){return fl}}})();
