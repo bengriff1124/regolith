@@ -31,19 +31,20 @@ const Climb=(()=>{
  const LEAN={earth:[.06,.8,1,.03],moon:[.16,.4,1,.03],mars:[.06,.25,1,.12],titan:[.18,.5,1,.14],europa:[.16,.4,1,.03],venus:[.09,.6,1,.06],prox:[.06,.4,1,.03],trap:[.09,.8,1,.06],lhs:[.03,.8,1,.03]};
  const FLAT=Math.PI/2,lean=o=>LEAN[o.E?'earth':o.w.id]||[.05,.6,1],share=(o,vx,v0)=>Math.pow(clamp((o.vo-vx)/Math.max(1,o.vo-v0)),lean(o)[2]||1);
  // climbing speed left at the end when the nose starts p above level now
- function ahead(o,p){let h=o.h,vx=o.vx,vy=o.vy,m=o.m,k=o.stage,f=o.prop,t=0;const v0=vx,d=5;
+ function ahead(o,p){let h=o.h,vx=o.vx,vy=o.vy,m=o.m,k=o.stage,f=o.prop,t=0;const v0=vx,d=5,from=o.E?0:o.w.from*1e3,min=from+(o.ht-from)*lean(o)[0]*.5;
   while(vx<o.vo&&t<1500){const S=o.st[k],a=Math.min(4*G0,S.F/m),r=o.R+h,e=p*share(o,vx,v0),v=Math.hypot(vx,vy),D=.5*rhoAt(o,h)*v*v/(o.BC*(o.E?m:1));
-   vy+=(a*Math.sin(e)-(v?D*vy/v:0)-o.mu/(r*r)+vx*vx/r)*d;vx+=(a*Math.cos(e)-(v?D*vx/v:0)-vx*vy/r)*d;h+=vy*d;t+=d;
+   vy+=(a*Math.sin(e)-(v?D*vy/v:0)-o.mu/(r*r)+vx*vx/r)*d;vx+=(a*Math.cos(e)-(v?D*vx/v:0)-vx*vy/r)*d;h+=vy*d;t+=d;if(h<min&&vy<0)return-1e3; // no way through the ground
    const q=a*m/S.ve*d;m-=q;f-=q;if(f<=0){if(k<o.st.length-1){k++;m=o.st[k].m0;f=o.st[k].prop}else break}}
   return vy}
  function guide(o){
   const[hs,tip]=lean(o),from=o.E?0:o.w.from*1e3,early=from+(o.ht-from)*hs;let th;
+  if(o.lead&&o.h<early&&o.vy<0){o.lead=0;o.pt=undefined} // fallen back: climb first, then lean over again
   if(o.h<early&&!o.lead)th=clamp((o.h-from-(o.E?400:0))/(early-from))*tip;
   else{o.lead=1;
    if(o.pt===undefined||o.t-o.pt>3){let a=-(lean(o)[3]||.05),b=1.3;for(let i=0;i<9;i++){const c=(a+b)/2;ahead(o,c)>0?b=c:a=c}o.pt=o.t;o.pp=(a+b)/2;o.pv=o.vx}
    th=FLAT-o.pp*share(o,o.vx,o.pv)}
   // a gravity turn: while the air still pushes hard, the nose stays close to the way the rocket flies
-  if(o.q>4000){const v=Math.atan2(o.vx,Math.max(1,o.vy));th=clamp(th,v-.07,v+.1)}
+  if(o.q>4000&&o.vy>30){const v=Math.min(th+.08,Math.atan2(o.vx,o.vy));th=clamp(th,v-.07,v+.1)}
   // the nose of a big rocket turns slowly: at most 8 degrees for each second you watch
   const w=o.gs===undefined?th:o.gs,m=.14*(o.t-(o.gt||0))/o.warp;o.gt=o.t;return o.gs=clamp(th,w-m,w+m)}
  const rhoAt=(o,h)=>h<o.ht*2?o.rho0*Math.exp(-h/o.H):0;
@@ -54,7 +55,7 @@ const Climb=(()=>{
   d*=o.warp;const n=Math.ceil(d/.25);d/=n;
   for(let i=0;i<n&&!o.done;i++){
    const S=o.st[o.stage],r=o.R+o.h,v=Math.hypot(o.vx,o.vy),rho=rhoAt(o,o.h),thin=o.rho0?1-Math.min(1,rho/1.225):1;
-   o.g=guide(o);o.th=clamp(o.th+steer*.030*d*(easy?1:1.25),-.2,2.6);
+   o.g=guide(o);o.th=clamp(o.th+steer*.030*d*(easy?1:1.25),-.2,2.6);if(easy)o.th=clamp(o.th,o.g-.15,o.g+.15); // in Beginner the computer keeps the nose near the way
    if(easy&&Math.abs(steer)<.1||o.auto)o.th+=(o.g-o.th)*Math.min(1,.22*d);
    // Engines push harder and use fuel better in space. They throttle down where the air pushes hardest, and before the crew feels more than 4 g.
    const slow=clamp(1.35-(o.q||0)/9e4,.68,1);let F=o.prop>0?S.F*thr*slow*lerp(S.sl,1,thin):0;if(F/o.m>4*G0)F=4*G0*o.m;
