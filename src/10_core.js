@@ -11,7 +11,11 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Everything saved lives under one key. Read with defaults, so that old saves keep working.
 const KEY='regolith.v1';
 const SAVE=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}return Object.assign({pilot:0,looks:{},guide:{},found:{},ideas:{},best:{},units:'km',easy:1,snd:1,q:'auto',photos:[],seenV:''},s)})();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SAVE))}catch(e){if(SAVE.photos.length){SAVE.photos.splice(6);try{localStorage.setItem(KEY,JSON.stringify(SAVE))}catch(e){}}}};
+let kept=null;try{kept=localStorage.getItem(KEY)}catch(e){}
+const keep=()=>{const s=JSON.stringify(SAVE);localStorage.setItem(KEY,s);kept=s},save=()=>{try{keep()}catch(e){if(SAVE.photos.length){SAVE.photos.splice(6);try{keep()}catch(e){}}}};
+// The game may be open twice, as an app and in the browser. Take over what the other one saved, so that neither writes over it
+const adopt=()=>{try{const s=localStorage.getItem(KEY);if(!s||s===kept)return;const o=JSON.parse(s),c=SAVE.career;kept=s;Object.assign(SAVE,o);if(c&&o.career)SAVE.career=Object.assign(c,o.career);Learn.badge()}catch(e){}};
+addEventListener('storage',e=>{if(e.key===KEY)adopt()});
 const spd=v=>SAVE.units==='km'?v*3.6:v*2.237,spdU=()=>SAVE.units==='km'?'km/h':'mph';
 const dist=m=>SAVE.units==='km'?(m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(m<1e4?1:0)} km`):(m<300?`${Math.round(m*3.281/10)*10} ft`:`${(m/1609.3).toFixed(m<16000?1:0)} mi`);
 const temp=c=>SAVE.units==='km'?`${num(c)}°C`:`${num(c*1.8+32)}°F`;
@@ -31,6 +35,6 @@ const Snd=(()=>{let A,out,eng,engG,engF,osc,oscG,wind,windG,windF;
   wind=noise();windF=F('bandpass',500);windG=g0();wind.connect(windF).connect(windG).connect(out)};
  const to=(p,v)=>p.setTargetAtTime(v,A.currentTime,.08);
  const tone=(f,t=.12,v=.12,type='sine',at=0)=>{if(!A)return;const o=A.createOscillator(),g=A.createGain(),n=A.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+t);o.connect(g).connect(out);o.start(n);o.stop(n+t+.02)};
- return{start,tone,vol(){if(A)to(out.gain,SAVE.snd?.7:0)},
+ return{start,tone,sleep(on){if(A&&A.state!=='closed')(on?A.suspend():A.resume()).catch(()=>{})},vol(){if(A)to(out.gain,SAVE.snd?.7:0)},
   thrust(v,air){if(A){to(engG.gain,v*.8);to(engF.frequency,air?900:170)}},motor(v,sp){if(A){to(oscG.gain,v*.05);to(osc.frequency,40+sp*9)}},air(v,f=500){if(A){to(windG.gain,v);to(windF.frequency,f)}},
   quiet(){if(A)for(const g of[engG,oscG,windG])to(g.gain,0)},ok(){tone(660);tone(990,.18,.12,'sine',.09)},no(){tone(180,.2,.12,'triangle')},shut(){tone(1800,.03,.14,'square');tone(900,.04,.1,'square',.06)},beep(){tone(1200,.06,.07)},win(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,.12,'triangle',i*.12))},thud(){tone(60,.3,.4)}}})();
