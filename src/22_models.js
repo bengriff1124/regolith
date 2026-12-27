@@ -147,7 +147,7 @@ gl_FragColor=vec4(dC1*vL,min(1.,vO*o));
  const one=(x,y,z,vx,vy,vz,s,o,life)=>{A.set([x,y,z,t],i*4);B.set([vx,vy,vz,s],i*4);C.set([o,Math.random(),life],i*3);i=(i+1)%n;put0++};
  return{M,col(c){u.dC1.value.set(c)},put(x,y,z,vx,vy,vz,s=.3,o=.5){const T=Q.tier,r=()=>Math.random()-.5,V=Math.hypot(vx,vz),k=[1,2,4][T];
    if(air){for(let j=0;j<(T>1?2:1);j++)one(x+r()*.25,y+r()*.1,z+r()*.25,vx+r()*.8,vy*.7+r()*.5,vz+r()*.8,s*1.5,o*.62,1.6+Math.random()*2.2)}
-   else for(let j=0;j<k;j++){const q=.55+Math.random()*.75,y1=Math.max(.15,vy*q+r()*.4);one(x+r()*.2,y+r()*.06,z+r()*.2,vx*q+r()*(.5+V*.07),y1,vz*q+r()*(.5+V*.07),s*(V>6?1.1:.55),o*(V>6?1.3:.9),Math.min(9,(y1+Math.sqrt(y1*y1+2*grav*.12))/grav))}},
+   else for(let j=0;j<k;j++){const q=.55+Math.random()*.75,y1=vy<0?vy*q:Math.max(.15,vy*q+r()*.4);one(x+r()*.2,y+r()*.06,z+r()*.2,vx*q+r()*(.5+V*.07),y1,vz*q+r()*(.5+V*.07),s*(V>6?1.1:.55),o*(V>6?1.3:.9),vy<0?.7:Math.min(9,(y1+Math.sqrt(y1*y1+2*grav*.12))/grav))}},
   clear(){for(let k=0;k<n;k++)A[k*4+3]=-1e3;bA.needsUpdate=true;put0=0},
   step(d,gr,isAir){t+=d;if(t>3e3){for(let k=0;k<n;k++)A[k*4+3]-=t;t=0;bA.needsUpdate=true}air=!!isAir;grav=gr;u.dT.value=t;u.dG.value=gr;u.dAir.value=m.uniforms.dF.value=air?1:0;u.dN.value=U.uN.value;u.dP.value=innerHeight*R.getPixelRatio()/Math.tan(cam.fov*DEG/2);
    const w=G.w?Math.min(2.2,G.w.id==='mars'?1.6:.5):0;u.dW.value.set(w,0,w*.4);
