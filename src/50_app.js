@@ -8,7 +8,7 @@ const Msg=(()=>{let q=[],cur=null,t=0;const show=m=>{cur=m;t=Math.max(m.key?7:4,
  $('say').style.pointerEvents='auto';$('say').onclick=()=>{if(cur&&cur.key)Learn.read(cur.key);t=0};
  return{push(t0,k,key,who){if(q.some(x=>x.t===t0)||cur&&cur.t===t0)return;const m={t:t0,k,key,who};if(k==='warn'||k==='now'){q=q.filter(x=>x.key);show(m);if(k==='warn')Snd.beep()}else if(q.length<4)q.push(m)},step(d){t-=d;if(t<=0){if(q.length){show(q.shift())}else if(cur){cur=null;$('say').className='off'}}},clear(){q=[];cur=null;t=0;$('say').className='off'}}})();
 const say=(t,k,who)=>Msg.push(t,k,null,who);
-const pop=t=>{const e=$('pop');e.textContent=t;e.className='';void e.offsetWidth;e.className='on'};
+const pop=t=>{const e=$('pop');e.textContent=t;e.className='';void e.offsetWidth;e.className='on'};$('pop').addEventListener('animationend',()=>$('pop').className=''); // or it would play again when the flight screen comes back
 const stars=(n,m=3)=>`<span class="stars" role="img" aria-label="${n} of ${m} stars">${'★'.repeat(n)}<em>${'★'.repeat(m-n)}</em></span>`;
 const SCR=['story','title','pilots','map','hub','shop','garage','cruise','lab','report','guide','howto','settings','radar','pause','card'];
 // A tap often builds the same screen again. `view` tells two pages on one screen apart: the same page stays where it was scrolled to and keeps
@@ -16,7 +16,7 @@ const SCR=['story','title','pilots','map','hub','shop','garage','cruise','lab','
 const View={key:'',top:0,at:-1},btns=id=>[...$(id).querySelectorAll('button,input,select,textarea')];
 document.addEventListener('scroll',e=>{const t=e.target;if(t.classList&&t.classList.contains('scroll')&&t.closest('.on'))View.top=t.scrollTop},true);
 document.addEventListener('focusin',e=>{const o=e.target.closest('.on');View.at=o&&SCR.includes(o.id)?btns(o.id).indexOf(e.target):-1});
-function show(id,view=''){const key=id+view,same=!!id&&key===View.key&&$(id).classList.contains('on'),at=View.at;for(const s of SCR)$(s).classList.toggle('on',s===id);if(id)$('hud').classList.remove('on');
+function show(id,view=''){const key=id+view,same=!!id&&key===View.key&&$(id).classList.contains('on'),at=View.at;for(const s of SCR)$(s).classList.toggle('on',s===id);if(id){$('hud').classList.remove('on');$('pop').className=''}
  View.key=key;if(!same)View.top=0;const s=id&&$(id).querySelector('.scroll');if(s)s.scrollTop=View.top;if(same&&at>=0&&!$(id).contains(document.activeElement)){const b=btns(id)[at];if(b)b.focus({preventScroll:true})}}
 function card(html,btns,cls='card lt'){$('card').innerHTML=`<div class="mid"><div class="${cls}" style="display:grid;gap:10px;width:100%">${html}</div><div class="foot2" id="cardB"></div></div>`;btns.forEach(([t,fn],i)=>{const b=document.createElement('button');b.className=i===btns.length-1?'go':'alt';b.textContent=t;b.onclick=()=>{$('card').classList.remove('on');Snd.beep();fn&&fn()};$('cardB').append(b)});$('card').classList.add('on')}
 const bind=(root,map)=>{for(const k in map)$(root).querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>{Snd.start();Snd.beep();map[k](b.dataset[k],b)})};
@@ -75,7 +75,7 @@ function farMap(x,W0,H0,tb,P){const m=Math.min(H0,W0*.6),lab=(t,X0,Y)=>{x.fillSt
 // ----- the mission -----
 function launch(){G.bk=G.jam=G.jamT=0;Course.top=0;Streak.reset();G.med=G.again=0;G.ring='';const w=ALL[MapS.w];Object.assign(G,{w,inGal:0,site:MapS.site,t:0,sci:0,tal:{},samples:[],shots:[],count:{},photos:[],clip:null,newL:0,landV:9,log:[],storm:null,fitQ:w.gal?2:w.sites[MapS.site].rate[G.quest.f]|0});fit();G.power=G.max;Msg.clear();startClimb(null)}
 let rocket=null,capsule=null,rflame=null,chutes=null,fly=null;
-function startClimb(w){Snd.start();Course.reset();Events.clear();G.mode='climb';show(null);$('hud').classList.add('on');fly=Climb.make(w);fly.man=0;fly.done0=0;Rover.hide();Marks.show(false);G.landerOn=0;
+function startClimb(w){Snd.start();Course.reset();Events.clear();G.mode='climb';show(null);$('hud').classList.add('on');fly=Climb.make(w);fly.u0=U.uT.value;if(w)Msg.clear();fly.man=0;fly.done0=0;Rover.hide();Marks.show(false);G.landerOn=0;
  if(!w){rocket=rocket||makeRocket();rflame=rflame||makeFlame(1.7,26);rocket.userData.a.visible=true;rocket.add(rflame);rflame.position.y=-1;rflame.scale.set(1,1,1);Space.setup(null,rocket,[rflame]);G.sc=1;say(G.again?'Try again: hold Engine, and keep the white line on the thick one.':'All systems are go. Hold Engine to launch.');Learn.note('stage')}
  else{Lander.park();Lander.hide();const g=new THREE.Group(),m=makeLander(),f=makeFlame(.46,7);f.position.y=.55;g.add(m,f);rflame=f;Space.setup(w,g,[f]);G.sc=.42;say(w.from?`A balloon carried you up to ${w.from} km, where the air is thinner. Now hold Engine.`:'Hold Engine to climb back to orbit.')}
  tape(false);buttons()}
