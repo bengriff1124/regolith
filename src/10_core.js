@@ -10,7 +10,12 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // Everything saved lives under one key. Read with defaults, so that old saves keep working.
 const KEY='regolith.v1';
-const SAVE=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}return Object.assign({pilot:0,looks:{},guide:{},found:{},ideas:{},best:{},units:'km',easy:1,snd:1,q:'auto',photos:[],seenV:''},s)})();
+const CAREER0=()=>({cash:40,sci:0,earned:0,n:0,gear:{},rig:{},hires:{},tier:0,first:0}),SETTLE0=()=>({n:'',yr:0,pop:6,mood:60,b:{hab:1,air:1,water:1,food:1,power:1,shield:1},cul:[],know:0,trade:0,ev:null,seen:[],org:null,green:0,log:['Six people moved in.']});
+// A part that is missing or has the wrong shape (an early version, a damaged or a pasted save) becomes the starting one, and the rest stays
+const like=(o,z)=>{o=o&&typeof o==='object'&&!Array.isArray(o)?o:{};for(const k in z){const a=z[k],b=o[k];if(a===null)continue;if(Array.isArray(a)?!Array.isArray(b):a&&typeof a==='object'?!b||typeof b!=='object'||Array.isArray(b):typeof a==='number'?!Number.isFinite(b):typeof a!==typeof b)o[k]=a;else if(a&&typeof a==='object'&&!Array.isArray(a))like(b,a)}return o};
+const mend=s=>{s=like(s,{looks:{},guide:{},found:{},ideas:{},best:{},photos:[],units:'km',seenV:''});for(const[k,v]of[['pilot',0],['easy',1],['snd',1],['q','auto']])if(s[k]===undefined||s[k]===null)s[k]=v;for(const k in s.best)if(!Number.isFinite(s.best[k]))delete s.best[k];s.photos=s.photos.filter(p=>p&&p.url);
+ if(s.cards&&!Array.isArray(s.cards))s.cards=[];if(s.career){const c=s.career=like(s.career,CAREER0());c.tier=clamp(c.tier|0,0,4);if(c.col){like(c,{col:{}});for(const id in c.col)like(c.col[id]=like(c.col[id],{}),SETTLE0())}}return s};
+const SAVE=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}return mend(s)})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SAVE))}catch(e){if(SAVE.photos.length){SAVE.photos.splice(6);try{localStorage.setItem(KEY,JSON.stringify(SAVE))}catch(e){}}}};
 const spd=v=>SAVE.units==='km'?v*3.6:v*2.237,spdU=()=>SAVE.units==='km'?'km/h':'mph';
 const dist=m=>SAVE.units==='km'?(m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(m<1e4?1:0)} km`):(m<300?`${Math.round(m*3.281/10)*10} ft`:`${(m/1609.3).toFixed(m<16000?1:0)} mi`);

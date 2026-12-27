@@ -13,22 +13,22 @@ const EVENTS=[
  {t:'Water is short this year. What should everybody do?',o:[['Share it equally',{mood:6,cul:'Equal shares'}],['Give more to the greenhouse',{mood:-5,food:10,cul:'Garden first'}]]},
  {t:'People want a say in how things are run.',o:[['Hold a vote for a council',{mood:10,cul:'An elected council'}],['Let the agency decide for now',{mood:-8,pop:6}]]},
  {t:'There is money for one new building.',o:[['A school',{mood:6,know:2,cul:'Everybody studies'}],['A workshop',{trade:3,cul:'Makers and menders'}]]},
- {t:'Bones and muscles get weak when gravity is low.',o:[['Daily sports for everyone',{mood:8,cul:'Low-gravity ball games'}],['Machines that pull on the body',{pop:5,cul:'Morning training'}]]},
- {t:'The night lasts a long time here. People miss colors.',o:[['Paint the tunnels',{mood:9,cul:'Painted tunnels'}],['Grow flowers from Earth',{mood:7,food:-3,cul:'A flower market'}]]},
+ {t:'Bones and muscles get weak when gravity is low.',at:w=>w.g<5,o:[['Daily sports for everyone',{mood:8,cul:'Low-gravity ball games'}],['Machines that pull on the body',{pop:5,cul:'Morning training'}]]},
+ {t:'It is dark in the tunnels. People miss colors.',o:[['Paint the tunnels',{mood:9,cul:'Painted tunnels'}],['Grow flowers from Earth',{mood:7,food:-3,cul:'A flower market'}]]},
  {t:'A new ship brought people who speak other languages.',o:[['Mix both in one new language',{mood:7,cul:'A language of its own'}],['Teach the children all of them',{know:2,cul:'Everyone speaks three languages'}]]},
  {t:'Somebody found odd shapes in a rock. It could be nothing, or a sign of old life.',o:[['Close the place and study it',{know:4,mood:3,cul:'Protected ground'}],['Ask Earth to check it too',{know:3,trade:1,cul:'Science with friends'}]]}];
 const Colony=(()=>{const get=id=>(SAVE.career&&SAVE.career.col||{})[id],all=()=>SAVE.career&&SAVE.career.col||{};
  const known=id=>W(id).samples.filter(s=>SAVE.found[id+'.'+s.id]).length;
  const cost=(id,k,l)=>{const f=W(id).fit[{hab:'shelter',air:'air',water:'water',food:'chem',power:'energy',shield:'shelter'}[k]],h=HELP[id][k],kn=h&&SAVE.found[id+'.'+h];return Math.round(9*[1,2.4,6,14][l]*(1.5-.12*f)*(kn?.6:1))};
  const FOUND=60,need=3;
- function begin(id){const s=Career.s;s.col=s.col||{};s.cash-=FOUND;s.col[id]={n:'',yr:0,pop:6,mood:60,b:{hab:1,air:1,water:1,food:1,power:1,shield:1},cul:[],know:0,trade:0,ev:null,seen:[],org:null,green:0,log:['Six people moved in.']};save()}
+ function begin(id){const s=Career.s;s.col=s.col||{};s.cash-=FOUND;s.col[id]=SETTLE0();save()}
  const test=(id,base,genes)=>{const b=BASES.find(x=>x.id===base),out={},H=WHAZ[id];let p=1;for(const k in H){let r=b.r[k]||0;for(const g of genes){const q=GENES.find(x=>x.id===g);if(q.h===k)r=1-(1-r)*(1-q.v)}const live=clamp(1-H[k]*(1-r));out[k]=live;p*=live}const load=1-.06*genes.length;return{h:out,p:clamp(Math.pow(p,.6)*1.12*load),o:b.o,f:b.f}};
  const cap=(c,k)=>CAPS[c.b[k]]*(k==='food'&&c.org?1+c.org.p*c.org.f*.7:k==='air'&&c.org?1+c.org.p*c.org.o*.6:1);
  const low=c=>Object.keys(NEEDS).reduce((a,k)=>cap(c,k)<cap(c,a)?k:a,'hab');
  const stage=c=>STAGE.filter(s=>c.pop>=s[0]).length-1;
  // five years pass
  function season(){let pay=0;for(const id in all()){const c=all()[id];c.yr+=5;const C=cap(c,low(c)),s0=stage(c),r=.35+.5*c.mood/100;c.pop=Math.max(4,Math.round(c.pop+r*c.pop*(1-c.pop/C)));c.mood=clamp(c.mood+(c.pop>C*.92?-6:2)+(c.b.shield<c.b.hab?-4:1),5,100);
-   if(c.org&&c.org.out)c.green=Math.min(100,c.green+c.org.p*(id==='mars'?6:4));if(!c.ev){const L=EVENTS.map((e,i)=>i).filter(i=>!c.seen.includes(i));if(L.length)c.ev=L[(c.yr/5)%L.length]+1}
+   if(c.org&&c.org.out)c.green=Math.min(100,c.green+c.org.p*(id==='mars'?6:4));if(!c.ev){const L=EVENTS.map((e,i)=>i).filter(i=>!c.seen.includes(i)&&(!EVENTS[i].at||EVENTS[i].at(W(id))));if(L.length)c.ev=L[(c.yr/5)%L.length]+1}
    const s1=stage(c);if(s1>s0)c.log.unshift(`Year ${c.yr}: it grew into a ${STAGE[s1][1].toLowerCase()}.`);pay+=c.pop*.12+c.trade*3+c.know*2}return Math.round(pay)}
  function choose(id,i){const c=get(id),e=EVENTS[c.ev-1],x=e.o[i][1];c.mood=clamp(c.mood+(x.mood||0),5,100);c.pop+=x.pop||0;c.know+=x.know||0;c.trade+=x.trade||0;if(x.food)c.mood=clamp(c.mood+x.food*.3,5,100);if(x.cul)c.cul.push(x.cul);c.seen.push(c.ev-1);c.ev=null;c.log.unshift(`Year ${c.yr}: ${e.o[i][0].toLowerCase()}.`);c.log.length=Math.min(c.log.length,8);save()}
  // what you see on the ground, about 110 m from the landing pad

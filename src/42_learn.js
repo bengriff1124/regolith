@@ -41,7 +41,7 @@ const LESSONS={
  flare:['Flares','Small red stars have strong magnetic fields that snap and throw out bursts of light and particles. Proxima usually does this more than once a day.','Rock, ice or water between you and the star is the best shelter.']};
 const Learn=(()=>{const has=k=>!!SAVE.guide[k];
  // A new card shows a message, and then waits behind the book button until it is read. SAVE.cards keeps the unread ones
- const un=()=>SAVE.cards||(SAVE.cards=[]),badge=()=>{const n=un().length,b=$('bNote');b.hidden=!n;$('noteN').textContent=n;b.setAttribute('aria-label',n===1?'Read 1 new card':`Read ${n} new cards`)};
+ const un=()=>SAVE.cards=(SAVE.cards||[]).filter(k=>LESSONS[k]),badge=()=>{const n=un().length,b=$('bNote'),r=$('newC');if(r){r.hidden=!n;$('newN').textContent=n===1?'One card is':n+' cards are'}b.hidden=!n;$('noteN').textContent=n;b.setAttribute('aria-label',n===1?'Read 1 new card':`Read ${n} new cards`)};
  function note(k){if(has(k)||!LESSONS[k])return;SAVE.guide[k]=1;un().push(k);save();badge();G.newL=(G.newL||0)+1;Msg.push(`New card: ${LESSONS[k][0]}. Tap to read it now, or later with the book button.`,'learn',k)}
  function open(k,back,more){const l=LESSONS[k];SAVE.cards=un().filter(q=>q!==k);save();badge();const n=un().length;card(`<h2>${l[0]}</h2><p>${l[1]}</p><p class="mut">${l[2]}</p>`,more&&n?[['Close',back],[`Next card (${n})`,()=>open(un()[0],back,1)]]:[['Got it',back]])}
  // reading stops the game, and goes on where it was
