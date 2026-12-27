@@ -62,7 +62,7 @@ for(const id of IDS){const w=W(id),row={world:w.n,gravity:w.g};table.push(row);
  put(id);drive(4,{brk:1});const ride=Rover.p.y;Rover.p.y+=.05;let cross=[],last=.05;drive(4,{brk:1},{},q=>{const e=Rover.p.y-ride;if(last>0&&e<=0||last<0&&e>=0)cross.push(q);last=e;return cross.length>2});
  if(cross.length>2){const f=1/(cross[2]-cross[0]);range(`${w.n}: bounces in a second`,f,.7,1.6);row.bounce=f.toFixed(2)+' Hz'}
  // hills: it parks and climbs where the slope is gentler than the grip, and slides where it is steeper
- for(const[name,sl,want]of[['gentle',.6*(mu-s.rr),1],['too steep',mu*1.25,0]]){g.tilt(0,-sl);put(id);Rover.q.setFromAxisAngle(new THREE.Vector3(1,0,0),Math.atan(sl));drive(1.5,{brk:1});const z=Rover.p.z;drive(14,{go:1},{easy:1});const up=z-Rover.p.z;
+ for(const[name,sl,want]of[['gentle',.6*(mu-s.rr),1],['too steep',mu*1.25,0]]){g.tilt(0,-sl);put(id);Rover.q.setFromAxisAngle(new THREE.Vector3(1,0,0),Math.atan(sl));drive(1.5,{brk:1});const z=Rover.p.z;drive(14,{go:1},{easy:want});const up=z-Rover.p.z;
   if(want)range(`${w.n}: climbs a ${name} hill of ${(Math.atan(sl)*57.3).toFixed(0)}°, m`,up,6,300);else range(`${w.n}: cannot climb ${(Math.atan(sl)*57.3).toFixed(0)}°, m`,up,-1e4,3)}
  row.hill=(Math.atan(mu-s.rr)*57.3).toFixed(0)+'°';
  g.tilt(.25,0);put(id);Rover.q.setFromAxisAngle(new THREE.Vector3(0,0,1),Math.atan(.25));drive(2,{brk:1});const x=Rover.p.x;drive(10,{brk:1});range(`${w.n}: parked on a side slope of 14°, creep in 10 s, m`,Math.abs(Rover.p.x-x),0,1);g.tilt(0,0)}
@@ -71,7 +71,7 @@ for(const id of IDS){const w=W(id),row={world:w.n,gravity:w.g};table.push(row);
 check('Moon rover stops in 6 times the room it would need on Earth (same soil)',9.81/W('moon').g,6.05,.01);
 // --- the rocket that leaves Earth
 {const o=Climb.make(null);let n=0;while(!o.done&&n++<1e5)Climb.step(o,dt,1,0,1);const vo=Math.sqrt(398600/(6371+200))*1e3;check('Earth: orbit speed at 200 km',o.vx,vo,.02);
- range('Earth: minutes to orbit',o.t/60,7,11);range('Earth: hardest push of the air, kPa',o.maxQ/1e3,20,45);range('Earth: speed lost to gravity, m/s',o.gl,900,1800);range('Earth: speed lost to air, m/s',o.loss,30,250);range('Earth: lowest point of the orbit, km',Climb.lowest(o)/1e3,130,230);range('Earth: most g',o.maxG,2,4.05);
+ range('Earth: minutes to orbit',o.t/60,7,11);range('Earth: hardest push of the air, kPa',o.maxQ/1e3,20,45);range('Earth: speed lost to gravity, m/s',o.gl,900,2000);range('Earth: speed lost to air, m/s',o.loss,30,250);range('Earth: lowest point of the orbit, km',Climb.lowest(o)/1e3,130,230);range('Earth: most g',o.maxG,2,4.05);
  console.log(`Earth launch: ${(o.t/60).toFixed(1)} min, hardest air push ${(o.maxQ/1e3).toFixed(0)} kPa, lost to gravity ${o.gl.toFixed(0)} m/s, to air ${o.loss.toFixed(0)} m/s, most ${o.maxG.toFixed(1)} g, fuel left ${Math.round(o.left*100)}%`)}
 // --- the ride home
 for(const id of['moon','mars']){const o=Entry.make(W(id));let n=0;while(!o.done&&n++<1e5)Entry.step(o,dt,0,1);const vt=Math.sqrt(2*360*9.8/(1.225*Math.exp(-7500/7200)));

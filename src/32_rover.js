@@ -12,7 +12,7 @@ const Route=(()=>{const N=128,C=16,D=new Int32Array(N*N),K0=new Uint8Array(N*N),
  function field(x,z,lk){const k=lk+x+','+z;if(k===key)return;key=k;if(land!==lk){land=lk;const m=grade();for(let j=0;j<N;j++)for(let i=0;i<N;i++){const X=wx(i),Z=wx(j);let c=dry(X,Z)&&dry(X+7,Z)&&dry(X-7,Z)&&dry(X,Z+7)&&dry(X,Z-7)?1:0;if(c){let t=0;for(const[a,b]of[[0,0],[5,5],[-5,5],[5,-5],[-5,-5],[0,6],[6,0],[0,-6],[-6,0]]){Land.nor(X+a,Z+b,nv,2.5);t=Math.max(t,Math.hypot(nv.x,nv.z)/nv.y)}const e=t/m;c=1+Math.min(240,Math.round(e<1?Math.max(0,e-.55)*70:32+(e-1)*420))}K0[j*N+i]=c}}
   D.fill(FAR);const Bk=[],put=(c,d)=>{(Bk[d]=Bk[d]||[]).push(c)},s=ix(z)*N+ix(x);D[s]=0;put(s,0);for(let d=0;d<Bk.length;d++)for(const c of Bk[d]||[]){if(D[c]!==d)continue;for(const[o,l]of NB){const e=c+o,i=e%N;if(i<1||i>N-2||e<N||e>=N*N-N||!K0[e])continue;const q=d+l+K0[e]-1;if(q<D[e]){D[e]=q;put(e,q)}}}}
  const at=(x,z)=>{const c=ix(z)*N+ix(x);let b=c;for(const[o]of NB)if(D[b]>=FAR&&D[c+o]<FAR)b=c+o;return b};
- const clear=(ax,az,bx,bz)=>{const l=Math.hypot(bx-ax,bz-az),n=Math.ceil(l/4),m=grade()*l/n;let h0=Land.h(ax,az);for(let i=1;i<=n;i++){const x=lerp(ax,bx,i/n),z=lerp(az,bz,i/n),h=Land.h(x,z);if(h<Land.lake+.35||Math.abs(h-h0)>m)return false;h0=h}return true};
+ const clear=(ax,az,bx,bz)=>{const l=Math.hypot(bx-ax,bz-az),n=Math.ceil(l/4),m=grade()*l/n,m2=grade()*1.05;let h0=Land.h(ax,az);for(let i=1;i<=n;i++){const x=lerp(ax,bx,i/n),z=lerp(az,bz,i/n),h=Land.h(x,z);if(h<Land.lake+.35||Math.abs(h-h0)>m)return false;Land.nor(x,z,nv,2.5);if(i>1&&Math.hypot(nv.x,nv.z)>m2*nv.y)return false;h0=h}return true};
  return{steps(x,z,lk){field(0,0,lk);const c=at(x,z);return D[c]>=FAR?-1:D[c]*C/10},next(p,t){const l=Math.hypot(t.x-p.x,t.z-p.z);if(l<14||clear(p.x,p.z,t.x,t.z))return t;field(t.x,t.z,loaded);let c=at(p.x,p.z);if(D[c]>=FAR)return t;let best=null;for(let s=0;s<6&&D[c]>0;s++){let b=c;for(const[o]of NB)if(D[c+o]<D[b])b=c+o;if(b===c)break;c=b;const X=wx(c%N),Z=wx(c/N|0);if(s<2||clear(p.x,p.z,X,Z))best={x:X,z:Z};else break}return best||t}}})();
 // What the wheels stand on. mu: how well metal wheels grip, rr: how much the ground holds a rolling wheel back, sink: how deep a wheel presses in, m.
 // Moon: about what the Moon cars of 1971 and 1972 managed. The others are estimates from what the ground there is made of. A site can have its own.
@@ -22,12 +22,12 @@ const soilOf=()=>{const w=G.w;return(w.sites&&w.sites[G.site]||{}).soil||w.soil|
 const Rover=(()=>{
  const V3=THREE.Vector3,p=new V3(),v=new V3(),w=new V3(),q=new THREE.Quaternion(),up=new V3(),f=new V3(),r=new V3(),n=new V3(),F=new V3(),T=new V3();
  const a=new V3(),t=new V3(),fw=new V3(),sd=new V3(),fl=new V3(),iq=new THREE.Quaternion(),dq=new THREE.Quaternion();
- const X={p,v,q,w,steer:0,hp:1,air:0,airT:0,best:0,sp:0,fuel:1,flip:0,wet:0,m:null,stat:null,slips:[0,0,0,0],sinks:[0,0,0,0],load:[0,0,0,0]};
+ const X={p,v,q,w,steer:0,rear:0,boost:0,tryT:0,tryX:0,tryZ:0,hp:1,air:0,airT:0,best:0,sp:0,fuel:1,flip:0,wet:0,m:null,stat:null,slips:[0,0,0,0],sinks:[0,0,0,0],load:[0,0,0,0]};
  const W4=[[-1.08,-1.45],[1.08,-1.45],[-1.08,1.45],[1.08,1.45]],su=[.3,.3,.3,.3],sp=[0,0,0,0];
  const REST=.62,LOW=.2,MASS=700,AREA=1.4,BULK=2500; // m of spring travel; the weight sits this far below the frame, m; kg; m² of drag area; kg/m³
  let safe=[8,8],tr=0;
  function build(){if(X.m)scene.remove(X.m);X.m=makeRover(G.pilot,SAVE.looks[PILOTS[G.pilot].id]||{});scene.add(X.m);X.lamp=X.lamp||new THREE.SpotLight('#fff2d6',0,70,.62,.6,1.2);scene.add(X.lamp,X.lamp.target)}
- function place(x,z,yaw){p.set(x,Land.h(x,z)+1.15,z);v.set(0,0,0);w.set(0,0,0);q.setFromAxisAngle(t.set(0,1,0),-yaw);X.steer=0;X.airT=0;safe=[x,z];pose(0)}
+ function place(x,z,yaw){p.set(x,Land.h(x,z)+1.15,z);v.set(0,0,0);w.set(0,0,0);q.setFromAxisAngle(t.set(0,1,0),-yaw);X.steer=0;X.airT=0;X.boost=X.tryT=X.jam=X.back=0;safe=[x,z];pose(0)}
  const yaw=()=>{f.set(0,0,-1).applyQuaternion(q);return Math.atan2(f.x,-f.z)};
  const grip=()=>soilOf().mu*X.stat.grip,roll=()=>soilOf().rr;
  // the steepest climb (height per distance) the wheels can manage here
@@ -41,7 +41,7 @@ const Rover=(()=>{
  // The helper steers gently toward the chosen target, goes around rocks, and slows down in time. Returns its speed limit and the steering.
  function helper(o,g,V,sx){
   const D=Math.hypot(o.tx-p.x,o.tz-p.z),y=yaw(),mg=grip()*g;let e=Math.atan2(o.tx-p.x,-(o.tz-p.z))-y;e=Math.atan2(Math.sin(e),Math.cos(e));if(D<=3)return[99,sx];
-  const can=g*Math.max(.12,.62*grip()+.8*Math.min(0,f.y)); // braking it counts on, less when going downhill
+  const can=g*Math.max(.12,.68*grip()+.85*Math.min(0,f.y)); // braking it counts on, less when going downhill
   let hv=Math.min(Math.max(2,Math.sqrt(mg*.7*D/(2*Math.max(.04,Math.abs(Math.sin(e)))))),Math.max(1.6,stopFrom(D-(o.stop||4),can)));
   if(Math.abs(e)>1.4)hv=Math.min(hv,3);
   if(D>14){const far=8+V*1.3+V*V/(3*mg),sy=Math.sin(y),cy=Math.cos(y);
@@ -56,7 +56,7 @@ const Rover=(()=>{
   F.set(0,-g*(1-(G.w.rho||0)/BULK),0);T.set(0,0,0);up.set(0,1,0).applyQuaternion(q);f.set(0,0,-1).applyQuaternion(q);const fs=v.dot(f);
   // what the motors are asked for: a calm pull plus what the hill, the soil and the air take, up to their limits in force and in power
   const D=DRAG()*v.length(),hold=s.rr*g+g*f.y+D*Math.abs(fs);let ask=0,brake=0;
-  if(c.br){if(fs>.6||!c.rev&&Math.abs(fs)>.12)brake=1;else if(c.rev)ask=fs>-4?-Math.min(2,1.1+.1*g)+Math.min(0,hold):0;else brake=1}
+  if(c.br){if(fs>.6||!c.rev&&Math.abs(fs)>.12)brake=1;else if(c.rev&&fs<-4)brake=.5;else if(c.rev)ask=fs>-4?-Math.min(2,1.1+.1*g)+Math.min(0,hold):0;else brake=1}
   else if(c.go){const over=c.vmax-fs;ask=over>0?Math.min(c.max,1.3*mu*g,c.power/Math.max(1.5,fs),Math.max(.2,c.calm*Math.min(1,over*.7)+hold)):0;if(over<0)brake=Math.min(1,-over*.35)}
   for(let i=0;i<4;i++){
    r.set(W4[i][0],0,W4[i][1]).applyQuaternion(q);a.copy(p).add(r);
@@ -65,7 +65,7 @@ const Rover=(()=>{
    on++;Land.nor(a.x,a.z,n);r.addScaledVector(up,LOW-su[i]-wr);t.copy(w).cross(r).add(v);
    // the spring and its damper, stiffer on the way back up, and a rubber stop at the end of the travel
    const vn=t.dot(n),N=clamp(cp*ks-vn*cs*(vn>0?1:.7)+(cp>.52?(cp-.52)*260:0),0,g*3+26);X.load[i]=N;
-   const st=i<2?X.steer:0;fw.set(Math.sin(st),0,-Math.cos(st)).applyQuaternion(q);fw.addScaledVector(n,-fw.dot(n)).normalize();sd.crossVectors(fw,n);
+   const st=i<2?X.steer:-X.steer*X.rear;fw.set(Math.sin(st),0,-Math.cos(st)).applyQuaternion(q);fw.addScaledVector(n,-fw.dot(n)).normalize();sd.crossVectors(fw,n);
    const vf=t.dot(fw),vs=t.dot(sd),can=mu*N,V=Math.abs(vf);let L;
    // the friction circle: braking, pulling and cornering share one budget, which is grip times the load on this wheel
    const x=vs/(Math.max(V,.6)*.2);let lat=-can*x/Math.sqrt(1+x*x);
@@ -86,14 +86,19 @@ const Rover=(()=>{
   const g=G.w.g,S=X.stat,N=Math.max(1,Math.ceil(d/.009)),h=d/N,V=v.length(),soil=soilOf(),weak=X.hp<.15||G.power<=0?.5:1;
   let go=inp.go,br=inp.brk,sx=inp.x,hv=99;f.set(0,0,-1).applyQuaternion(q);
   // steep ground in Beginner: the rover creeps, and its wheels hold a little better than real ones would
-  const steep=smooth(.25,.45,Math.hypot(f.y,t.crossVectors(f,up.set(0,1,0).applyQuaternion(q)).y)),mu=grip()*(o.easy?1+.18*steep:1);
+  const steep=smooth(.25,.45,Math.hypot(f.y,t.crossVectors(f,up.set(0,1,0).applyQuaternion(q)).y)),mu=grip()*(o.easy?1+(.18+.7*X.boost)*steep:1);
   X.help=0;if(o.easy&&Math.abs(sx)<.06&&go&&o.tx!==undefined&&X.airT<.2)[hv,sx]=helper(o,g,V,sx);
   // pressed against a rock: back up a little, then try again
   if(X.back>0){X.back-=d;go=0;br=1;o.rev=1;sx=X.side}
   else if(X.help&&V<.5&&hv>1.55){X.jam=(X.jam||0)+d;if(X.jam>1.4){X.jam=-1.5-2/g;X.back=1.6+1/g;X.side=X.side>0?-.8:.8}}else X.jam=Math.min(0,X.jam||0);
+  // The helper must never leave a child stuck in a ditch. No way forward for 3 seconds: more and more extra hold on the slope, until it is out.
+  if(!o.easy||!go&&!(X.back>0))X.tryT=0;else if((X.tryT+=d)>3){const m=Math.hypot(p.x-X.tryX,p.z-X.tryZ);X.boost=clamp(X.boost+(m<4?.4:m>9?-.4:0));X.tryT=0}
+  if(!X.tryT){X.tryT=1e-6;X.tryX=p.x;X.tryZ=p.z}
   X.steer+=(sx*.62/(1+V*.055)-X.steer)*Math.min(1,d*7);
-  let vmax=S.v*weak;if(o.easy){const R=2.9/Math.max(.02,Math.tan(Math.abs(X.steer)));vmax=Math.min(vmax,hv,Math.max(2.6,Math.sqrt(mu*g*R)*.95))}
-  const c={go,br,rev:o.rev,easy:o.easy,soil,mu,vmax,max:S.ac*(1.3+.62*g)*Math.max(.7,weak),power:S.ac*S.v*(1.2+.16*g),calm:S.ac*(1.7+.12*g)};
+  // like the Moon cars, the back wheels steer too. At speed they stay straight, or the rover would swing around.
+  X.rear=.75*(1-smooth(3,8,V));
+  let vmax=S.v*weak;if(o.easy){const R=2.9/Math.max(.02,Math.tan(Math.abs(X.steer))*(1+X.rear));vmax=Math.min(vmax,hv,Math.max(2,Math.sqrt(mu*g*R)*.95))}
+  const c={go,br,rev:o.rev,easy:o.easy,soil,mu,vmax,max:S.ac*(1.3+(.62+.5*X.boost)*g)*Math.max(.7,weak),power:S.ac*S.v*(1.2+.16*g),calm:S.ac*(1.7+.12*g)};
   let on=0;
   for(let k=0;k<N;k++){
    on=push(h,g,c);
@@ -126,6 +131,6 @@ const Rover=(()=>{
   pose(d)}
  function rock(x,z,R,y){const dx=p.x-x,dz=p.z-z,l=Math.hypot(dx,dz),m=R+1.25;if(l<m&&p.y-1.2<y+R*.75){const nx=dx/(l||1),nz=dz/(l||1),vn=v.x*nx+v.z*nz;p.x=x+nx*m;p.z=z+nz*m;if(vn<0){v.x-=vn*1.25*nx;v.z-=vn*1.25*nz;if(vn<-3)hurt((-vn-3)*.022)}}}
  function hurt(x){x*=X.stat.tough;if(x<=0)return;X.hp=Math.max(0,X.hp-x);X.bang=Math.max(X.bang||0,x);Snd.thud();if(!calm&&navigator.vibrate)try{navigator.vibrate(40)}catch(e){}}
- function pose(d){const m=X.m;if(!m)return;m.position.copy(p);m.quaternion.copy(q);const{wheels}=m.userData;wheels.forEach((o,i)=>{X.spin=X.spin||[0,0,0,0];X.spin[i]-=sp[i]*d/X.stat.wr;o.st.position.set(o.x,-su[i],o.z);o.st.rotation.y=i<2?-X.steer:0;o.w.rotation.x=X.spin[i];o.arm.position.set(o.x*.62,-su[i]*.5+.02,o.z);o.arm.rotation.set(0,Math.PI/2,Math.atan2(su[i],.75)*Math.sign(-o.x)*-1,'YXZ')});
+ function pose(d){const m=X.m;if(!m)return;m.position.copy(p);m.quaternion.copy(q);const{wheels}=m.userData;wheels.forEach((o,i)=>{X.spin=X.spin||[0,0,0,0];X.spin[i]-=sp[i]*d/X.stat.wr;o.st.position.set(o.x,-su[i],o.z);o.st.rotation.y=i<2?-X.steer:X.steer*X.rear;o.w.rotation.x=X.spin[i];o.arm.position.set(o.x*.62,-su[i]*.5+.02,o.z);o.arm.rotation.set(0,Math.PI/2,Math.atan2(su[i],.75)*Math.sign(-o.x)*-1,'YXZ')});
   f.set(0,0,-1).applyQuaternion(q);X.lamp.position.copy(p).addScaledVector(f,1.7);X.lamp.position.y+=.35;X.lamp.target.position.copy(p).addScaledVector(f,16);const dark=Land.shade(p.x,p.z)<.3||G.w&&(G.w.kind===4);X.lamp.intensity+=((dark?90:0)-X.lamp.intensity)*.08}
  return Object.assign(X,{build,place,step,yaw,hurt,pose,grip,climb,drag:DRAG,hide(){if(X.m)scene.remove(X.m)}})})();

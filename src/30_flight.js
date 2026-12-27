@@ -102,6 +102,7 @@ const Lander=(()=>{const M=1500,A=12,VOL=2;let m=null,flame,ch,P; // kg when ful
    chute:CHUTE[w.id]?1:0,done:0,gy,auto:0,burn:0,w,t:0,m:M,G:0};
   if(w.rho){const vt=Math.min(term(w,P.chute)*1.15,62);P.vy=-vt; // the parachute opened upwind of the landing place
    if(vt<20){const drift=(w.wind||0)*h/vt;P.x=14-drift;P.z=18-drift*.4;P.vx=P.vz=0}}
+  if(G.max)G.power=G.max*(1+.32*clamp(1-w.g/6)); // a light rover rolls more easily, so its battery lasts longer on small worlds
   P.F=w.g*2.6;return P}
  // The steady falling speed: the push of the air equals the weight (less the little bit that floats)
  const lift=(w,mass)=>w.rho*VOL/mass,term=(w,c,mass=M)=>w.rho?Math.sqrt(2*mass*w.g*(1-lift(w,mass))/(w.rho*ca(w,c))):Infinity;
@@ -113,7 +114,7 @@ const Lander=(()=>{const M=1500,A=12,VOL=2;let m=null,flame,ch,P; // kg when ful
   P.stop=P.vy<0?P.vy*P.vy/(2*net):0;
   if(help&&P.fuel>0){
    // The helper keeps the fall below a speed that it can still stop from with two thirds of the engine
-   const cap=w.star?(w.rho?5:8)+h*.085:1e9,safe=Math.min(cap,Math.sqrt(1.5*1.5+2*.64*net*Math.max(0,h-4))),v=-P.vy;
+   const cap=w.star?(w.rho?5:6)+h*.06:1e9,safe=Math.min(cap,Math.sqrt(1.5*1.5+2*.64*net*Math.max(0,h-4))),v=-P.vy;
    if(v>=safe*.97)P.burn=1;else if(v<safe*.7&&h>14||P.vy>-.5)P.burn=0;
    if(P.burn)thr=Math.max(thr,clamp((g+(safe<cap&&h>5?.64*net:0)+(v-safe)*1.5)/a,.15,1))}
   // where the air alone cannot land you, the parachute is let go before the engine takes over
