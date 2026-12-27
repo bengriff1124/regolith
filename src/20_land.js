@@ -48,9 +48,9 @@ const Land=(()=>{
  function butte(a,d,R0,t,sd,feat){const[x,z]=place(d,a);stamp(x,z,R0*1.25,(q,e,i,j,k)=>{const w=e*1.25+gn(i/38,j/38,1e4,5+sd)*.15+gn(i/14,j/14,1e4,6)*.05,s=clamp((.98-w)/.42);if(s>.02)put(k,2,Math.max(A[k*4+2],smooth(.1,.4,s)*255));
    if(s>.02&&s<.5)put(k,3,190);return q+t*ledges(s,5)});feat.push({k:'butte',x,z,r:R0*.7,y:t*.5})}
  // long ridges in pairs, as on Europa: two crests with a groove between them. Low places let a rover through
- function pair(a,b,ht,gap,sd,stain){for(let j=0;j<N;j++){const v=j/N,cx=a*v+b+Math.sin(v*TAU*2+sd)*.014+Math.sin(v*TAU*3+sd*2)*.007,g=ht*(.45+.75*smooth(-.35,.35,gn(v*9,sd,9,sd))),wd=gap*Math.sqrt(1+a*a);
+ function pair(a,b,ht,gap,sd,stain,F){for(let j=0;j<N;j++){const v=j/N,cx=a*v+b+Math.sin(v*TAU*2+sd)*.014+Math.sin(v*TAU*3+sd*2)*.007,g=ht*(.45+.75*smooth(-.35,.35,gn(v*9,sd,9,sd))),wd=gap*Math.sqrt(1+a*a);
    for(let q=-52;q<=52;q++){const i=Math.floor(cx*N)+q,d=Math.abs((i/N-cx)*P)/wd;if(d>3.4)continue;const k=j*N+(i&M),n=1+.10*gn(i/11,j/11,1e4,sd)+.12*gn(i/31,j/31,1e4,sd+1);
-    H[k]+=g*n*(Math.exp(-((d-1)**2)*2.6)*1.05-.22*Math.exp(-d*d*7));const s=Math.max(Math.exp(-d*d*5)*.9,Math.exp(-((d-2.1)**2)*2)*.75)*stain*255;if(s>A[k*4+2])put(k,2,s);if(d>1.2&&d<2.6)put(k,3,Math.max(A[k*4+3],120))}}}
+    if(F){const c=Math.exp(-((d*.42)**4));H[k]=lerp(H[k],F[k]*16,c*.9)}H[k]+=g*n*(Math.exp(-((d-1)**2)*2.6)*1.05-.22*Math.exp(-d*d*7));const s=Math.max(Math.exp(-d*d*5)*.9,Math.exp(-((d-2.1)**2)*2)*.75)*stain*255;if(s>A[k*4+2])put(k,2,s);if(d>1.2&&d<2.6)put(k,3,Math.max(A[k*4+3],120))}}}
  // fine parallel ridges in patches, older ones cut by younger ones
  function grooves(F,sets){each((k,u,v)=>{let s=0;for(const[a,b,t,o]of sets){const m=smooth(.02,.3,F[(k+o)&(N*N-1)]);if(m>0){const f=Math.abs(Math.sin((a*u+b*v)*Math.PI+F[k]*3));s=lerp(s,t*(1-f*f*.0-f)*1,m)}}H[k]+=s})}
  function flat(x,z,r,m,e=.35){stamp(x,z,r,(q,d,i,j,k)=>{A[k*4+3]*=smooth(.3,1,d);return lerp(m,q,smooth(e,1,d))})}
@@ -87,11 +87,11 @@ const Land=(()=>{
      const n=13;const cell=(i,j)=>{const a=((i%n)+n)%n,b=((j%n)+n)%n;return[i+.2+.6*hash2(a,b,5),j+.2+.6*hash2(a,b,6),hash2(a,b,7),hash2(a,b,8)-.5,hash2(a,b,9)-.5]};
      each((k,u,v)=>{const x=u*n+F[k]*.55,z=v*n+E[k]*.10,I=Math.floor(x),J=Math.floor(z);let a=9,b=9,c=null;for(let q=-1;q<=1;q++)for(let p=-1;p<=1;p++){const o=cell(I+p,J+q),d=Math.hypot(o[0]-x,o[1]-z);if(d<a){b=a;a=d;c=o}else if(d<b)b=d}
       const e=(b-a)*.5*P/n,raft=c[2]<.55?smooth(7,38,e):0,ht=9+c[2]*26;H[k]=H[k]*raft+raft*(ht+(c[3]*(x-c[0])+c[4]*(z-c[1]))*24)+(1-raft)*(E[k]*9+F[k]*9);put(k,1,(1-raft)*255);put(k,2,(1-raft)*(80+E[k]*260+F[k]*120));put(k,3,raft<.7&&raft>.02?255:(1-raft)*140);put(k,0,132+raft*8)});
-     pair(.35,.12,13,34,3,.8);craters(r,14,{min:7,max:26,steep:.4,fresh:.3})},
+     pair(.35,.12,13,34,3,.8,F);craters(r,14,{min:7,max:26,steep:.4,fresh:.3})},
    (r,F,f)=>{grooves(F,[[120,30,3.6,0],[-44,150,4,99999]]);const E=field(16,99,4,.55,1);each((k,u,v)=>{const x=wrapD(u)*P-160,z=wrapD(v)*P+520,d=Math.hypot(x,z*1.2)/640+F[k]*.3,m=1-smooth(.72,1.06,d);
       H[k]+=F[k]*12-m*26+m*E[k]*5+(d>.7&&d<1.6?5*Math.sin(d*34)*smooth(.7,.95,d)*(1-smooth(1.2,1.6,d)):0);put(k,1,m*260);put(k,2,m*(170+E[k]*260));put(k,3,m*120)});
-     pair(-.5,.86,17,40,5,.95);pair(1,.62,15,34,8,.9);pair(0,.2,12,30,11,.8);craters(r,10,{min:7,max:24,steep:.4,fresh:.3})},
-   (r,F,f)=>{grooves(F,[[96,40,4.2,0],[110,8,4,99999],[-70,120,3.4,400400]]);each(k=>{H[k]+=F[k]*16});pair(-.5,.10,20,44,2,.95);pair(-.5,.42,18,38,4,.9);pair(-1,.86,22,46,6,.95);pair(1,.66,14,32,9,.8);
+     pair(-.5,.86,17,40,5,.95,F);pair(1,.62,15,34,8,.9,F);pair(0,.2,12,30,11,.8,F);craters(r,10,{min:7,max:24,steep:.4,fresh:.3})},
+   (r,F,f)=>{grooves(F,[[96,40,4.2,0],[110,8,4,99999],[-70,120,3.4,400400]]);each(k=>{H[k]+=F[k]*16});pair(-.5,.10,20,44,2,.95,F);pair(-.5,.42,18,38,4,.9,F);pair(-1,.86,22,46,6,.95,F);pair(1,.66,14,32,9,.8,F);
      // the crack the vapor comes from
      each((k,u,v)=>{const q=Math.abs(wrapD(u-.063+(v-.826)*.4+.004*Math.sin(v*TAU*9)))*P;if(q<34){H[k]-=9*(1-smooth(5,34,q));put(k,2,Math.max(A[k*4+2],(1-smooth(6,34,q))*230))}});craters(r,10,{min:7,max:24,steep:.4,fresh:.3})}],
   venus:[
@@ -124,7 +124,7 @@ const Land=(()=>{
   if(s.pit){const[x,z]=place(420,.5);stamp(x,z,70,(q,d,i,j,k)=>{const an=Math.atan2(j,i),e=d*(1+.07*Math.sin(an*2)+.04*Math.sin(an*5+1));if(e<.62)put(k,2,255);if(e>.5)put(k,3,230);return q-55*(1-smooth(.5,.66,e))-4*(1-smooth(.62,.95,e))});sd.feat.push({k:'pit',x,z,r:44,y:4})}
   if(w.kind===2){const[x,z]=place(620,-.6);stamp(x,z,160,(q,d,i,j,k)=>{const n=d+.03*gn(i/40,j/40,1e4,3);if(n>.8&&n<.98)put(k,3,220);put(k,1,0);
     return q+27*(1-smooth(.66,.97,n))+2*gn(i/22,j/22,1e4,5)*(1-n)-5*(1-smooth(.03,.1,d))-1.6*Math.pow(.5+.5*Math.cos(Math.atan2(j,i)*9+gn(i/30,j/30,1e4,7)*4),14)*smooth(.1,.3,d)*(1-smooth(.6,.8,d))});sd.feat.push({k:'dome',x,z,r:120,y:14})}
-  {const[x,z]=place(700,2.4),b=w.kind===4||w.kind===2?48:66,ca=Math.cos(.6),sa=Math.sin(.6),rough=w.kind===0?.35:.8;stamp(x,z,230,(q,d,i,j,k)=>{const u=(i*ca+j*sa)/225,v=(-i*sa+j*ca)/135,e=Math.min(1,Math.hypot(u,v)+gn(i/70,j/70,1e4,2)*.14);
+  {const[x,z]=place(700,2.4),b=w.kind===4||w.kind===2?48:66,ca=Math.cos(.6),sa=Math.sin(.6),rough=w.kind===0?.16:.34;stamp(x,z,230,(q,d,i,j,k)=>{const u=(i*ca+j*sa)/225,v=(-i*sa+j*ca)/135,e=Math.min(1,Math.hypot(u,v)+gn(i/70,j/70,1e4,2)*.14);
     if(e<.5)put(k,3,Math.max(A[k*4+3],150));return q+b*Math.pow(1-smooth(0,1,e),1.25)*(1+rough*gn(i/46,j/46,1e4,9)+rough*.35*gn(i/17,j/17,1e4,10))});sd.feat.push({k:'ridge',x,z,r:110,y:b*.6})}
   lake=-1e4;if(s.lake){const[x,z]=place(640,.25);lake=m-3.2;const u=gn;stamp(x,z,600,(q,d,i,j,k)=>{const e=d+.16*u(i/150,j/150,1e4,3)+.07*u(i/55,j/55,1e4,4)+.03*u(i/20,j/20,1e4,5);put(k,2,A[k*4+2]*smooth(.6,1,e));return lerp(m-14,q,smooth(.42,.86,e))});
    sd.feat.push({k:w.star?'sea':'shore',x,z:z+330,r:120,y:0})}
@@ -264,12 +264,12 @@ vOP=transformed*vec3(length(om[0].xyz),length(om[1].xyz),length(om[2].xyz));vUp=
    s.fragmentShader=s.fragmentShader.replace('uniform sampler2D uN;','uniform sampler2D uN;\nuniform highp sampler2D uTM,uTA;uniform highp vec3 uDu,uSo,uSun;uniform float uDa,uPh,uFr;varying vec3 vOP;varying float vUp;\n'+LANDFX.haze()+LANDFX.ph);
    s.fragmentShader=s.fragmentShader.replace('float gSun=1.;',`$&
 vec3 q0=normalize(cross(dFdx(vOP),dFdy(vOP))),q1=abs(q0);vec2 ru=q1.y>q1.x&&q1.y>q1.z?vOP.xz:q1.x>q1.z?vOP.zy:vOP.xy;
-vec4 r1=texture2D(uTM,ru/2.1),r2=texture2D(uTM,ru/.55+.3);`)
+vec4 r1=texture2D(uTM,ru/2.1),r2=texture2D(uTM,ru/.55+.3),r3=texture2D(uTM,ru/8.3+.6);`)
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-vec2 rs=(r1.xy-.5)*1.3+(r2.xy-.5)*.7;vec3 wn=inverseTransformDirection(normal,viewMatrix);
+vec2 rs=(r1.xy-.5)*2.1+(r2.xy-.5)*1.1+(r3.xy-.5)*2.6;vec3 wn=inverseTransformDirection(normal,viewMatrix);
 vec3 ta=normalize(cross(wn,vec3(.13,.31,.94))),tb=cross(wn,ta);wn=normalize(wn+(ta*rs.x+tb*rs.y)*(1.-uFr*.5));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);
-float du=uDa*smoothstep(.45,.95,wn.y+(r1.w-.5)*.6),so=1.-smoothstep(.0,.16,vUp+(r2.w-.5)*.10);
-diffuseColor.rgb*=.45+1.1*mix(r1.w,r2.w,.45);diffuseColor.rgb=mix(diffuseColor.rgb,uDu*(.7+.6*r2.w),du);diffuseColor.rgb=mix(diffuseColor.rgb,uSo*.8,so*.75);
+float du=uDa*smoothstep(.45,.95,wn.y+(r1.w-.5)*.9+(r3.w-.5)*.9),so=1.-smoothstep(.0,.16,vUp+(r2.w-.5)*.10);
+diffuseColor.rgb*=.10+1.8*(r1.w*.35+r2.w*.3+r3.w*.35);gSun*=mix(1.,r3.z*r1.z,.7);diffuseColor.rgb=mix(diffuseColor.rgb,uDu*(.7+.6*r2.w),du);diffuseColor.rgb=mix(diffuseColor.rgb,uSo*.8,so*.75);
 diffuseColor.rgb*=.5+.5*smoothstep(-.05,.4,vUp);
 vec3 rv=normalize(cameraPosition-vWP);gSun*=mix(.55,1.,smoothstep(-.02,.2,vUp))*soilLight(wn,rv,uSun,uPh*.7);`)
     .replace('#include <lights_physical_fragment>',`diffuseColor.rgb=max(diffuseColor.rgb,vec3(.003));
@@ -283,15 +283,15 @@ const Rocks=(()=>{const mat=RockFX.make(),o=new THREE.Object3D(),col=new THREE.C
  const LOD=[{d:7,n:60},{d:2,n:520},{d:1,n:900}];let I=[],cn=[],key='',solid=[],style='sharp',cfg=STONES.moon,pal=[];
  // A stone is a ball cut by flat breaks, then worn. st: sharp, worn, slab, round, ice. d: detail
  function rockGeo(s,d,st='sharp'){const r=rng(s*977+13),g=new THREE.IcosahedronGeometry(1,d),p=g.attributes.position,v=new THREE.Vector3(),cut=[],round=st==='round';
-  const nc={sharp:15,worn:12,slab:9,ice:10,round:4}[st],soft={sharp:26,worn:11,slab:34,ice:40,round:5}[st];
+  const nc={sharp:16,worn:15,slab:9,ice:11,round:4}[st],soft={sharp:34,worn:20,slab:40,ice:46,round:5}[st];
   for(let i=0;i<nc;i++){const z=r()*2-1,a=(i+r()*.7)*2.4,c=Math.sqrt(1-z*z);cut.push([Math.cos(a)*c,z,Math.sin(a)*c,round?.9+.2*r():.56+.40*r()])}
   if(st==='slab'){cut.push([.05*r(),1,.07,.30],[0,-1,0,.34])}if(st==='ice')cut.push([.2*r(),1,.1,.62]);
-  const sq=st==='slab'?[1.15,1,.9]:st==='round'?[1,.72+.2*r(),.86]:[1+.25*r(),.72+.2*r(),.8+.2*r()],bump=round?.035:st==='worn'?.05:.035,ph=r()*9;
+  const sq=st==='slab'?[1.15,1,.9]:st==='round'?[1,.72+.2*r(),.86]:[1+.25*r(),.72+.2*r(),.8+.2*r()],bump=round?.035:.022,ph=r()*9;
   const nz=(x,y,z,k)=>Math.sin(x*k+ph+Math.sin(y*k*1.3+ph)*1.4)*Math.sin(y*k*.9+z*k*1.1+ph*2)+.5*Math.sin(z*k*2.1+x*k*1.7+ph*3+Math.sin(x*k*2)*.9);
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();let e=0;for(const c of cut){const t=(v.x*c[0]+v.y*c[1]+v.z*c[2])/c[3];if(t>0)e+=Math.pow(t,soft)}
-   let k=Math.pow(e+(round?.6:1e-4),-1/soft);k=Math.min(k,1.25)*(1+bump*nz(v.x,v.y,v.z,3.1)+bump*.55*nz(v.z,v.x,v.y,7.3));p.setXYZ(i,v.x*k*sq[0],v.y*k*sq[1],v.z*k*sq[2])}g.computeVertexNormals();
+   let k=Math.pow(e+(round?.6:1e-4),-1/soft);k=Math.min(k,1.25)*(1+bump*nz(v.x,v.y,v.z,3.1)+bump*.6*nz(v.z,v.x,v.y,7.3)-(round?0:.05*Math.pow(1-Math.abs(nz(v.y,v.z,v.x,2.3))*.66,6)));p.setXYZ(i,v.x*k*sq[0],v.y*k*sq[1],v.z*k*sq[2])}g.computeVertexNormals();
   // soften the edges: mix each face's direction with the average at its corners
-  const N3=g.attributes.normal,by=new Map(),ky=i=>Math.round(p.getX(i)*2e3)*67108864+Math.round(p.getY(i)*2e3)*8192+Math.round(p.getZ(i)*2e3),K1=new Array(p.count),hard=round?0:st==='worn'?.25:.6;
+  const N3=g.attributes.normal,by=new Map(),ky=i=>Math.round(p.getX(i)*2e3)*67108864+Math.round(p.getY(i)*2e3)*8192+Math.round(p.getZ(i)*2e3),K1=new Array(p.count),hard=round?0:st==='worn'?.8:1.4;
   for(let i=0;i<p.count;i++){const q=K1[i]=ky(i);let a=by.get(q);if(!a)by.set(q,a=[0,0,0]);a[0]+=N3.getX(i);a[1]+=N3.getY(i);a[2]+=N3.getZ(i)}
   for(let i=0;i<p.count;i++){const a=by.get(K1[i]),l=Math.hypot(...a)||1;v.set(N3.getX(i)*hard+a[0]/l,N3.getY(i)*hard+a[1]/l,N3.getZ(i)*hard+a[2]/l).normalize();N3.setXYZ(i,v.x,v.y,v.z)}return g}
  function geos(st){for(const m of I){scene.remove(m);m.geometry.dispose();m.dispose()}I=[];LOD.forEach((L,l)=>{for(let s=0;s<V;s++){const m=new THREE.InstancedMesh(rockGeo(s+l*0+1,L.d,st),mat,L.n);m.castShadow=l<2;m.receiveShadow=l<2;m.frustumCulled=false;m.visible=vis;scene.add(m);I.push(m)}})}
