@@ -24,6 +24,8 @@ Plain scripts, no bundler. `tools/build.sh` joins `src/*.html` and `src/*.js` in
 | 19_soil.js, 20_land.js, 24_ground.js | close-up soil; terrain, rocks, lakes; boulders, samples, dust devils, plumes |
 | 22_models.js, 23_rocket.js | rovers, suit, lander, drones, dust, tracks; rocket, plumes, capsule, parachutes |
 | 26_pic.js | `Pic`: the film pictures, two for each sample (`MAP`), drawn in code |
+| 24_happen.js, 25_kit.js | what the events look like (craters, thrown soil, rolling rocks, rain, flags); the rover arm and its tools |
+| 27_lens.js | `Lens`: microscope, star field and radio ring views |
 | 33_events.js, 35_tools.js | what happens on the drive (`CAN` per world); the tools for collecting (`KIND` per sample) |
 | 30_flight.js | climb, entry, lander |
 | 32_rover.js, 34_field.js | rover and its way around water; samples, photos, drone |

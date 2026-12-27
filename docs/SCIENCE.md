@@ -121,13 +121,16 @@ Bent on purpose:
 ## What happens on the drive
 | Event | What is true | Source |
 |---|---|---|
-| Fresh crater | In 2013 a camera on Earth saw a flash on the Moon; a new crater 18 m wide was found there | [NASA](https://svs.gsfc.nasa.gov/11806) |
+| Fresh crater | In 2013 a camera on Earth saw a flash on the Moon; a new crater 18 m wide was found there | [NASA](https://svs.gsfc.nasa.gov/4242), [crater found](https://www.nasa.gov/solar-system/nasas-lro-spacecraft-finds-march-17-2013-impact-crater-and-more/) |
+| Shape of a small crater | On the Moon small craters are shallow: we use a depth of about 0.13 of the width | search summaries of [relative depths](https://experts.arizona.edu/en/publications/relative-depths-of-simple-craters-and-the-nature-of-the-lunar-reg-2/) and [LROC](https://lroc.im-ldi.com/posts/975) |
+| Thrown soil | flies in clean arcs without air. The speeds follow a common rule for impacts | general knowledge |
+| Size of dust devils | from a few metres to well over 100 m tall; one about 119 m tall passed over Perseverance | [Live Science](https://www.livescience.com/martian-dust-devil). Our wind speed of 11 m/s is an estimate |
 | Quakes | Measured on the Moon and Mars (see the lab table). Expected on Europa, never measured there; the game says so, and also for Venus and other stars | [Europa study](https://arxiv.org/abs/1705.03424), [landslides on icy moons](https://www.jpl.nasa.gov/news/icy-moonquakes-surface-shaking-could-trigger-landslides/) |
 | Dust devil cleans the panels | Spirit, March 2005: power up by about half in a day, very likely a dust devil | [Astronomy](https://www.astronomy.com/space-exploration/mars-dust-devil-whisks-spirit-clean/), [NASA](https://science.nasa.gov/photojournal/solar-panel-dust-accumulation-and-cleanings/) |
 | Rain on Titan | drops of up to about 1 cm, falling at about 1.6 m/s | [Lorenz](https://kar.kent.ac.uk/19865/) |
 | Radar echo | rovers on the Moon and Mars carry ground radar | general knowledge |
 
-Bent for fun: these things happen every half minute instead of once in years, and always near you. Rolling rocks only give the rover a bump.
+Bent for fun: these things happen every half minute instead of once in years, and always near you. Rolling rocks only give the rover a bump. Rain makes puddles within seconds. The shake of an impact travels at an assumed 230 m/s.
 
 ## The lab
 What the instruments show follows real ones. Every line below was looked up in this round unless it says otherwise.
