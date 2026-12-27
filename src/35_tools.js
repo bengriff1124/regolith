@@ -53,10 +53,29 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
  const turn=(d,a)=>v(d.x*Math.cos(a)-d.z*Math.sin(a),0,d.x*Math.sin(a)+d.z*Math.cos(a));
  const hit=(x,y,z,dx,dy,dz,m)=>{ray.set(A.set(x,y,z),B.set(dx,dy,dz).normalize());ray.near=0;ray.far=30;return ray.intersectObject(m,false)[0]};
 
+ // Mars blueberries are 4 to 5 mm wide, as the rover Opportunity measured them. So the rover sifts the soil first: the fine sand falls through
+ // a wire mesh, and what stays is picked with tweezers. Everything here has its true size, and the camera looks from 10 cm away
+ const TINY=.08;let SV=null;
+ function sieve(){if(SV)return SV;const g=new THREE.Group(),W=.118,L=.150,c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#2a170c';x.fillRect(0,0,128,128);
+  // woven wire: 0.35 mm thick, one wire every 1.2 mm, over and under in turn
+  const wire=(v,a,b,p)=>{const w=19;for(let i=0;i<w;i++){const l=Math.sin((i+.5)/w*Math.PI),q=30+l*165;x.fillStyle=`rgb(${q*1.0|0},${q*.93|0},${q*.84|0})`;v?x.fillRect(p-w/2+i,a,1,b-a):x.fillRect(a,p-w/2+i,b-a,1)}};
+  for(const p of[32,96])wire(0,0,128,p);for(const p of[32,96])wire(1,0,128,p);for(const[p,a]of[[32,14],[96,78]])wire(0,a,a+36,p);
+  const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(W/.0024,L/.0024);tx.anisotropy=8;
+  const net=new THREE.Mesh(new THREE.PlaneGeometry(W,L).rotateX(-Math.PI/2),onLand(new THREE.MeshStandardMaterial({map:tx,roughness:.5,metalness:.25,envMapIntensity:.6})));net.receiveShadow=true;g.add(net);
+  const al=onLand(new THREE.MeshStandardMaterial({color:'#b9b6ae',roughness:.42,metalness:.75,envMapIntensity:1})),bar=(w,h,l,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),al);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m)};
+  for(const q of[-1,1]){bar(.004,.012,L+.008,q*(W/2+.002),.002,0);bar(W,.012,.004,0,.002,q*(L/2+.002));for(const r of[-1,1])bar(.006,.09,.006,q*(W/2-.001),-.045,r*(L/2-.001))}
+  // sand that was too coarse to fall through
+  const N=230,I=new THREE.InstancedMesh(Rocks.rockGeo(9,1,'sharp'),onLand(new THREE.MeshStandardMaterial({roughness:.95})),N),o=new THREE.Object3D(),co=new THREE.Color(),r=rng(41);for(let i=0;i<N;i++){const s=.0005+r()*r()*.0007;o.position.set((r()-.5)*W*.97,s*.6,(r()-.5)*L*.97);o.rotation.set(r()*6,r()*6,r()*6);o.scale.setScalar(s);o.updateMatrix();I.setMatrixAt(i,o.matrix);I.setColorAt(i,co.set(['#a8683c','#8a5230','#5d4536','#c08a5a'][i%4]))}I.castShadow=I.receiveShadow=true;I.frustumCulled=false;g.add(I);
+  // the berries: smooth balls with a faint seam and shallow dents. The others: chips of the sandstone they came from, and of lava
+  const bm=onLand(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.12,envMapIntensity:.8})),sm=onLand(new THREE.MeshStandardMaterial({color:'#8d5c3c',roughness:.95})),dm=onLand(new THREE.MeshStandardMaterial({color:'#4c4039',roughness:.9}));
+  const ball=k=>{const q=new THREE.SphereGeometry(1,40,28),p=q.attributes.position,C=new Float32Array(p.count*3),r=rng(k*31+5),D=Array.from({length:7},()=>[...A.set(r()-.5,r()-.5,r()-.5).normalize(),.10+r()*.16]),V=v();for(let i=0;i<p.count;i++){V.fromBufferAttribute(p,i);let h=1+.012*Math.sin(V.x*3+k)*Math.sin(V.z*4+k*2),s=1;for(const d of D){const a=Math.max(0,1-(1-(V.x*d[0]+V.y*d[1]+V.z*d[2]))/(d[3]*d[3]*.7));h-=.05*a*a*d[3]*3;s-=.35*a}
+    const n=.5+.5*Math.sin(V.x*9+k)*Math.sin(V.y*11+k*3)*Math.sin(V.z*8);s*=.8+.35*n;const du=clamp(V.y*1.2-.35)*.32;C.set([(.100+du*.22)*s,(.094+du*.10)*s,(.104+du*.03)*s],i*3);p.setXYZ(i,V.x*h,V.y*h,V.z*h)}q.setAttribute('color',new THREE.BufferAttribute(C,3));q.computeVertexNormals();return q};
+  g.userData={W,L,bm,sm,dm,ball,fix:g.children.length};g.visible=false;scene.add(g);return SV=g}
+
  // Leftovers of a world: holes and trenches stay as long as you are there
  function clean(){for(const q of done){if(q.g){scene.remove(q.g.M);q.g.free()}if(q.x)scene.remove(q.x)}done=[];Grit.clear();world=G.pois}
 
- function begin(poi,o){if(world!==G.pois)clean();const kd=o.kind,k=poi.k,w=G.w,T=W0={poi,o,kd,k,t:0,up:0};flash=flash||glow();lens=lens||glow();
+ function begin(poi,o){if(world!==G.pois)clean();const kd=o.kind,k=poi.k,w=G.w,T=W0={poi,o,kd,k,t:0,up:0,tiny:kd==='pick'&&k.id==='berry'};flash=flash||glow();lens=lens||glow();
   T.fake=!(poi.m&&poi.m.geometry);T.m=T.fake?makeSample(k,poi.x,poi.z):poi.m;if(T.fake)scene.add(T.m);T.m.updateMatrixWorld();
   const s=U.uSun.value,sh=v(s.x,0,s.z).normalize(),sl=1.8*Math.hypot(s.x,s.z)/Math.max(.02,s.y),S=v(poi.x,0,poi.z),rock=kd==='drill'||kd==='laser',pool=o.liq;
   // The rover drives up on the side it came from, unless its own shadow would then lie on the sample
@@ -64,7 +83,7 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
   for(const a of[0,.4,-.4,.8,-.8,1.2,-1.2,1.6,-1.6]){const q=turn(c0,a),e=Math.abs(a)*.35+(sl>1?Math.max(0,q.dot(sh)-.35)*3:0);if(e<best){best=e;u=q}}T.u=u;
   const pw=v(poi.x,0,poi.z);
   if(!rock){ // beside the stone, where the ground is free
-   const P=T.m.geometry.attributes.position;best=1e9;for(const a of[1.25,-1.25,1.57,-1.57,1.95,-1.95,2.4,-2.4]){const q=turn(u,a),far=kd==='pick'?3.2:1.6,x=q.x*far,z=q.z*far;let e=Math.abs(Math.abs(a)-1.57)*.2;for(let i=0;i<P.count;i+=3){const X=P.getX(i),Z=P.getZ(i);if(Math.hypot(X-x,Z-z)<.52&&P.getY(i)>.0)e+=.01}if(e<best){best=e;pw.set(poi.x+x,0,poi.z+z)}}}
+   const P=T.m.geometry.attributes.position;best=1e9;for(const a of[1.25,-1.25,1.57,-1.57,1.95,-1.95,2.4,-2.4]){const q=turn(u,a),far=kd==='pick'&&!T.tiny?3.2:1.6,x=q.x*far,z=q.z*far;let e=Math.abs(Math.abs(a)-1.57)*.2;for(let i=0;i<P.count;i+=3){const X=P.getX(i),Z=P.getZ(i);if(Math.hypot(X-x,Z-z)<.52&&P.getY(i)>.0)e+=.01}if(e<best){best=e;pw.set(poi.x+x,0,poi.z+z)}}}
   pw.y=Land.h(pw.x,pw.z);
   // where the rover stands, and how it stands there when its springs have settled
   const D=kd==='laser'?3.7:rock?3.0:kd==='bottle'&&!pool?2.95:3.05,rx=(rock?S.x:pw.x)+u.x*D-u.z*.0,rz=(rock?S.z:pw.z)+u.z*D,yaw=Math.atan2(-u.x,u.z),m=Rover.m;
@@ -72,7 +91,7 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
   // the camera: across from the rover, on the side where the sun shows the shapes best
   const c=CAM[kd];best=1e9;let cd1=u;for(const a of[c[2],-c[2]])for(const b of[0,14]){const q=turn(u,Math.PI+(a+Math.sign(a)*b)*DEG),g=q.dot(sh);let e=Math.abs(g-(w.rho?.25:.6))+b*.01;if(!rock){A.set(poi.x-pw.x,0,poi.z-pw.z).normalize();e+=Math.max(0,q.dot(A)-.35)*2}if(e<best){best=e;cd1=q}}T.c=cd1;T.right=v(cd1.z,0,-cd1.x);
   const mid=pw.clone();if(rock)mid.y=Land.h(S.x,S.z)+(kd==='laser'?.3:.45);
-  const place=(mid,dist,el)=>{T.look=mid.clone();T.cp=v(mid.x+cd1.x*dist*Math.cos(el),mid.y+dist*Math.sin(el),mid.z+cd1.z*dist*Math.cos(el));T.cp.y=Math.max(T.cp.y,Land.h(T.cp.x,T.cp.z)+.32)};place(mid,c[0],c[1]*DEG);
+  const place=(mid,dist,el)=>{T.look=mid.clone();T.cp=v(mid.x+cd1.x*dist*Math.cos(el),mid.y+dist*Math.sin(el),mid.z+cd1.z*dist*Math.cos(el));T.cp.y=Math.max(T.cp.y,Land.h(T.cp.x,T.cp.z)+(T.tiny?.03:.32))};place(mid,c[0],c[1]*DEG);
   if(kd==='drill'){ // a flat place on top of the stone that the camera can see
    best=1e9;let h=null;for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const x=S.x+i*.06,z=S.z+j*.06,q=hit(x,pw.y+4,z,0,-1,0,T.m);if(!q||q.point.y<pw.y+.08)continue;const n=q.face.normal,e=(1-n.y)*3+Math.hypot(i,j)*.05-(i*cd1.x+j*cd1.z)*.05-(q.point.y-pw.y)*.35;if(e<best){best=e;h=q}}
    T.H=h?h.point.clone():v(S.x,pw.y+.02,S.z);T.n=h?h.face.normal.clone():UP.clone();T.n.lerp(UP,.35).normalize();mid.copy(T.H);mid.y+=c[3];place(mid,c[0],c[1]*DEG)}
@@ -83,20 +102,22 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
   if(rock){const old=T.m.material;T.pw=pale(old.color,2.3,.4);T.m.material=T.mat=Cut.make(old,T.pw);T.mu=T.mat.userData.u}
   else{const col=trueColor(k.c),fresh=pale(col,1.0),spots=[];T.X=(x,y)=>v(pw.x+T.right.x*x-cd1.x*y,0,pw.z+T.right.z*x-cd1.z*y);
    if(kd==='scoop')o.T0.forEach((q,i)=>{const p=T.X((q-.5)*.70,0);spots.push({x:p.x-pw.x,z:p.z-pw.z,r:.085,o:1})});
-   if(kd!=='bottle'||pool){const g=GROUND[w.id]||GROUND.moon,gc=new THREE.Color(g[0]).lerp(new THREE.Color(g[1]),.5),lum=q=>q.r*.21+q.g*.72+q.b*.07,sp=pale(col,1,.62);sp.multiplyScalar(clamp(Math.max(lum(sp)*1.5,lum(gc)*2.3)/Math.max(.01,lum(sp)),1,30));const mx=Math.max(sp.r,sp.g,sp.b);if(mx>.9)sp.multiplyScalar(.9/mx);
+   if(!T.tiny&&(kd!=='bottle'||pool)){const g=GROUND[w.id]||GROUND.moon,gc=new THREE.Color(g[0]).lerp(new THREE.Color(g[1]),.5),lum=q=>q.r*.21+q.g*.72+q.b*.07,sp=pale(col,1,.62);sp.multiplyScalar(clamp(Math.max(lum(sp)*1.5,lum(gc)*2.3)/Math.max(.01,lum(sp)),1,30));const mx=Math.max(sp.r,sp.g,sp.b);if(mx>.9)sp.multiplyScalar(.9/mx);
     fresh.lerp(gc,.62).multiplyScalar(.8);if(pool)fresh.copy(gc).multiplyScalar(.35);T.g=Dent.make(pw.x,pw.z,{fresh,spot:sp,spots});T.fr=fresh;T.sp=sp;scene.add(T.g.M);done.push(T.rec={g:T.g,x:null,p:pw.clone()})}
    if(pool){const bx=T.right.x*.12,bz=T.right.z*.12;T.g.X.push({t:'basin',x:bx,z:bz,r:.52,d:.13});T.g.update();const l=new THREE.Mesh(new THREE.CircleGeometry(.62,48).rotateX(-Math.PI/2),onLand(new THREE.MeshStandardMaterial({color:'#1a0f05',roughness:.04,metalness:0,envMapIntensity:1.6,transparent:true,opacity:.86})));let low=1e9;for(let a=0;a<TAU;a+=.3)low=Math.min(low,Land.h(pw.x+Math.cos(a)*.5,pw.z+Math.sin(a)*.5));l.position.set(pw.x+bx,Math.min(low,pw.y)-.035,pw.z+bz);l.receiveShadow=true;scene.add(l);T.rec.x=l;T.lv=l.position.y}
-   if(kd==='pick'){const grp=new THREE.Group();scene.add(grp);T.rec.x=grp;const mt=RockFX.make({color:pale(col,k.id==='berry'?.95:.9),roughness:.9});mt.userData.own=1;o.P.forEach((p,i)=>{const a=new THREE.Mesh(Rocks.rockGeo(i+(p.ok?60:3),5,p.ok?'round':'sharp'),mt),q=T.X(p.x,p.y);if(p.ok&&k.id==='berry')a.geometry=new THREE.SphereGeometry(1,26,18),a.scale.setScalar(p.r*.92);else a.scale.setScalar(p.r*(p.ok?1.1:1.25));a.rotation.set(p.ok?0:p.a,p.a*3,p.ok?0:p.a*2);q.y=Land.h(q.x,q.z)+p.r*.42;a.position.copy(q);a.castShadow=a.receiveShadow=true;grp.add(a);p.m=a;p.w=q})}
-   mid.copy(pw);mid.y+=c[3];if(kd==='bottle'){T.b=pw.clone();T.b.y=pool?T.lv+.435:pw.y+1.02;mid.copy(T.b);mid.y+=c[3]}place(mid,c[0],c[1]*DEG)}
+   if(T.tiny){const s=T.g9=sieve(),u=s.userData;while(s.children.length>u.fix){const q=s.children.pop();q.parent=null;q.geometry.dispose()}let top=pw.y;for(const x of[-.09,0,.09])for(const z of[-.09,0,.09])top=Math.max(top,Land.h(pw.x+x,pw.z+z));pw.y=top+.055;s.position.copy(pw);s.rotation.y=Math.atan2(cd1.x,cd1.z);s.visible=true;
+    o.P.forEach((p,i)=>{const r=p.ok?.0021+.0004*hash2(i,7,2):.0024+.0007*hash2(i,7,3),a=new THREE.Mesh(p.ok?u.ball(i):Rocks.rockGeo(i+3,4,'sharp'),p.ok?u.bm:i%2?u.sm:u.dm);a.scale.setScalar(r);a.rotation.set(p.ok?0:p.a,p.a*3,p.ok?0:p.a*2);a.position.set(p.x*TINY,r*(p.ok?.98:.62),-p.y*TINY);a.castShadow=a.receiveShadow=true;s.add(a);p.m=a;p.r=r;p.w=T.X(p.x*TINY,p.y*TINY);p.w.y=pw.y+r})}
+   else if(kd==='pick'){const grp=new THREE.Group();scene.add(grp);T.rec.x=grp;const mt=RockFX.make({color:pale(col,.9),roughness:.9});mt.userData.own=1;o.P.forEach((p,i)=>{const a=new THREE.Mesh(Rocks.rockGeo(i+(p.ok?60:3),5,p.ok?'round':'sharp'),mt),q=T.X(p.x,p.y);a.scale.setScalar(p.r*(p.ok?1.1:1.25));a.rotation.set(p.ok?0:p.a,p.a*3,p.ok?0:p.a*2);q.y=Land.h(q.x,q.z)+p.r*.42;a.position.copy(q);a.castShadow=a.receiveShadow=true;grp.add(a);p.m=a;p.w=q})}
+   mid.copy(pw);mid.y+=c[3];if(kd==='bottle'){T.b=pw.clone();T.b.y=pool?T.lv+.435:pw.y+1.02;mid.copy(T.b);mid.y+=c[3]}place(mid,c[0]*(T.tiny?TINY:1),c[1]*DEG)}
   at.copy(T.look);T.lit=Land.shade(at.x,at.z);Grit.light(U.uLit.value.clone().multiplyScalar(w.rho>1?1:.15+.85*T.lit));
-  if(kd!=='laser')T.head=Rig.tool(kd);if(T.head&&kd==='bottle')T.head.userData.fill.forEach(f=>{f.material.color.set(pool?'#5a3712':k.c);f.scale.y=.001;f.visible=false});
+  if(kd!=='laser')T.head=Rig.tool(T.tiny?'tweeze':kd);if(T.head&&kd==='bottle')T.head.userData.fill.forEach(f=>{f.material.color.set(pool?'#5a3712':k.c);f.scale.y=.001;f.visible=false});
   if(kd==='scoop'&&!T.head.userData.soil){const q=new THREE.Mesh(Rocks.rockGeo(4,5,'round'),RockFX.make({color:'#fff',roughness:.98}));q.position.set(0,-.062,.0);T.head.userData.soil=q;T.head.userData.parts[0].add(q)}
   if(T.head&&T.head.userData.soil){const q=T.head.userData.soil;q.material.color.copy(T.sp||T.fr);q.scale.setScalar(.0001);q.visible=false}
   m.position.copy(T.p0);m.quaternion.copy(T.q0);T.spin=m.userData.wheels.map(o=>o.w.rotation.x);
   if(o.put)o.put();zoomT=0;zoomN=calm?.01:T.T0+.35;stow=0;
-  SHB[0]=5;zoom(5);return T}
+  SHB[0]=T.tiny?.5:5;zoom(SHB[0]);if(T.tiny)o.hint='Small as peppercorns. Tap the 5 round ones.';return T}
  // a sharper shadow map around the sample while you work there
- const zoom=n=>{const c=sun.shadow.camera;c.left=c.bottom=-n;c.right=c.top=n;c.updateProjectionMatrix();sun.shadow.normalBias=n<10?.006:.025};
+ const zoom=n=>{const c=sun.shadow.camera;c.left=c.bottom=-n;c.right=c.top=n;c.updateProjectionMatrix();sun.shadow.normalBias=n<1?.0003:n<10?.006:.025;U.uShH.value.set(n,n<1?1e-6:.00003)};
  const spot=(k,lv,used)=>{const L=W0?W0.L:[];let b=null,bd=-1;for(let i=0;i<7;i++){const q=L[hash2(k*7+i,lv,1)*L.length|0];if(!q)continue;let d=9;for(const e of used)d=Math.min(d,e.p.distanceTo(q.p));if(d>bd){bd=d;b=q}}return b};
  const screen=p=>{cam.updateMatrixWorld();C.copy(p).project(cam);return[clamp((C.x*.5+.5)*100,9,91),clamp((.5-C.y*.5)*100,16,80)]};
  const local=(p,o)=>o.copy(p).applyMatrix4(M4.copy(Rover.m.matrixWorld).invert());
@@ -104,7 +125,7 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
  // powder thrown from one place: in air a small cloud, without air only grains on clean arcs
  function puff(p,n,c,sp,up,o={}){const air=G.w.rho>0,w=G.w;for(let i=0;i<n*(Q.tier?1:.5);i++){const a=R1()*TAU,s=sp*(.3+R1()*.9),y=up*(.3+R1()*.9),col=c.clone().multiplyScalar(.8+R1()*.5);
    const g=R1()<.3?.0010:.0005,vt=Grit.vt(g),life=air?Math.min(3,.25+(y+.12)/Math.max(.05,Math.min(vt,2))):(y+Math.sqrt(y*y+2*w.g*(o.drop??.03)))/w.g;Grit.one(p.x+rnd()*.02,p.y+.004,p.z+rnd()*.02,Math.cos(a)*s,y,Math.sin(a)*s,.0022+R1()*.0032,col,life,{d:g,o:.95});
-   if(air&&i%3===0)Grit.one(p.x+rnd()*.03,p.y+.01,p.z+rnd()*.03,Math.cos(a)*s*.8,y*.7,Math.sin(a)*s*.8,.035+R1()*.05,col,1.2+R1()*1.6,{d:.00003,k:1,o:.22})}}
+   if(air&&i%2===0)Grit.one(p.x+rnd()*.03,p.y+.01,p.z+rnd()*.03,Math.cos(a)*s*.8,y*.7,Math.sin(a)*s*.8,.035+R1()*.05,col,1.2+R1()*1.6,{d:.00003,k:1,o:.13})}}
 
  function step(d,o,h){const T=W0;if(!T)return 1;T.t+=d;const m=Rover.m,w=G.w,ready=T.t>=T.T0,e=smooth(0,1,T.t/T.T0);
   // the last metres of the drive
@@ -140,22 +161,26 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
      if(G.w.rho)for(let i=0;i<9;i++)Grit.one(e.p.x,e.p.y,e.p.z,e.n.x*.3+rnd()*.3,e.n.y*.3+rnd()*.3,e.n.z*.3+rnd()*.3,.03,c,1.1,{d:.00003,k:1,o:.2})}}
    // the spark lives for a few millionths of a second. A string of shots makes it glow for a moment
    T.f=Math.max(0,(T.f||0)-d*2.6);const f=T.f*T.f*(calm?.5:.8+.2*Math.sin(T.t*60));flash.visible=lens.visible=f>.01;flash.scale.setScalar(.35+.55*f);flash.material.color.setRGB(15*f,18*f,26*f);lens.scale.setScalar(.5);lens.material.color.setRGB(9*f,3*f,2*f);T.mu.cF.value.w=f*5},
-  pick(T,o,d,h,on){const u0=T.head.userData,q=o.Q[0];let y=.17,open=1;T.hp=T.hp||T.X(0,.1);if(q&&on){if(!q.t){q.t=0;q.f=T.hp.clone()}q.t+=d/(o.Q.length>1?.36:.5);const e=q.t;T.hp.lerpVectors(q.f,q.w,smooth(0,.42,e));y=.17-(.17-.012)*smooth(.25,.55,e)+(.17-.012)*smooth(.68,1,e);open=1-smooth(.5,.62,e);const l=smooth(.62,.98,e);if(!q.y0)q.y0=q.m.position.y;q.m.position.y=q.y0+l*.235;if(e>.62&&!q.d){q.d={t:'dimple',x:q.w.x-T.g.at.x,z:q.w.z-T.g.at.y,r:q.r*1.05,d:q.r*.5,p:1};T.g.X.push(q.d);T.g.update();A.copy(q.w);puff(A,5,T.fr,.10,.14)}q.m.scale.multiplyScalar(e>.86?Math.exp(-d*16):1);
+  pick(T,o,d,h,on){const u0=T.head.userData,q=o.Q[0];let y=.17,open=1;if(T.tiny)return tiny(T,o,d,on);T.hp=T.hp||T.X(0,.1);if(q&&on){if(!q.t){q.t=0;q.f=T.hp.clone()}q.t+=d/(o.Q.length>1?.36:.5);const e=q.t;T.hp.lerpVectors(q.f,q.w,smooth(0,.42,e));y=.17-(.17-.012)*smooth(.25,.55,e)+(.17-.012)*smooth(.68,1,e);open=1-smooth(.5,.62,e);const l=smooth(.62,.98,e);if(!q.y0)q.y0=q.m.position.y;q.m.position.y=q.y0+l*.235;if(e>.62&&!q.d){q.d={t:'dimple',x:q.w.x-T.g.at.x,z:q.w.z-T.g.at.y,r:q.r*1.05,d:q.r*.5,p:1};T.g.X.push(q.d);T.g.update();A.copy(q.w);puff(A,5,T.fr,.10,.14)}q.m.scale.multiplyScalar(e>.86?Math.exp(-d*16):1);
      if(e>=1){q.m.visible=false;o.Q.shift()}}
    T.op=(T.op??1)+(open-(T.op??1))*(1-Math.exp(-d*22));for(const a of u0.parts)a.rotation.x=-.20-.42*T.op;T.gy=(T.gy??y)+(y-(T.gy??y))*(1-Math.exp(-d*30));C.copy(T.hp);C.y=Land.h(C.x,C.z)+T.gy+u0.len;reach(T,C,UP,.5)}};
+ // the same with tweezers, a few millimetres at a time
+ const tiny=(T,o,d,on)=>{const u0=T.head.userData,q=o.Q[0],Y=T.g9.position.y;let y=.016,open=1,hold=null;T.hp=T.hp||T.X(0,.012);if(q&&on){if(!q.t){q.t=0;q.f=T.hp.clone()}q.t+=d/(o.Q.length>1?.36:.55);const e=q.t;T.hp.lerpVectors(q.f,q.w,smooth(0,.42,e));y=.016-(.016-q.r*.7)*smooth(.25,.55,e)+.064*Math.max(0,(e-.66)/.34)**2;open=1-smooth(.48,.58,e);hold=e>.64?q:null;
+    if(e>=1){q.m.visible=false;o.Q.shift()}}
+   T.op=(T.op??1)+(open-(T.op??1))*(1-Math.exp(-d*22));const r=q?q.r:.0022;for(const a of u0.parts)a.rotation.x=-(r*.95-.0017+.0024*T.op)/.105;T.gy=(T.gy??y)+(y-(T.gy??y))*(1-Math.exp(-d*34));if(hold)hold.m.position.y=hold.r*.98+Math.max(0,T.gy-hold.r*.7);C.copy(T.hp);C.y=Y+T.gy+u0.len;reach(T,C,UP,.5)};
  const f0=v(),f1=v(),w={sway:0},w9=()=>G.w.g;
 
- function end(){const T=W0;if(!T)return;W0=null;flash.visible=lens.visible=false;if(T.g)T.g.aim.w=0;if(T.fake)scene.remove(T.m);if(T.mu)T.mu.cF.value.w=0;/* back to where the player had stopped, so that nobody has to reverse away from the stone */Rover.p.copy(T.p0);Rover.q.copy(T.q0);Rover.v.set(0,0,0);Rover.m.position.copy(T.p0);Rover.m.quaternion.copy(T.q0);SHB[0]=18;zoom(18);stow=T.kd==='laser'?0:1;cd=1;cy=Rover.yaw();back.copy(Rig.now)}
+ function end(){const T=W0;if(!T)return;W0=null;flash.visible=lens.visible=false;if(T.g)T.g.aim.w=0;if(T.fake)scene.remove(T.m);if(T.mu)T.mu.cF.value.w=0;/* back to where the player had stopped, so that nobody has to reverse away from the stone */Rover.p.copy(T.p0);Rover.q.copy(T.q0);Rover.v.set(0,0,0);Rover.m.position.copy(T.p0);Rover.m.quaternion.copy(T.q0);SHB[0]=18;zoom(18);if(SV)SV.visible=false;if(cam.near!==.15){cam.near=.15;cam.updateProjectionMatrix()}stow=T.kd==='laser'?0:1;cd=1;cy=Rover.yaw();back.copy(Rig.now)}
  const back=v();
  // the camera at the work place. Returns the angle of view
  function look(){const T=W0;if(!T)return 56;const por=innerHeight>innerWidth;const e=1-smooth(0,1,zoomT/zoomN);cam.position.copy(T.cp);if(!por)cam.position.lerp(T.look,T.kd==='drill'||T.kd==='laser'?.1:.24);
   // it starts a few steps back, so that you see the rover arrive and the arm unfold
-  cam.position.lerp(T.look,-1.5*e);cam.position.y=Math.max(cam.position.y+e*.35,Land.h(cam.position.x,cam.position.z)+.3);cam.lookAt(T.look);
+  if(T.tiny){cam.position.lerp(T.look,-7*e*e);const n=e<.45?.012:.15;if(cam.near!==n)cam.near=n}else cam.position.lerp(T.look,-1.5*e);cam.position.y=Math.max(cam.position.y+e*(T.tiny?.08:.35),Land.h(cam.position.x,cam.position.z)+(T.tiny?.03:.3));cam.lookAt(T.look);
   // the work sits above the middle, clear of the button
   const f=por?58:46;cam.rotateX(-({drill:.05,laser:.05,bottle:.0,scoop:.03,pick:.03}[T.kd]));return f}
  // Looking down, the far ground is out of the picture and need not be drawn. Whatever the top edge of the picture hits, everything below it hits nearer
  const seen=()=>{cam.updateMatrixWorld();let m=0;for(let i=-4;i<=4;i++){B.set(i/4,1,.5).unproject(cam).sub(cam.position).normalize();let t=.3;for(;t<90;t+=.1+t*.04)if(cam.position.y+B.y*t<Land.h(cam.position.x+B.x*t,cam.position.z+B.z*t))break;if(t>=90)return 1e9;m=Math.max(m,t)}return m*1.25+2};
- const cull=()=>{if(cut){const f=[3,1,0][Q.tier],L=Ground.L;L.forEach((l,i)=>{if(i>f&&L[i-1].st*60>cut)l.M.visible=false})}};
+ const cull=()=>{if(cut){Sight.far=cut;const f=[3,1,0][Q.tier],L=Ground.L;L.forEach((l,i)=>{if(i>f&&L[i-1].st*60>cut)l.M.visible=false})}};
  let cut=0,cutT=0;
  // Drawing programs take a moment to build. That happens while you land, not when you reach for the first sample
  let wm=null;const heat=()=>{if(wm){if(++warm>4){scene.remove(wm);wm=null}return}if(warm||G.mode!=='land')return;warm=1;wm=new THREE.Group();const c=new THREE.Color('#888'),g=Dent.make(0,0,{fresh:c}),q=new THREE.Mesh(new THREE.PlaneGeometry(.01,.01),Cut.make(new THREE.MeshStandardMaterial(),c));g.M.geometry.setDrawRange(0,0);q.receiveShadow=true;q.frustumCulled=false;q.geometry.setDrawRange(0,0);wm.add(g.M,q);

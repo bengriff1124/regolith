@@ -76,9 +76,12 @@ const Rig=(()=>{
    for(let i=0;i<3;i++){const a=i*TAU/3;g.add(box(.02,.05,.018,.004),'alu',Math.sin(a)*.045,-.235,Math.cos(a)*.045,0,a,0)}
    const q=Parts();q.add(box(.016,.075,.012,.003),'alu',0,-.035,.012,-.32,0,0).add(box(.015,.06,.010,.003),'steel',0,-.095,.016,.35,0,0).add(box(.017,.022,.012,.004),'black',0,-.122,.004,.5,0,0).add(cyl(.009,.024,14,.002),'gun',0,0,0,0,0,PI2);
    return{body:g.geo(),part:q.geo(),len:.37,at:V(0,-.245,0)}}};
+ // tweezers for things of a few millimetres: two thin steel legs, 10 cm long
+ HEAD.tweeze=()=>{const g=Parts();g.add(cyl(.036,.07,26,.006),'white',0,-.18,0).add(cyl(.038,.014,26,.004),'paint',0,-.16,0).add(cyl(.018,.05,22,.005),'dark',0,-.235,0);
+  const q=Parts();q.add(box(.0050,.062,.0022,.0006),'alu',0,-.031,.0040,.03,0,0).add(box(.0026,.046,.0013,.0003),'steel',0,-.080,.0024,.075,0,0).add(box(.0022,.006,.0010,.0002),'steel',0,-.1025,.0007,.02,0,0);return{body:g.geo(),part:q.geo(),len:.36,at:V(0,-.2545,0)}};
  const heads={};
  function head(k){if(heads[k])return heads[k];parts();const h=HEAD[k](),g=new THREE.Group();g.add(mesh(h.body));g.userData={len:h.len,at:h.at,parts:[]};
-  const n=k==='pick'?3:1;for(let i=0;i<n;i++){const p=new THREE.Object3D();p.position.copy(h.at);if(n>1){p.rotation.y=i*TAU/3;const a=new THREE.Object3D();a.position.z=.045;a.add(mesh(h.part));p.add(a);g.userData.parts.push(a)}else{p.add(mesh(h.part));g.userData.parts.push(p)}g.add(p)}
+  const n=k==='pick'?3:k==='tweeze'?2:1;for(let i=0;i<n;i++){const p=new THREE.Object3D();p.position.copy(h.at);if(n>1){p.rotation.y=i*TAU/n;const a=new THREE.Object3D();a.position.z=n>2?.045:.0012;a.add(mesh(h.part));p.add(a);g.userData.parts.push(a)}else{p.add(mesh(h.part));g.userData.parts.push(p)}g.add(p)}
   if(k==='bottle'){const gl=onLand(new THREE.MeshStandardMaterial({color:'#dfeef2',roughness:.04,metalness:0,transparent:true,opacity:.2,depthWrite:false,envMapIntensity:2.2})),T=new THREE.CylinderGeometry(.029,.029,.104,24,1,true);
    g.userData.fill=[];g.userData.led=[];for(let i=-1;i<2;i++){const f=new THREE.Mesh(new THREE.CylinderGeometry(.0268,.0268,.1,20).translate(0,.05,0),onLand(new THREE.MeshStandardMaterial({transparent:true,roughness:.15,depthWrite:false,envMapIntensity:1})));f.position.set(i*.082,-.333,0);f.renderOrder=5;g.add(f);g.userData.fill.push(f);
     const t=new THREE.Mesh(T,gl);t.position.set(i*.082,-.283,0);t.renderOrder=6;g.add(t);const l=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.004,14).rotateX(PI2),new THREE.MeshBasicMaterial({color:'#222'}));l.position.set(i*.082,-.166,.046);g.add(l);g.userData.led.push(l)}}
@@ -93,7 +96,9 @@ const Rig=(()=>{
   const h=Math.sqrt(Math.max(0,A*A-l*l/4));e.copy(S0).addScaledVector(d,l/2).addScaledVector(pole,h);s.crossVectors(d,pole).normalize();seat(arm.up,S0,e,-OFF);seat(arm.fore,e,wp,OFF);arm.wrist.position.copy(wp).addScaledVector(s,OFF*1.0);
   // the tool keeps its own direction, whatever the rover does
   iq.copy(arm.parent.quaternion).invert();y.copy(axis).applyQuaternion(iq);z.set(Math.sin(turn),0,Math.cos(turn));z.addScaledVector(y,-z.dot(y)).normalize();s.crossVectors(y,z);M.makeBasis(s,y,z);arm.wrist.quaternion.setFromRotationMatrix(M);now.copy(w)}
- return{fit(m){if(!arm)arm=build();if(arm.parent)arm.parent.remove(arm);m.add(arm);const u=m.userData;mat.userData.u.uPaint.value.copy(u.pm.color);mat.userData.u.uTrim.value.copy(u.tm.color);this.stow()},
+ // the wide shadow map needs the rover only when the sharp one does not hold it
+ const A0=V(),near=o=>{o.onBeforeShadow=(r,q,c,sc,g)=>{if(sc!==sunFar.shadow.camera)return;const s=U.uSun.value,l=A0.copy(Rover.m.position).sub(sun.target.position),a=l.dot(s);if(Math.sqrt(Math.max(0,l.lengthSq()-a*a))+3>SHB[0]*.88)return;o.dr=[g.drawRange.start,g.drawRange.count];g.setDrawRange(0,0)};o.onAfterShadow=(r,q,c,sc,g)=>{if(o.dr){g.setDrawRange(...o.dr);o.dr=null}}};
+ return{fit(m){if(!arm)arm=build();if(arm.parent)arm.parent.remove(arm);m.add(arm);const u=m.userData;mat.userData.u.uPaint.value.copy(u.pm.color);mat.userData.u.uTrim.value.copy(u.tm.color);m.traverse(o=>{if(o.isMesh)near(o)});this.stow()},
   stow(){this.tool(null);pose(STOW,0,PU)},pose,head,STOW,S0,OFF,A,get now(){return now},get arm(){return arm},side:()=>s,
   tool(k){if(arm.head){arm.wrist.remove(arm.head);arm.head=null}if(k){arm.head=head(k);arm.wrist.add(arm.head)}return arm.head}}})();
 
@@ -109,7 +114,7 @@ else{if(gD.x>0.){vec3 vf=gW-vec3(0.,gD.y,0.);p+=(gB.xyz-vf)*(1.-exp(-gD.x*a))/gD
  if(gD.z>.5){r*=1.+3.*(1.-exp(-2.*a))+a*.5;o*=min(1.,a*12.)*pow(1.-k,1.5);}else o*=1.-smoothstep(.9,1.,k);}
 vec4 q=viewMatrix*vec4(p,1.);if(-q.z<.16)return;gl_PointSize=clamp(r*gP/-q.z,1.,300.);gl_Position=projectionMatrix*q;vC=vec4(gC.rgb*gL,o);vK=vec2(gD.z,fract(gA.w*7.13+gA.x*91.7));}`,
  fragmentShader:`varying vec4 vC;varying vec2 vK;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-void main(){vec2 c=gl_PointCoord-.5;float d=length(c)*2.;if(vC.a<=0.||d>1.)discard;float o=1.,l=1.;if(vK.x>.5&&vK.x<1.5){vec2 q=c*3.+vK.y*37.;float s=n(q)*.6+n(q*2.4)*.4;o=smoothstep(1.,.1,d+(s-.5)*1.1)*smoothstep(.2,.8,s);}else{float a=atan(c.y,c.x);d*=1.+.22*sin(a*3.+vK.y*40.);if(d>1.)discard;l=.75-.7*c.y;}
+void main(){vec2 c=gl_PointCoord-.5;float d=length(c)*2.;if(vC.a<=0.||d>1.)discard;float o=1.,l=1.;if(vK.x>.5&&vK.x<1.5){vec2 q=c*3.+vK.y*37.;float s=n(q)*.6+n(q*2.4)*.4;float e=max(0.,1.-d*d);o=e*e*mix(.55,1.35,smoothstep(.25,.75,s));}else{float a=atan(c.y,c.x);d*=1.+.22*sin(a*3.+vK.y*40.);if(d>1.)discard;l=.75-.7*c.y;}
 gl_FragColor=vec4(vC.rgb*l,vC.a*o);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
