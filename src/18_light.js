@@ -26,6 +26,8 @@ const U={uH:{value:null},uN:{value:null},uK:{value:0},uC1:{value:new THREE.Color
  // wide and narrow glow around the sun, and how wide they are
  uHzB:{value:new THREE.Vector3()},uHzH:{value:0},uHzT:{value:new THREE.Color(0)},uHzO:{value:new THREE.Color(0)},
  uHzW:{value:new THREE.Color(0)},uHzN:{value:new THREE.Color(0)},uHzG:{value:new THREE.Vector2(.5,.9)},uHzS:{value:null},
+ // light on a small pale thing in the open air, for dust and vapor without shading of their own: color = own color * uLit
+ uLit:{value:new THREE.Color(1,1,1)},
  // shadows: tan of the sun's full width on the sky, and how many samples to take
  uShS:{value:.0093},uShN:{value:16},
  // contact shading under up to two vehicles: place and heading; half width, half length, floor height, strength
@@ -77,7 +79,9 @@ vec2 shSpiral(int i,float n,float a){float r=sqrt((float(i)+.5)/n),t=float(i)*2.
 float sunMap(sampler2D m,vec3 c,float half_,float bias){float px=1./float(textureSize(m,0).x),a=shNoise()*6.2831853,wide=uShS*320./(2.*half_),rad=px*1.3;
  c.z-=bias;float tilt=2.*half_/639.; // a surface that leans 45 degrees must not shade itself
  if(uShN>8){float z=0.,n=0.,s=max(px*3.,min(.05,uShS*2.5/half_));for(int i=0;i<6;i++){vec2 o=shSpiral(i,6.,a)*s;float d=unpackRGBAToDepth(texture2D(m,c.xy+o));if(d<c.z-length(o)*tilt){z+=d;n+=1.;}}
-  if(n<.5)return 1.;rad=clamp((c.z-z/n)*wide,px*1.1,.09);}
+  // neighbors in a block of 2 x 2 pixels pool what they found
+  vec2 k=mod(floor(gl_FragCoord.xy),2.)-.5,f=vec2(z,n);f-=dFdx(f)*k.x;f-=dFdy(f)*k.y;z=f.x;n=f.y;
+  if(n<.1)return 1.;rad=clamp((c.z-z/n)*wide,px*1.1,.09);}
  float s=0.,N=float(uShN);for(int i=0;i<16;i++){if(i>=uShN)break;vec2 o=shSpiral(i,N,a)*rad;s+=step(c.z-length(o)*tilt,unpackRGBAToDepth(texture2D(m,c.xy+o)));}
  return s/N;}
 #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS==2
@@ -178,7 +182,7 @@ void main(){vec3 c=texture2D(t,u).rgb;
  float n=fract(52.9829189*fract(dot(gl_FragCoord.xy+mod(floor(uT*24.),64.)*5.588238,vec2(.06711056,.00583715))))-.5;
  gl_FragColor.rgb+=n*(.006+s*(1.-gl_FragColor.g));}`);
  dev.toneMapped=true;
- let rt=null,art=null,L=[],W=0,H=0,on=false,bad=!HDR,key='';
+ const cc=new THREE.Color();let rt=null,art=null,L=[],W=0,H=0,on=false,bad=!HDR,key='';
  const rtOf=(w,h,o)=>new THREE.WebGLRenderTarget(Math.max(1,w|0),Math.max(1,h|0),Object.assign({type:THREE.HalfFloatType,depthBuffer:false,generateMipmaps:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter},o));
  const drop=()=>{for(const r of[rt,art,...L])if(r){if(r.depthTexture)r.depthTexture.dispose();r.dispose()}rt=art=null;L=[]};
  function make(){drop();const t=Q.tier;rt=rtOf(W,H,{depthBuffer:true,samples:t>1?4:2});if(t>1){rt.depthTexture=new THREE.DepthTexture(W,H,THREE.UnsignedIntType);art=rtOf(W/2,H/2,{type:THREE.UnsignedByteType})}
@@ -187,7 +191,7 @@ void main(){vec3 c=texture2D(t,u).rgb;
  const pass=(m,to)=>{quad.material=m;R.setRenderTarget(to);R.render(fs,fc)};
  const A={bloom:.05,ao:0,grain:.012, // ao: how strongly creases are darkened; the drawing code turns it on for the land only
   size(){const v=R.getDrawingBufferSize(new THREE.Vector2()),k=v.x+'x'+v.y+'q'+Q.tier;if(k===key)return;key=k;W=v.x;H=v.y;drop()},
-  begin(){on=!bad&&Q.tier>0;if(on&&!rt)make();on=on&&!bad;R.setRenderTarget(on?rt:null);R.clear()},
+  begin(){on=!bad&&Q.tier>0;if(on&&!rt)make();on=on&&!bad;R.setRenderTarget(on?rt:null);R.setClearColor(R.getClearColor(cc),R.getClearAlpha());R.clear()}, // the clear color is stored for the target in use,
   end(){if(!on)return;let s=rt;for(const l of L){down.uniforms.t.value=s.texture;down.uniforms.p.value.set(.5/l.width,.5/l.height);pass(down,l);s=l}
    up.uniforms.k.value=1;for(let i=L.length-2;i>=0;i--){const f=L[i+1];up.uniforms.t.value=f.texture;up.uniforms.p.value.set(1/f.width,1/f.height);pass(up,L[i])}
    const D=dev.uniforms;D.a.value=art?A.ao:0;if(D.a.value>0){const a=ao.uniforms,h=Math.tan(cam.fov*DEG/2);a.t.value=rt.depthTexture;a.p.value.set(1/W,1/H);a.f.value.set(cam.near,cam.far,h*cam.aspect,h);pass(ao,art);D.o.value=art.texture}

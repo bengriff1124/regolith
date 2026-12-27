@@ -7,7 +7,7 @@
 const LOOK={
  moon:{T:.15,I:1,sc:[1,.97,.92],soft:.0093,rad:.00465,ao:.5,fill:.022},
  // dust: butterscotch sky. Dust scatters blue light forward in a narrow cone, so the glow close to the sun is bluish
- mars:{T:.15,I:1,sc:[1,.89,.76],soft:.0065,rad:.0031,top:[.082,.054,.032],hor:[.185,.130,.080],wide:[.13,.088,.052],narrow:[.20,.27,.38],g:[.62,.93],b:[1.5e-4,1.75e-4,2.1e-4],H:11100,ao:.65},
+ mars:{T:.15,I:1,sc:[1,.89,.76],soft:.0065,rad:.0031,top:[.088,.055,.028],hor:[.192,.127,.071],wide:[.13,.086,.047],narrow:[.20,.27,.38],g:[.62,.93],b:[1.5e-4,1.75e-4,2.1e-4],H:11100,ao:.65},
  // thick haze: the light comes from everywhere, most of it from above. No sun disc, hardly a shadow. Blue is lost first
  titan:{T:.085,I:.1,sky:.5,sc:[1,.64,.30],soft:.5,top:[.36,.172,.042],hor:[.215,.096,.020],wide:[.06,.032,.010],narrow:[0,0,0],g:[.45,.8],b:[1.3e-4,2.3e-4,4.2e-4],H:21000,ao:1},
  europa:{T:.36,I:1,sc:[1,.975,.93],soft:.0018,rad:.0009,ao:.5,fill:.022},
@@ -15,7 +15,7 @@ const LOOK={
  venus:{T:.11,I:.06,sky:.5,sc:[1,.66,.35],soft:.5,top:[.36,.190,.066],hor:[.255,.124,.034],wide:[.02,.012,.004],narrow:[0,0,0],g:[.4,.8],b:[5.5e-4,1.0e-3,2.2e-3],H:15900,ao:1},
  prox:{T:.13,I:1,sc:[1,.66,.40],soft:.0296,rad:.0148,ao:.5,fill:.03},
  trap:{T:.16,I:1,sc:[1,.62,.36],soft:.0378,rad:.0189,top:[.050,.060,.078],hor:[.200,.158,.128],wide:[.10,.060,.034],narrow:[.40,.24,.13],g:[.6,.9],b:[1.0e-4,1.25e-4,1.8e-4],H:9270,ao:.7},
- lhs:{T:.075,I:1,sc:[1,.70,.46],soft:.284,rad:.141,ao:.5,fill:.03}};
+ lhs:{T:.075,I:1,sc:[1,.70,.46],soft:.2,rad:.141,ao:.5,fill:.03}};
 
 const Sky=(()=>{
  const tex=k=>{const t=new THREE.DataTexture(new Uint8Array(k?[150,120,92,255]:[70,95,130,255]),1,1);t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
@@ -70,13 +70,14 @@ void main(){vec3 v=normalize(d);float mu=dot(v,uSun),off=max(0.,1.-mu);vec3 c;
   const g=GC[w.id]?C([0,0,0]).add(new THREE.Color(GC[w.id][0])).add(new THREE.Color(GC[w.id][1])).multiplyScalar(.45):new THREE.Color(w.col).multiplyScalar(.7);
   const top=C(L.top||[0,0,0]),hor=C(L.hor||[0,0,0]),sc=C(L.sc),up=top.clone().multiplyScalar(.6).add(hor.clone().multiplyScalar(.4)).multiplyScalar(Math.PI);
   // k turns the relative numbers into picture brightness, so that every world is exposed as a photographer would
-  const k=L.T*Math.PI/(LUM(g)*(L.I*(el+.1)+LUM(up)));
+  const k=L.T*Math.PI/(LUM(g)*(L.I*(el+.15)+LUM(up)));
   sun.color.copy(sc);sun.intensity=L.I*k;
   if(!air)up.copy(sc).multiplyScalar(L.I*L.fill);
   hemi.intensity=1;hemi.color.copy(up).multiplyScalar(k);
   const lit=sc.clone().multiplyScalar(L.I*el).add(up).multiply(g).multiplyScalar(k);hemi.groundColor.copy(lit).multiplyScalar(air?.8:.7);
   const ks=k*(L.sky||1);U.uHzT.value.copy(top).multiplyScalar(ks);U.uHzO.value.copy(hor).multiplyScalar(ks);
   U.uHzW.value.setRGB(...(L.wide||[0,0,0])).multiplyScalar(ks);U.uHzN.value.setRGB(...(L.narrow||[0,0,0])).multiplyScalar(ks);
+  U.uLit.value.copy(sc).multiplyScalar(L.I*.5).add(up).multiplyScalar(k/Math.PI);
   U.uHzG.value.set(...(L.g||[.5,.9]));U.uHzB.value.set(...(L.b||[0,0,0]));U.uHzH.value=L.H?1/L.H:0;U.uShS.value=L.soft;Post.land=L.ao;
   u.uSc.value.copy(sc);u.uSt.value=0;u.uPl.value=s.planet||0;if(s.pdir)u.uPd.value.set(...s.pdir).normalize();if(s.planet)u.uPt.value=pic(s.planet===1?'earth':'jupiter');
   u.uPi.value=L.I*k/Math.PI;u.uDisc.value=L.rad?1:0;
