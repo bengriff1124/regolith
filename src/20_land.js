@@ -1,15 +1,5 @@
 // ===== The ground, the sky and the rocks =====
 // The land is a 1024 x 1024 height map, 4 m per step, that repeats every 4096 m. Land.h(x,z) is the ground everyone stands on.
-const R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
-R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.autoClear=false;
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(58,1,.15,14000),sun=new THREE.DirectionalLight('#fff',3),hemi=new THREE.HemisphereLight('#fff','#777',.5);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);{const c=sun.shadow.camera;c.left=c.bottom=-46;c.right=c.top=46;c.near=1;c.far=420}sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;
-scene.add(sun,sun.target,hemi);
-const U={uH:{value:null},uN:{value:null},uK:{value:0},uC1:{value:new THREE.Color()},uC2:{value:new THREE.Color()},uC3:{value:new THREE.Color()},uT:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uLake:{value:-1e4},uDet:{value:1}};
-const NOISE=`float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);i=mod(i,1024.);vec2 j=mod(i+1.,1024.);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(vec2(j.x,i.y)),f.x),mix(h21(vec2(i.x,j.y)),h21(j),f.x),f.y);}
-float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}`;
-
 const Land=(()=>{
  const N=1024,M=N-1,C=4,P=N*C,H=new Float32Array(N*N),SH=new Float32Array(512*512);let lake=-1e4,cur='';
  // smooth noise that repeats after `per` cells
@@ -49,16 +39,6 @@ const Land=(()=>{
    D[k*4+3]=clamp(150+(H[k]*4-H[j*N+((i-6)&M)]-H[j*N+((i+6)&M)]-H[((j-6)&M)*N+i]-H[((j+6)&M)*N+i])*11,40,255)}
   tH.needsUpdate=tN.needsUpdate=true}
  return{h,nor,shade,make,P,C,get lake(){return lake},H,N}})();
-
-// Baked terrain shadow for anything standing on the land
-const BAKED='uniform sampler2D uN;varying vec3 vWP;\n';
-const sunShadow=s=>s.replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace(/(#pragma unroll_loop_start\s+for \( int i = 0; i < NUM_DIR_LIGHTS[\s\S]*?)RE_Direct\(/,'$1directLight.color*=gSun;RE_Direct('));
-function onLand(m){m.onBeforeCompile=s=>{s.uniforms.uN=U.uN;s.vertexShader='varying vec3 vWP;\n'+s.vertexShader.replace('#include <project_vertex>',`vec4 wq=vec4(transformed,1.);
-#ifdef USE_INSTANCING
-wq=instanceMatrix*wq;
-#endif
-vWP=(modelMatrix*wq).xyz;
-#include <project_vertex>`);s.fragmentShader=BAKED+s.fragmentShader;s.fragmentShader=sunShadow(s.fragmentShader).replace('#include <normal_fragment_begin>','float gSun=texture2D(uN,vWP.xz/4096.+.5/1024.).b;\n#include <normal_fragment_begin>')};return m}
 
 // Ground mesh: the same square grid at 7 sizes, each twice as coarse as the one inside it
 const Ground=(()=>{const n=128,g=new THREE.BufferGeometry(),p=[],ix=[];for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)p.push(i-n/2,0,j-n/2);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;ix.push(a,c,b,b,c,d)}
@@ -100,32 +80,6 @@ c*=.45+.75*nt.a;diffuseColor.rgb=c;`)
   const M=new THREE.Mesh(l?g2:g,m);M.frustumCulled=false;M.receiveShadow=true;scene.add(M);L.push({M,o,box,st})}
  return{L,move(x,z){let pv=null;for(const l of L){const s=l.st*2;l.o.value.set(Math.round(x/s)*s,Math.round(z/s)*s);if(pv){const h=pv.st*63.8;l.box.value.set(pv.o.value.x-h+.01,pv.o.value.y-h+.01,pv.o.value.x+h-.01,pv.o.value.y+h-.01)}pv=l}},show(v){for(const l of L)l.M.visible=v}}})();
 
-// Sky dome: stars, the Sun, haze, and the world that hangs overhead
-const Sky=(()=>{const u={uTop:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uSun:U.uSun,uSc:{value:new THREE.Color()},uSt:{value:0},uDisc:{value:1},uRd:{value:4.5e-5},uBr:{value:34},uPl:{value:0},uPd:{value:new THREE.Vector3(0,0,-1)},uGnd:{value:new THREE.Color()},uEnv:{value:0},uT:U.uT};
- const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,uniforms:u,vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',
-  fragmentShader:NOISE+`varying vec3 d;uniform vec3 uTop,uHor,uSun,uSc,uPd,uGnd;uniform float uRd,uBr,uSt,uDisc,uPl,uEnv,uT;
-float star(vec3 v,float s,float t){vec3 a=abs(v);vec2 p=a.x>a.y&&a.x>a.z?v.yz/a.x+sign(v.x)*3.:a.y>a.z?v.xz/a.y+sign(v.y)*7.:v.xy/a.z+sign(v.z)*11.;p=(p+20.)*s;vec2 i=floor(p),f=fract(p)-.5;float h=h21(i);vec2 o=(vec2(h21(i+3.),h21(i+8.))-.5)*.7;return step(t,h)*smoothstep(.13,.02,length(f-o))*(.25+2.*pow(h21(i+5.),4.));}
-void main(){vec3 v=normalize(d);float y=v.y,mu=dot(v,uSun);vec3 c=mix(uHor,uTop,pow(clamp(y,0.,1.),.55));
- if(uSt>0.){c+=vec3(1.,.97,.92)*(star(v,60.,.93)+star(v,130.,.95)*.5)*uSt;float mw=exp(-pow(dot(v,normalize(vec3(.4,.5,.75)))*3.2,2.));c+=vec3(.028,.027,.034)*mw*(.3+1.4*fb(v.xy*5.+v.z*3.+20.))*uSt;}
- if(uSt<.5){c+=uSc*(.22*pow(max(mu,0.),9.)+.35*pow(max(mu,0.),90.))*uDisc;c*=.93+.14*fb(vec2(atan(v.x,v.z)*3.+30.,y*9.+uT*.004+20.));}
- c+=uSc*(smoothstep(1.03,.97,(1.-mu)/uRd)*uBr*(uBr>20.?1.:.45+.55*sqrt(max(0.,1.-(1.-mu)/uRd)))+(uSt>.5?pow(max(mu,0.),6000.)*1.1+pow(max(mu,0.),500.)*.10+pow(max(mu,0.),40.)*.02:0.))*uDisc;
- if(uPl>.5){float R=uPl<1.5?.0168*1.35:.104;vec3 x=normalize(cross(vec3(0,1,0),uPd)),w=cross(uPd,x);vec2 q=vec2(dot(v,x),dot(v,w))/R;float r=length(q);if(dot(v,uPd)>0.&&r<1.04){vec3 n=vec3(q,sqrt(max(0.,1.-min(r*r,1.))));vec3 wn=normalize(x*n.x+w*n.y-uPd*n.z);float li=smoothstep(-.08,.5,dot(wn,normalize(uSun*vec3(1,1,1)-uPd*.55)));vec3 a;
-  if(uPl<1.5){float la=fb(n.xy*2.3+vec2(4.,7.)),cl=fb(n.xy*4.1+vec2(9.+n.x,3.));a=mix(vec3(.02,.09,.28),la>.52?vec3(.17,.2,.08):vec3(.03,.13,.33),smoothstep(.48,.55,la));a=mix(a,vec3(.95),smoothstep(.45,.68,cl)*.9);a+=vec3(.12,.3,.7)*pow(1.-n.z,2.5)*.7;}
-  else{float b=n.y*7.+fb(vec2(n.x*3.+9.,n.y*10.+9.))*1.1;a=mix(vec3(.78,.62,.45),vec3(.48,.27,.15),smoothstep(-.3,.7,sin(b*1.7)));a=mix(a,vec3(.86,.8,.7),smoothstep(.4,1.,sin(b*.9+2.)));vec2 s=(n.xy-vec2(.25,-.36))/vec2(.2,.11);a=mix(a,vec3(.62,.2,.1),smoothstep(1.1,.6,length(s)));a*=.4+.6*n.z;}
-  float ed=smoothstep(1.02,.985,r);c=mix(c,a*li*1.5+.0006,ed);}}
- if(uEnv>.5&&y<0.)c=mix(uHor,uGnd,smoothstep(0.,-.12,y));
- gl_FragColor=vec4(c,1.);
- if(uEnv<.5){
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- }}`});
- const M=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),m);M.frustumCulled=false;M.renderOrder=-10;scene.add(M);
- const es=new THREE.Scene(),em=new THREE.Mesh(M.geometry,m),ec=new THREE.PMREMGenerator(R);es.add(em);let env;
- const star=r=>{u.uRd.value=r?r*r/2:4.5e-5;u.uBr.value=r?2.1:34};
- return{M,u,star,set(w){const s=w.sky;star(s.rad);u.uTop.value.set(s.top);u.uHor.value.set(s.hor);u.uSc.value.set(s.sun);u.uSt.value=s.stars;u.uDisc.value=w.kind===2||w.kind===4?.12:1;u.uPl.value=s.planet||0;if(s.pdir)u.uPd.value.set(...s.pdir).normalize();
-  scene.fog=s.fog?new THREE.FogExp2(s.hor,s.fog):null;sun.color.set(s.sun);sun.intensity=s.sunI;hemi.color.set(s.stars?'#ffffff':s.hor).lerp(new THREE.Color('#fff'),s.stars?0:.55);hemi.groundColor.set(w.col).multiplyScalar(s.stars?.8:.5);hemi.intensity=s.amb;
-  u.uGnd.value.set(w.col).multiplyScalar(s.stars?.35:.5);u.uEnv.value=1;m.side=THREE.BackSide;if(env)env.dispose();env=ec.fromScene(es,.03,.1,10);scene.environment=env.texture;u.uEnv.value=0}}})();
-
 const GC={moon:['#8d8a84','#6d6a66','#a39f98'],mars:['#a8603a','#8a4829','#b98057'],titan:['#8f7048','#66502f','#b3935f'],europa:['#d5dade','#b3bfc7','#8d6248'],venus:['#9a8064','#77604a','#b09274'],prox:['#7b6153','#574339','#947b69'],trap:['#8b8078','#665c56','#a59b92'],lhs:['#4a4643','#302d2b','#645c56']};
 
 // Loose rocks, scattered the same way every time from a number for each 40 m square. Big ones are solid.
@@ -148,5 +102,3 @@ const Lake=(()=>{const m=new THREE.MeshStandardMaterial({color:'#160d05',roughne
  m.onBeforeCompile=s=>{s.uniforms.uT=U.uT;s.vertexShader='varying vec3 vWP;\n'+s.vertexShader.replace('#include <project_vertex>','vWP=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');s.fragmentShader='varying vec3 vWP;uniform float uT;\n'+NOISE+'\n'+s.fragmentShader.replace('#include <normal_fragment_maps>','vec2 lw=vWP.xz*.5;float la=vn(lw+uT*.3),lb=vn(lw+vec2(.2,0)+uT*.3),lc=vn(lw+vec2(0,.2)+uT*.3);normal=normalize(normal+(viewMatrix*vec4((la-lb)*.11,0.,(la-lc)*.11,0.)).xyz);')};
  M.visible=false;scene.add(M);return M})();
 // How much detail to draw: 2 full, 1 medium, 0 light. Auto steps down when frames are slow.
-const Q={tier:2,ms:16,n:0,set(t){this.tier=t;R.setPixelRatio(Math.min(devicePixelRatio||1,[1,1.4,2][t]));R.shadowMap.enabled=t>0;U.uDet.value=1;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});resize()},frame(ms){if(SAVE.q!=='auto')return;this.ms=lerp(this.ms,ms,.04);if(++this.n>150){this.n=0;if(this.ms>30&&this.tier>0)this.set(this.tier-1)}}};
-function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
