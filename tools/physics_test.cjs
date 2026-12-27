@@ -16,7 +16,7 @@ const Land={h:(x,z)=>shape?shape(x,z):slopeX*x+slopeZ*z,shade:()=>1,lake:-1e4,
 const core=src('10_core.js').replace(/const Snd=\(\(\)=>\{[\s\S]*$/,'const Snd={thud(){},beep(){}};');
 const code=stubs+core.replace(/^const \$=id=>[^,]*,/m,'const ')+src('12_worlds.js')+src('14_stars.js')+src('30_flight.js')+src('32_rover.js')+
  `\n;({WORLDS,W,G,Climb,Entry,Lander,Rover,PILOTS,soilOf,Land,tilt(x,z){slopeX=x;slopeZ=z;shape=null},ground(f){shape=f}})`;
-const g=vm.runInNewContext(code,{THREE,any,console,Math,matchMedia:()=>({matches:false}),localStorage:{getItem:()=>null,setItem(){}},navigator:{},window:{},document:{}},{filename:'game.js'});
+const g=vm.runInNewContext(code,{THREE,any,console,Math,matchMedia:()=>({matches:false}),addEventListener(){},localStorage:{getItem:()=>null,setItem(){}},navigator:{},window:{},document:{}},{filename:'game.js'});
 const{G,W,Climb,Entry,Lander,Rover}=g,verbose=process.argv.includes('-v'),IDS=['moon','mars','titan','europa','venus','prox','trap','lhs'];
 let bad=0;const check=(what,got,want,tol)=>{const ok=Math.abs(got-want)<=tol*Math.abs(want)+1e-9;if(!ok)bad++;
  if(!ok||verbose)console.log(`${ok?'ok  ':'FAIL'} ${what}: game ${(+got).toFixed(3)}, formula ${(+want).toFixed(3)} (within ${Math.round(tol*100)}%)`)};
