@@ -51,5 +51,7 @@ Screens: a tap builds the screen again, and `show(id, view)` puts the scroll pos
 
 A new sample needs two pictures in `Pic.MAP`, and a list in `GAS` or `EL` when its test uses one. `tools/films_sheet.cjs` makes contact sheets, `tools/lab_test.cjs` plays every tool, test and film. Films are split into sentences, so keep `find`, `why` and the idea in short sentences.
 
+Points go through `addSci` (`34_field.js`), which also fills the end report. `Course` pays for holding the course, `RINGS` is the landing target. New cards (`Learn.note`) wait in `SAVE.cards` until they are read.
+
 ## Before you finish
 Run `tools/build.sh`, `node tools/physics_test.cjs`, `node tools/entry_test.cjs`, `python3 tools/shader_test.py` (after any shader change), `tools/bot.cjs`, `tools/lab_test.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.

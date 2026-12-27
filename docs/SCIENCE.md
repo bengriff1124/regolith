@@ -101,6 +101,8 @@ Looked up among them: [98% of the water used again on the space station](https:/
 - Titan's orbit is 400 km. A real craft would stay above about 1,000 km because of the thick air.
 - Settlements get five years older with every mission. Real gardens on other worlds would take far longer.
 
+Way into orbit: the flight computer works out the rest of the climb ahead of time and lets the nose sink evenly to level, as real guidance does. Bent on purpose: the lander's first orbit is low (Mars about 110 km, Titan about 270 km, where its haze would really still slow a ship); a real ship would then raise it with a second, short burn.
+
 ## Light, sky and air
 Checked against general knowledge of mission photos and measurements; the numbers sit in `LOOK` in `src/21_sky.js`.
 

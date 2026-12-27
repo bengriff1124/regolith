@@ -47,4 +47,12 @@ const Drone=(()=>{let m=null,kind=-1;const D={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,t
  function home(){if(!D.out)return;D.out=0;scene.remove(m);if(G.mode==='drone')G.mode='drive';say('The drone is back on the rover.')}
  return Object.assign(D,{launch,step,home,hide(){D.out=0;if(m)scene.remove(m)}})})();
 
-function addSci(n,why){n=Math.round(n);G.sci+=n;if(why)pop(`${why}  +${n}`)}
+// Points. Everything you earn goes through here, and G.tal keeps what each part of the mission brought
+const PART={climb:'Flying',entry:'Flying',land:'Landing',drill:'Samples',survey:'Samples',lab:'Lab'};
+function addSci(n,why){n=Math.round(n);const k=PART[G.mode]||'Exploring';G.tal=G.tal||{};G.tal[k]=(G.tal[k]||0)+n;G.sci+=n;if(why)pop(`${why}  +${n}`)}
+// Points for holding the course. The longer you hold it, the more each second is worth, up to five times. Advanced earns double
+const Course={t:0,off:0,lvl:0,acc:0,top:0,sum:0,reset(){this.t=this.off=this.lvl=this.acc=this.sum=0},
+ step(d,on){if(on){this.off=0;this.t+=d;const l=1+Math.min(4,Math.floor(this.t/4));if(l>this.lvl&&l>1){Snd.tone(440*1.122**(l*2),.12,.07);pop(`On course ×${l}`)}this.lvl=l;this.top=Math.max(this.top,l);this.acc+=d*l*(SAVE.easy?.8:1.6);const n=Math.floor(this.acc);if(n){this.acc-=n;this.sum+=n;addSci(n)}}
+  else if((this.off+=d)>.6){if(this.lvl>1)pop('Off course');this.t=this.lvl=0}}};
+// The landing rings: name, metres from the middle, points. A soft touch doubles them
+const RINGS=[['Bullseye',5,300],['Middle ring',13,150],['Outer ring',20,75],['Off the rings',1e9,20]],ringAt=q=>RINGS.find(a=>q<=a[1]);

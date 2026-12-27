@@ -8,10 +8,10 @@ const GEAR=[
  {id:'rack',t:'rover',n:'Sample rack',d:'Room for more samples',f:l=>`+${l} samples`,c:26,w:'Every gram has to be lifted off again, so the scientists choose with care.'},
  {id:'tank',t:'ship',n:'Lander tanks',d:'More fuel for landing',f:l=>`+${[0,20,40,65][l]}% fuel`,c:32,w:'Carrying more fuel makes a ship heavier, so it needs even more fuel. Engineers call this the rocket equation.'},
  {id:'legs',t:'ship',n:'Lander legs',d:'Forgive a hard landing',f:l=>`Fine up to ${[3,4,5,6][l]} m/s`,c:22,w:'Legs filled with crushable metal honeycomb soak up the bump.'},
- {id:'cam',t:'science',n:'Science camera',d:'Photos and clips earn more science',f:l=>`+${[0,15,30,50][l]}% science`,c:24,w:'Special filters show which minerals are in a rock, just from the color of the light.'},
+ {id:'cam',t:'science',n:'Science camera',d:'Photos and clips earn more points',f:l=>`+${[0,15,30,50][l]}% points`,c:24,w:'Special filters show which minerals are in a rock, just from the color of the light.'},
  {id:'drill',t:'science',n:'Drill',d:'A wider safe zone when you drill',f:l=>`+${[0,25,50,80][l]}% wider`,c:26,w:'Drills on Mars work slowly and rest often, so that the sample does not get hot.'},
  {id:'drone',t:'science',n:'Scout drone',d:'Longer flights',f:l=>`${[40,55,70,90][l]} seconds`,c:30,w:'Ingenuity made 72 flights on Mars. Its blades turned about 2,500 times a minute, because the air is so thin.'},
- {id:'lab',t:'science',n:'Laboratory',d:'More science from every sample',f:l=>`+${[0,10,22,36][l]}% science`,c:36,w:'Samples stay useful for decades. Moon rocks from 1972 were opened for the first time in 2019 and 2022.'}];
+ {id:'lab',t:'science',n:'Laboratory',d:'More points from every sample',f:l=>`+${[0,10,22,36][l]}% points`,c:36,w:'Samples stay useful for decades. Moon rocks from 1972 were opened for the first time in 2019 and 2022.'}];
 const costOf=(g,l)=>Math.round(g.c*[1,2.6,6][l]);
 const HIRES=[{id:'geo',n:'Ines Kaplan',job:'Geologist',d:'Marks the type of every sample on the scanner',c:60,face:'ines'},{id:'bio',n:'Tobias Nkemelu',job:'Biologist',d:'Keeps every sample clean, and adds a fourth gene change in the bio lab',c:110,face:'tobias'},{id:'fix',n:'Greta Holm',job:'Engineer',d:'Repairs the rover whenever it stands still',c:90,face:'greta'}];
 const RIVALS=[['Little Comet Club','Students with one small rocket',10,2,60],['Polar Star Institute','They love ice',35,3,130],['Longshore Space','Quick, loud and often lucky',70,4,220],['Halden Orbital','Big rockets, big plans',120,5,330],['Meridian Agency','The best in the world, so far',190,6,460]];
@@ -25,7 +25,7 @@ const rivalNow=(r,n)=>Math.min(r[4],r[2]+r[3]*n),rank=()=>1+RIVALS.filter(r=>riv
 const offers=()=>{const n=Career.s.n,a=(n*2)%PARTNERS.length;return[PARTNERS[a],PARTNERS[(a+1)%PARTNERS.length]]};
 function fit(){const P=PILOTS[G.pilot];Rover.stat={v:P.v*lvx('eng',[1,1.08,1.16,1.25]),ac:P.ac*lvx('eng',[1,1.1,1.2,1.35]),grip:P.grip*lvx('whl',[1,1.12,1.25,1.4]),k:11.5,c:3.1,wr:P.wr,tough:(P.tough||1)*lvx('sus',[1,.7,.45,.25])};G.rack=P.rack+lv('rack');G.max=P.pow+lvx('bat',[0,45,90,150]);Rover.hp=1}
 function payday(){const s=Career.s,L=[],add=(t,v)=>{v=Math.round(v);if(v)L.push([t,v])},p0=standing(),r0=rank();
- add(TIERS[s.tier][1]+' grant',TIERS[s.tier][2]);add(`Science, ${num(G.sci)} points`,G.sci/28);if(G.partner&&G.partner[3]())add(G.partner[0],G.partner[2]);if(G.fitQ)add(['','A fair site for the question','A good site for the question','The best site for the question'][G.fitQ],[0,5,15,30][G.fitQ]);
+ add(TIERS[s.tier][1]+' grant',TIERS[s.tier][2]);add(`Mission, ${num(G.sci)} points`,G.sci/28);if(G.partner&&G.partner[3]())add(G.partner[0],G.partner[2]);if(G.fitQ)add(['','A fair site for the question','A good site for the question','The best site for the question'][G.fitQ],[0,5,15,30][G.fitQ]);
  const c=Colony.season();if(c)add('Trade with your settlements',c);
  const sum=L.reduce((a,l)=>a+l[1],0);s.cash+=sum;s.earned+=sum;s.sci+=G.sci;s.n++;const p=standing(),t=Math.max(s.tier,tierOf(p)),won=!s.first&&rank()===1;if(won)s.first=1;
  const news=ALL.filter(w=>w.need>p0&&w.need<=p);const up=t>s.tier;s.tier=t;G.partner=null;save();return{L,sum,dp:p-p0,up,won,news,rose:rank()<r0}}
