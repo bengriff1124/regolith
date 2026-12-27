@@ -1,7 +1,7 @@
 // ===== On the ground: what there is to find, sampling, photos, video, the drone, a lost robot and solar storms =====
 const at=(x,z,y=0)=>[x,Land.h(x,z)+y,z];
 const Marks=(()=>{let grp=new THREE.Group();scene.add(grp);
- const beamM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uC:{value:new THREE.Color('#ff6a2a')}},vertexShader:'varying float y;void main(){y=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float y;uniform vec3 uC;void main(){gl_FragColor=vec4(uC,(1.-y)*.42);}'}),beam=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,26,14,1,true).translate(0,13,0),beamM);beam.frustumCulled=false;scene.add(beam);beam.visible=false;
+ const beam=guideLight('#ff6a2a',.3);beam.frustumCulled=false;scene.add(beam);beam.visible=false;
  function build(w,site,sd,seed){grp.clear();const r=rng(seed),s=w.sites[site],L=[];const spot=(d0,d1)=>{for(let i=0;i<60;i++){const a=r()*TAU,d=lerp(d0,d1,r()),x=Math.sin(a)*d,z=-Math.cos(a)*d;if(Land.h(x,z)<Land.lake+1.5)continue;if(s.lake){const q=Route.steps(x,z,w.id+site+seed);if(q<0||q>d*2.2+80)continue}const n=Land.nor(x,z,new THREE.Vector3(),3);if(n.y>.93&&!G.pois.some(p=>Math.hypot(p.x-x,p.z-z)<70))return[x,z]}return[60+r()*40,-80]};
   const add=(k,x,z,y,rad,o={})=>L.push(Object.assign({k,x,z,y,r:rad},o));
   for(const f of sd.feat)add(f.k,f.x,f.z,Land.h(f.x,f.z)+(f.k==='pit'?20:f.y*.3),f.r);

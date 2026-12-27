@@ -206,7 +206,7 @@ vec2 od=mod(q,2.);vec2 w0=uO+q*uS;float y0=hd(w0);float y1=mo>0.?.5*(hd(w0-od*uS
 vec3 transformed=vec3(w0.x,mix(y0,y1,mo),w0.y);vWP=transformed;`);
    s.fragmentShader=`uniform float uLy,uPh,uQl,uLake,uAir;uniform highp vec2 uOf;uniform vec3 uPal[7];uniform vec4 uB;uniform highp vec3 uSun;
 uniform highp sampler2D uTA,uTB,uTM,uNZ,uMat;float gRf=.97,gSpc=1.;
-`+BAKED+'\n'+LANDFX.haze()+LANDFX.ph+TAP+sunShadow(s.fragmentShader).replace('#include <color_fragment>',`if(vWP.x>uB.x&&vWP.x<uB.z&&vWP.z>uB.y&&vWP.z<uB.w)discard;
+`+BAKED+'\n'+LANDFX.haze()+LANDFX.ph+LANDFX.hap+TAP+sunShadow(s.fragmentShader).replace('#include <color_fragment>',`if(vWP.x>uB.x&&vWP.x<uB.z&&vWP.z>uB.y&&vWP.z<uB.w)discard;
 vec2 wp=vWP.xz;vec3 vv=cameraPosition-vWP;float dst=length(vv);vv/=dst;
 vec4 nt=texture2D(uN,wp/4096.+.5/1024.),mt=texture2D(uMat,wp/4096.+.5/1024.);vec3 gn;gn.xz=nt.rg*2.-1.;gn.y=sqrt(max(.05,1.-dot(gn.xz,gn.xz)));
 vec4 z1=texture2D(uNZ,wp/697.),z2=texture2D(uNZ,wp/83.+.37),z3=texture2D(uNZ,wp/3911.+.6);
@@ -228,7 +228,7 @@ vec3 cn=vec3(0);if(cw>.01){bool sx=abs(gn.x)>abs(gn.z);vec2 sp=sx?wp.yx:wp;sp=ve
 c=mix(c,uPal[6]*(.55+.9*tn),clamp(mt.b*(.25+1.4*z2.y)-.3*(1.-tn),0.,.9));
 c*=mt.r*2.*(.74+.52*z1.x)*(.86+.28*z3.y)*(.9+.2*z2.x);
 if(uAir>.5)c=mix(c,uPal[1]*.82,.22*smoothstep(.42,.75,z1.y)*gn.y*(1.-kb)); // settled dust
-float wet=uLake>-999.?1.-smoothstep(.1,1.6,vWP.y-uLake+(z2.x-.5)*1.2):0.;c*=1.-.5*wet;gRf=mix(.97,.5,wet);
+float wet=uLake>-999.?1.-smoothstep(.1,1.6,vWP.y-uLake+(z2.x-.5)*1.2):0.;c*=1.-.5*wet;gRf=mix(.97,.5,wet);${LANDFX.ev}
 vec3 gb=gn;gn=normalize(vec3(gn.x/gn.y+sl.x*(1.-.6*wet),1.,gn.z/gn.y+sl.y*(1.-.6*wet))+cn);if(dot(gn,vv)<.0)gn=normalize(gn-vv*dot(gn,vv)*1.02);
 float gSun=nt.b*mix(1.,sh,.92)*soilLight(gn,vv,uSun,uPh);
 c*=mix(1.,nt.a,.55)*(.55+.55*nt.a);diffuseColor.rgb=max(c,vec3(.004));gSpc=mix(.35,1.,wet);`)
@@ -305,7 +305,7 @@ const Rocks=(()=>{const mat=RockFX.make(),o=new THREE.Object3D(),col=new THREE.C
    const n=Math.floor((ring<2?34:ring<4?15:ring<6?9:6)*cfg[1]*full*(.30+1.0*hash2(A>>2,Bz>>2,77)+2.6*bl)*(1-.75*Land.soil((a+.5)*B,(b+.5)*B)*(bl>.3?0:1)));
    for(let q=0;q<n;q++){const h1=hash2(A*31+q,Bz*17,3),s=Math.min(3.4,.11*(1+bl*.5)/Math.pow(h1*.997+.003,cfg[2]));if(ring>1&&s<.17||ring>3&&s<.4||ring>5&&s<.7)continue;
     const px=(a+hash2(A,Bz,q*3+1))*B,pz=(b+hash2(A,Bz,q*3+2))*B,r0=Math.hypot(px,pz);if(r0<(s>.4?34:13))continue;let hit=0;for(const p of G.pois)if(Math.hypot(px-p.x,pz-p.z)<6){hit=1;break}if(hit)continue;
-    const y=Land.h(px,pz);if(y<lk+.15)continue;const dc=Math.hypot(px-x,pz-z),l=dc>52?2:s>.42&&dc<46?0:1;let t=l*V+q%V;if(l===0&&cn[t]>=LOD[0].n)t+=V;if(cn[t]>=LOD[t/V|0].n)continue;
+    const y=Land.h(px,pz);if(y<lk+.15||Land.hit(px,pz))continue;const dc=Math.hypot(px-x,pz-z),l=dc>52?2:s>.42&&dc<46?0:1;let t=l*V+q%V;if(l===0&&cn[t]>=LOD[0].n)t+=V;if(cn[t]>=LOD[t/V|0].n)continue;
     const h2=hash2(A,Bz,q*3+3);Land.nor(px,pz,nv,2);o.position.set(px,y+s*(style==='slab'?.06:style==='round'?.14:.04)-s*.22*h2,pz);
     o.rotation.set(nv.z*.9+(h2-.5)*(style==='slab'?.25:.7),h1*40,-nv.x*.9+(h1*7%1-.5)*(style==='slab'?.25:.7));o.scale.setScalar(s);o.updateMatrix();
     I[t].setMatrixAt(cn[t],o.matrix);col.copy(pal[(q*7+(h2*9|0))%3]).multiplyScalar(.72+.5*h2);I[t].setColorAt(cn[t]++,col);if(s>.62&&dc<150)solid.push({x:px,z:pz,r:s*.85,y})}}

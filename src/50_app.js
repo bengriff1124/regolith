@@ -261,7 +261,7 @@ function hud(d){Msg.step(d);hudT-=d;if(hudT>0)return;hudT=.1;const x=$('mini').g
 // ----- cameras and drawing -----
 let last=0;
 function step(d){U.uT.value+=d;const m=G.mode;inp.x=clamp(inp.sx+inp.kx,-1,1);inp.y=clamp(inp.sy+inp.ky,-1,1);if(m==='drive'){driveStep(d);recStep(0)}else if(m==='survey')surveyStep(d);else if(m==='climb')climbStep(d);else if(m==='land')landStep(d);else if(m==='entry')entryStep(d);else if(m==='drill')drillStep(d);else if(m==='lab')Lab.step(d);else if(m==='drone'){G.power=Math.max(0,G.power-d*.5);Drone.step(d,inp);Snd.motor(1,9)}
- if(!G.inGal&&['drive','drone','drill','land','title','cam'].includes(m)){Dust.step(d,G.w?G.w.g:1.6,G.w&&G.w.rho>0);Marks.tick(d)}if(m==='cam'){Cam.yaw+=inp.kx*d*.7*(1-Cam.z*.9);Cam.pit=clamp(Cam.pit-inp.ky*d*.6*(1-Cam.z*.9),-.9,1.2);const e=Shots.read();set('camT',e?MARK[e.k][0]+(e.cq<.6?', off center':e.fill<.2?', far away':', good'):'Nothing special in view')}
+ if(!G.inGal&&['drive','drone','drill','land','title','cam'].includes(m)){Dust.step(d,G.w?G.w.g:1.6,G.w&&G.w.rho>0);Marks.tick(d);Events.world(d)}if(m==='cam'){Cam.yaw+=inp.kx*d*.7*(1-Cam.z*.9);Cam.pit=clamp(Cam.pit-inp.ky*d*.6*(1-Cam.z*.9),-.9,1.2);const e=Shots.read();set('camT',e?MARK[e.k][0]+(e.cq<.6?', off center':e.fill<.2?', far away':', good'):'Nothing special in view')}
  if(['drive','climb','land','entry','drone','survey'].includes(G.mode))hud(d);view(d)}
 function render(){draw();if(snap)takeShot();if(rec&&G.mode==='drive')recStep(render.d||.016)}
 let gone=0;
