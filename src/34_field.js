@@ -24,7 +24,7 @@ const Marks=(()=>{let grp=new THREE.Group();scene.add(grp);
 
 // How good a picture is: how well it fills the frame, how centered it is, and how new it is
 const Shots=(()=>{const v=new THREE.Vector3(),c=document.createElement('canvas');c.width=480;c.height=300;const seen={};
- function read(){const half=cam.fov*DEG/2;let best=null;for(const m of G.marks||[]){let ang,d=0;if(m.dir){v.copy(m.dir).multiplyScalar(1000).add(cam.position);ang=m.ang}else{v.set(m.x,m.y,m.z);d=v.distanceTo(cam.position);if(!G.inGal&&(d>1500||d<m.r*.4))continue;ang=Math.atan(m.r/d);if(!G.inGal&&hidden(v,d,m.r))continue}
+ function read(){const half=cam.fov*DEG/2;let best=null;for(const m of G.marks||[]){let ang,d=0;if(m.dir){v.copy(m.dir).multiplyScalar(1000).add(cam.position);ang=m.ang}else{v.set(m.x,m.y,m.z);d=v.distanceTo(cam.position);if(!G.inGal&&(d>1500||d<m.r*.4))continue;ang=Math.atan(m.r/d);if(!G.inGal&&(ang/half<.018||hidden(v,d,m.r)))continue}
    v.project(cam);if(v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1)continue;const fill=ang/half,fq=fill<.42?fill/.42:clamp(1.55-fill*.55,.35),cq=1-clamp(Math.hypot(v.x*.75,v.y)*.8),q=clamp(fq*.62+cq*.38)*(fill<.02?.3:1);const val=q*MARK[m.k][1];if(!best||val>best.val)best={k:m.k,q,val,fill,cq,d,m}}
   return best}
  function hidden(t,d,rad){const n=16,p=cam.position;for(let i=1;i<n;i++){const k=i/n;if(d*(1-k)<rad*1.6)break;const x=lerp(p.x,t.x,k),z=lerp(p.z,t.z,k),y=lerp(p.y,t.y+rad*.6,k);if(Land.h(x,z)>y+1)return true}return false}
