@@ -7,20 +7,22 @@ const Events=(()=>{let grp=null,ev=null,rolls=[],hot=0,hotF=null,next=14,str=nul
  const G0=()=>{if(!grp){grp=new THREE.Group();scene.add(grp)}return grp};
  const drop=o=>{if(o&&o.parent)o.parent.remove(o)};
  const dry=(x,z)=>Land.h(x,z)>Land.lake+1.2,D=(x,z)=>Math.hypot(x-Rover.p.x,z-Rover.p.z);
+ // inside a giant rock, a dome or the old robot nothing can be reached
+ const built=(x,z,r)=>(G.marks||[]).some(m=>m.solid&&Math.hypot(m.x-x,m.z-z)<m.solid+r);
  const aim=T=>Math.atan2(T.x-Rover.p.x,-(T.z-Rover.p.z));
  const ahead=(a,d,side=0)=>[Rover.p.x+Math.sin(a)*d+Math.cos(a)*side,Rover.p.z-Math.cos(a)*d+Math.sin(a)*side];
 
  // ----- loose stones: a curved row on the way to the target -----
  const stoneC=i=>new THREE.Color((STONE[G.w.id]||STONE.moon)[i%3]);
  function lay(V){const a=aim(V),L=D(V.x,V.z);if(L<62)return;const S=[],k=Math.random()<.5?-1:1,m=Math.min(6,Math.floor((L-34)/7));
-  for(let i=0;i<m;i++){const[x,z]=ahead(a,28+i*7.5,Math.sin((i+.6)*1.05)*k*4.6);if(!dry(x,z)||Rocks.solid.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+1.6)||Land.hit(x,z))continue;
+  for(let i=0;i<m;i++){const[x,z]=ahead(a,28+i*7.5,Math.sin((i+.6)*1.05)*k*4.6);if(!dry(x,z)||Rocks.solid.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+1.6)||Land.hit(x,z)||built(x,z,2))continue;
    const s=.24+hash2(x|0,z|0)*.12,b=makeBoulder(s,i%5,stoneC(i).multiplyScalar(1.25)),f=Flags.make(x+s+.12,z+.1,.5+hash2(i,x|0)*.5);b.rotation.set(hash2(i,1)*6,hash2(i,2)*6,hash2(i,3)*6);b.position.set(x,Land.h(x,z)+s*.52,z);G0().add(b,f);S.push({x,z,g:b,f})}
   if(S.length>2)str={S,got:0,n:S.length,t:0};else for(const s of S){drop(s.g);drop(s.f)}
   if(str&&!said.str){said.str=1;say('Flags mark loose stones ahead. Steer over them. Grab many in a row and your points multiply.')}}
  // the arm lifts a stone in a short arc onto the rack
  const lift=[];
  function lifts(d){for(let i=lift.length-1;i>=0;i--){const l=lift[i],k=l.t=Math.min(1,l.t+d/.55),e=k*k*(3-2*k),y=Rover.yaw(),p=Rover.p;l.g.position.set(lerp(l.x,p.x-Math.sin(y)*1.1,e),lerp(l.y,p.y+.75,e)+Math.sin(Math.PI*e)*.55,lerp(l.z,p.z+Math.cos(y)*1.1,e));l.g.rotation.x+=d*2;if(k===1){drop(l.g);lift.splice(i,1)}}}
- function stones(d,V){lifts(d);if(!str){if((strT-=d)<0&&!ev){strT=7+Math.random()*6;lay(V)}return}str.t+=d;let left=0;
+ function stones(d,V){lifts(d);if(!str){if((strT-=d)<0&&!ev&&!(G.storm&&G.storm.s===1)){strT=7+Math.random()*6;lay(V)}return}str.t+=d;let left=0;
   for(const s of str.S){if(!s.g)continue;const q=D(s.x,s.z);if(q<2.7){lift.push({g:s.g,x:s.x,y:s.g.position.y,z:s.z,t:0});drop(s.f);s.g=null;str.got++;Snd.tone(620+str.got*90,.12,.1,'triangle');Streak.hit();Streak.pay(4);if(str.got===str.n){Streak.pay(15,'All the stones');Snd.ok()}}
    else{const f=Rover.yaw(),beh=(s.x-Rover.p.x)*Math.sin(f)-(s.z-Rover.p.z)*Math.cos(f)<-11;if(beh||q>110){if(beh&&q<45)str.miss=1;drop(s.g);drop(s.f);s.g=null}else left++}}if(!left){if(str.miss)Streak.miss();str=null}}
 
@@ -42,7 +44,7 @@ const Events=(()=>{let grp=null,ev=null,rolls=[],hot=0,hotF=null,next=14,str=nul
    Object.assign(e,{left:13,R:[],hit:0,name:quakeWord()});for(const c of C.slice(0,8)){m4.fromArray(c.o.m);const k=new THREE.Color(...c.o.c);const m=new THREE.Mesh(Rocks.I[c.t%3].geometry,RockFX.make({color:k,roughness:Rocks.mat.roughness}));
      lightUp(m.material);m4.decompose(m.position,m.quaternion,m.scale);m.castShadow=m.receiveShadow=true;G0().add(m);Land.taken.push([m.position.x,m.position.z]);const r=Tumble.make(m);r.sd=c.sd;r.pt=new THREE.Sprite(PT);r.pt.scale.setScalar(.045);r.pt.renderOrder=9;G0().add(r.pt);e.R.push(r);rolls.push(r)}
    Rocks.move(cam.position.x,cam.position.z,true);Snd.thud();say(`${quakeWord()}. ${G.w.id==='europa'?'Ice blocks':'Rocks'} are coming loose. Dodge them.`,'warn');return 1},
-  echo(e){const[x,z]=ahead(aim(e.V),58+Math.random()*30,(Math.random()<.5?-1:1)*(22+Math.random()*26));if(!dry(x,z))return 0;Object.assign(e,{x,z,left:52,hid:1,name:'Radar echo',bp:0});say('The radar hears something under the ground. Follow the signal.','now');return 1},
+  echo(e){const[x,z]=ahead(aim(e.V),58+Math.random()*30,(Math.random()<.5?-1:1)*(22+Math.random()*26));if(!dry(x,z)||built(x,z,5))return 0;Object.assign(e,{x,z,left:52,hid:1,name:'Radar echo',bp:0});say('The radar hears something under the ground. Follow the signal.','now');return 1},
   rain(e){e.left=34;e.f=0;e.name='Methane rain';e.m=1;G.slick=.8;say('It rains liquid methane. The big drops fall as slowly as snow. Drive on to fill the rain gauge.','now');return 1},
   devil(e){const m=(G.marks||[]).find(m=>m.k==='devil');if(!m)return 0;const[x,z]=ahead(aim(e.V),Math.min(D(e.V.x,e.V.z)-20,70+Math.abs(Rover.sp)*4),(Math.random()<.5?-1:1)*20);if(!dry(x,z)||D(x,z)<40)return 0;Object.assign(e,{m,left:46,name:'Dust devil',gx:0});m.cx=[x,z];m.r0=7;m.mesh.userData.go.value=.02;say('A dust devil is coming. Drive through it: the wind can blow the dust off your panels.','now');return 1}};
  const win=(p,t)=>{Streak.hit(2);Streak.pay(p,t);Snd.win();ev&&(ev.over=1)};

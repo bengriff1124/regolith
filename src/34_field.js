@@ -2,7 +2,7 @@
 const at=(x,z,y=0)=>[x,Land.h(x,z)+y,z];
 const Marks=(()=>{let grp=new THREE.Group();scene.add(grp);
  const beam=guideLight('#ff6a2a',.3);beam.frustumCulled=false;scene.add(beam);beam.visible=false;
- function build(w,site,sd,seed){grp.clear();const r=rng(seed),s=w.sites[site],L=[];const spot=(d0,d1)=>{for(let i=0;i<60;i++){const a=r()*TAU,d=lerp(d0,d1,r()),x=Math.sin(a)*d,z=-Math.cos(a)*d;if(Land.h(x,z)<Land.lake+1.5)continue;if(s.lake){const q=Route.steps(x,z,w.id+site+seed);if(q<0||q>d*2.2+80)continue}const n=Land.nor(x,z,new THREE.Vector3(),3);if(n.y>.93&&!G.pois.some(p=>Math.hypot(p.x-x,p.z-z)<70))return[x,z]}return[60+r()*40,-80]};
+ function build(w,site,sd,seed){grp.clear();const r=rng(seed),s=w.sites[site],L=[],town=Career.on&&Colony.get(w.id);G.pois=[];const spot=(d0,d1)=>{for(let i=0;i<60;i++){const a=r()*TAU,d=lerp(d0,d1,r()),x=Math.sin(a)*d,z=-Math.cos(a)*d;if(Land.h(x,z)<Land.lake+1.5||L.some(m=>m.solid&&Math.hypot(m.x-x,m.z-z)<m.solid+12)||town&&Math.hypot(x+84,z+76)<66)continue;if(s.lake){const q=Route.steps(x,z,w.id+site+seed);if(q<0||q>d*2.2+80)continue}const n=Land.nor(x,z,new THREE.Vector3(),3);if(n.y>.93&&!G.pois.some(p=>Math.hypot(p.x-x,p.z-z)<70))return[x,z]}return[60+r()*40,-80]};
   const add=(k,x,z,y,rad,o={})=>L.push(Object.assign({k,x,z,y,r:rad},o));
   for(const f of sd.feat)add(f.k,f.x,f.z,Land.h(f.x,f.z)+(f.k==='pit'?20:f.y*.3),f.r);
   add('lander',0,0,Land.h(0,0)+3,4);
@@ -14,7 +14,7 @@ const Marks=(()=>{let grp=new THREE.Group();scene.add(grp);
   if(w.id==='mars'){const m=makeColumn(3,16,120,'#f0e6da',1,1);grp.add(m);add('devil',0,0,0,24,{mesh:m,a:r()*TAU,cx:spot(200,300)})}
   {const[x,z]=spot(260,560),m=makeRobot();m.position.set(...at(x,z));m.rotation.y=r()*6;const nn=Land.nor(x,z,new THREE.Vector3());m.rotation.z=-nn.x;m.rotation.x=nn.z;grp.add(m);add('robot',x,z,Land.h(x,z)+1.1,1.6,{solid:.9});G.robot={x,z,done:0,name:'Old robot'}}
   // samples: three kinds at this site, plus one rare find from somewhere else on this world
-  G.pois=[];const kinds=s.s.map(id=>w.samples.find(q=>q.id===id));for(let i=0;i<9;i++){const k=kinds[i%3],[x,z]=spot(110+i*22,230+i*70);G.pois.push({k,x,z,done:0,known:Career.on&&hired('geo')||i<3,q:.75+r()*.25})}
+  const kinds=s.s.map(id=>w.samples.find(q=>q.id===id));for(let i=0;i<9;i++){const k=kinds[i%3],[x,z]=spot(110+i*22,230+i*70);G.pois.push({k,x,z,done:0,known:Career.on&&hired('geo')||i<3,q:.75+r()*.25})}
   const rare=pick(w.samples.filter(q=>!s.s.includes(q.id)),r);{const[x,z]=spot(380,800);G.pois.push({k:rare,x,z,done:0,rare:1,hidden:1,q:1})}
   for(const p of G.pois){p.m=makeSample(p.k,p.x,p.z);grp.add(p.m)}
   G.marks=L;Colony.build(grp,w)}
@@ -44,7 +44,7 @@ const Drone=(()=>{let m=null,kind=-1;const D={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,t
   m.position.set(D.x,D.y,D.z);m.rotation.set((s*D.vx+c*D.vz)*-.03,-D.yaw,-i.x*.2,'YXZ');for(const r of m.userData.rot)r.rotation.y+=d*47;if(!air&&(up>0||Math.abs(i.y)>.2)&&Math.random()<.5)Dust.put(D.x,D.y-.2,D.z,(Math.random()-.5)*2,-5,(Math.random()-.5)*2,.1,.35);
   for(const p of G.pois)if(!p.known||p.hidden){if(Math.hypot(p.x-D.x,p.z-D.z)<110){p.known=1;if(p.hidden){p.hidden=0;say(`The drone found something rare: ${p.k.n.toLowerCase()}.`);Snd.ok();addSci(40,'Rare find')}}}
   if(D.t<=0||Math.hypot(D.x-Rover.p.x,D.z-Rover.p.z)>900)home()}
- function home(){if(!D.out)return;D.out=0;scene.remove(m);if(G.mode==='drone')G.mode='drive';say('The drone is back on the rover.')}
+ function home(){if(!D.out)return;D.out=0;scene.remove(m);if(G.mode==='drone'){G.mode='drive';buttons()}say('The drone is back on the rover.')}
  return Object.assign(D,{launch,step,home,hide(){D.out=0;if(m)scene.remove(m)}})})();
 
 // Points. Everything you earn goes through here, and G.tal keeps what each part of the mission brought

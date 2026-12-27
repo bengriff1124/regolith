@@ -25,9 +25,9 @@ const Rover=(()=>{
  const X={p,v,q,w,steer:0,rear:0,boost:0,tryT:0,tryX:0,tryZ:0,hp:1,air:0,airT:0,best:0,sp:0,fuel:1,flip:0,wet:0,m:null,stat:null,slips:[0,0,0,0],sinks:[0,0,0,0],load:[0,0,0,0]};
  const W4=[[-1.08,-1.45],[1.08,-1.45],[-1.08,1.45],[1.08,1.45]],su=[.3,.3,.3,.3],sp=[0,0,0,0];
  const REST=.62,LOW=.2,MASS=700,AREA=1.4,BULK=2500; // m of spring travel; the weight sits this far below the frame, m; kg; m² of drag area; kg/m³
- let safe=[8,8],tr=0;
+ let safe=[8,8],last=safe,tow=0;
  function build(){if(X.m)scene.remove(X.m);X.m=makeRover(G.pilot,SAVE.looks[PILOTS[G.pilot].id]||{});Rig.fit(X.m);scene.add(X.m);X.lamp=X.lamp||new THREE.SpotLight('#fff2d6',0,70,.62,.6,1.2);scene.add(X.lamp,X.lamp.target)}
- function place(x,z,yaw){p.set(x,Land.h(x,z)+1.15,z);v.set(0,0,0);w.set(0,0,0);q.setFromAxisAngle(t.set(0,1,0),-yaw);X.steer=0;X.airT=0;X.boost=X.tryT=X.jam=X.back=0;safe=[x,z];pose(0)}
+ function place(x,z,yaw){p.set(x,Land.h(x,z)+1.15,z);v.set(0,0,0);w.set(0,0,0);q.setFromAxisAngle(t.set(0,1,0),-yaw);X.steer=0;X.airT=0;X.boost=X.tryT=X.jam=X.back=X.wetT=tow=0;safe=last=[x,z];pose(0)}
  const yaw=()=>{f.set(0,0,-1).applyQuaternion(q);return Math.atan2(f.x,-f.z)};
  const grip=()=>soilOf().mu*X.stat.grip*(G.slick||1),roll=()=>soilOf().rr;
  // the steepest climb (height per distance) the wheels can manage here
@@ -89,6 +89,7 @@ const Rover=(()=>{
   const steep=smooth(.25,.45,Math.hypot(f.y,t.crossVectors(f,up.set(0,1,0).applyQuaternion(q)).y)),mu=grip()*(o.easy?1+(.18+.7*X.boost)*steep:1);
   X.help=0;if(o.easy&&Math.abs(sx)<.06&&go&&o.tx!==undefined&&X.airT<.2)[hv,sx]=helper(o,g,V,sx);
   // pressed against a rock: back up a little, then try again. At the same rock again: a little farther each time
+  if(X.back>0&&!inp.go)X.back=0;
   if(X.back>0){X.back-=d;go=0;br=1;o.rev=1;sx=X.side}
   else if((X.help||o.easy&&go&&!br)&&V<.5&&hv>1.55){X.jam=(X.jam||0)+d;if(X.jam>1.4){X.jam=-1.5-2/g;X.jams=Math.hypot(p.x-(X.jx||0),p.z-(X.jz||0))<9?Math.min(4,(X.jams||0)+1):0;X.jx=p.x;X.jz=p.z;X.back=1.6+1/g+X.jams*.9;X.side=X.side>0?-.8:.8}}else X.jam=Math.min(0,X.jam||0);
   // The helper must never leave a child stuck in a ditch. No way forward for 3 seconds: more and more extra hold on the slope, until it is out.
@@ -117,8 +118,10 @@ const Rover=(()=>{
   for(const s of Rocks.solid)rock(s.x,s.z,s.r,s.y);for(const m of G.marks||[])if(m.solid)rock(m.x,m.z,m.solid,m.y);if(G.landerOn)rock(0,0,3.1,p.y);
   // liquid methane: the rover does not go swimming
   X.wet=0;const wl=Land.lake,dep=wl-Land.h(p.x,p.z),yw=yaw();
-  if(dep>.15){X.wet=1;v.x*=1-d*2;v.z*=1-d*2;if(dep>.9){const dx=safe[0]-p.x,dz=safe[1]-p.z,l=Math.hypot(dx,dz)||1;v.x=dx/l*3;v.z=dz/l*3;X.warn=1}}
-  else if((tr+=d)>1&&on>2){tr=0;safe=[p.x-Math.sin(yw)*6,p.z+Math.cos(yw)*6]}
+  // Too deep, or wheels that find no hold in it: the crew pulls the rover back to dry ground where it has just been
+  if(dep>.15){X.wet=1;v.x*=1-d*2;v.z*=1-d*2;X.wetT=V<1&&(go||br)?X.wetT+d:0;if(!tow&&(dep>.9||X.wetT>2.5)){tow=.01;X.warn=1}}
+  else if(!tow&&dep<-.35&&on>2&&Math.hypot(p.x-last[0],p.z-last[1])>5){safe=last;last=[p.x,p.z]}
+  if(tow){const a=Land.h(safe[0],safe[1])>wl+.2?safe:[5,-9],dx=a[0]-p.x,dz=a[1]-p.z,l=Math.hypot(dx,dz);if((tow+=d)>15)place(a[0],a[1],yw);else if(l<1.5||dep<-.6)tow=X.wetT=0;else{v.x=dx/l*3.5;v.z=dz/l*3.5}}
   if(on<1)X.airT+=d;else{if(X.airT>.55)X.landed=X.airT;X.airT=0}
   X.on=on;X.sp=Math.hypot(v.x,v.z)*(v.x*Math.sin(yw)-v.z*Math.cos(yw)<0?-1:1);
   up.set(0,1,0).applyQuaternion(q);X.flip=(up.y<.45||on<1&&p.y<Land.h(p.x,p.z)+.8)&&V<3?X.flip+d:0;if(X.flip>1.4){place(p.x,p.z,yw);X.flip=0;X.righted=1}
