@@ -130,7 +130,7 @@ Bent on purpose:
 | Rain on Titan | drops of up to about 1 cm, falling at about 1.6 m/s | [Lorenz](https://kar.kent.ac.uk/19865/) |
 | Radar echo | rovers on the Moon and Mars carry ground radar | general knowledge |
 
-Bent for fun: these things happen every half minute instead of once in years, and always near you. Rolling rocks only give the rover a bump. Rain makes puddles within seconds. The shake of an impact travels at an assumed 230 m/s.
+Bent for fun: these things happen every half minute instead of once in years, and always near you. Rolling rocks only give the rover a bump. Rain makes puddles within seconds. The shake of an impact travels at an assumed 230 m/s. In a quake the strong waves keep pushing the rocks over flat ground; real ones would stop sooner.
 
 ## The lab
 What the instruments show follows real ones. Every line below was looked up in this round unless it says otherwise.
