@@ -60,8 +60,8 @@ vec3 gas(vec3 p){float l=-p.y/uRad,w=uW*uW,L=uHull.z/uRad,q=length(p.xz)/uRad;
  float sp=mix(2.3,5.5,uW),ph=fract(l/sp+.12)-.5,dia=exp(-ph*ph*46.)*exp(-pow(q/.34,2.))*exp(-l*.10)*(1.-smoothstep(.0,.55,uW));
  float cone=exp(-pow(e*1.9,2.))*exp(-l*mix(.10,.55,w)),jac=exp(-pow(e*1.25,4.))*(.35+.95*n2)*fade;
  float skin=exp(-pow((e-.86)*4.2,2.))*fade*w; // the edge of a vacuum plume is a little brighter
- vec3 c=vec3(1.,.80,.62)*cone*mix(1.5,.8,w)+vec3(1.,.93,1.)*dia*7.;
- c+=mix(vec3(1.,.40,.12),vec3(.95,.52,.36),exp(-l*.12))*jac*1.15*(1.-w);
+ vec3 c=vec3(1.,.80,.62)*cone*mix(4.2,1.5,w)+vec3(1.,.93,1.)*dia*16.;
+ c+=mix(vec3(1.,.40,.12),vec3(.95,.52,.36),exp(-l*.12))*jac*2.6*(1.-w);
  c+=vec3(.34,.44,.85)*(jac*.20+skin*.42)*w/(1.+l*l*.02);
  return c*uP/uRad/(1.+w*(.6+wide*wide*.16));}`,{uRad:{value:r}},[8,12,18][Q.tier]);
  const M=new THREE.Mesh(gasHull(),m),u=m.uniforms;M.frustumCulled=false;M.renderOrder=8;
@@ -76,9 +76,9 @@ vec3 gas(vec3 p){float y=p.y,q=length(p.xz),R=uRad,hot=clamp(uP,0.,1.6);
  float body=y<2.6?R*(1.16+.05*y):R*(.95*exp(-(y-2.6)*.42)+.34+.018*(y-2.6)); // the wake: wide, then a neck, then a slow spread
  float e=q/(body*(.86+.3*n)),sheath=smoothstep(R*2.2,R*1.6,q)*exp(-pow((e-.9)*4.,2.))*smoothstep(-.5,.7,y)*exp(-max(y,0.)*.17);
  float wake=exp(-e*e*2.6)*smoothstep(R*2.2,R*1.5,q)*smoothstep(1.8,5.,y)*pow(1.-clamp(y/26.,0.,1.),1.4)*(.45+.9*n2);
- vec3 cool=vec3(1.,.27,.06),warm=vec3(1.,.55,.30),white=vec3(1.,.66,.58),c=mix(cool,warm,smoothstep(.1,.6,hot));
+ vec3 cool=vec3(1.,.20,.04),warm=vec3(1.,.38,.15),white=vec3(1.,.52,.38),c=mix(cool,warm,smoothstep(.1,.6,hot));
  vec3 s=mix(c,white,smoothstep(.5,1.4,hot))*cap*5.;s+=mix(c,vec3(1.,.42,.40),.35)*sheath*1.5;s+=mix(c,vec3(.92,.40,.62),.45)*wake*.85;
- return s*hot*.085;}`,{uRad:{value:r}},[10,16,24][Q.tier]);
+ return s*hot*.24;}`,{uRad:{value:r}},[10,16,24][Q.tier]);
  const M=new THREE.Mesh(gasHull(),m);M.frustumCulled=false;M.renderOrder=8;
  // hull from 26 m behind the shield to 1.4 m in front of it
  m.vertexShader=m.vertexShader.replace('p.y*=uHull.z;','p.y=mix(26.,-uHull.z,l);');m.uniforms.uHull.value.set(r*2.3,r*2.3,1.4,1);GAS.push(m);return M}
