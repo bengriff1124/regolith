@@ -8,6 +8,7 @@ const $=()=>any(),scene={add(){},remove(){}},U={},Q={tier:0},Rocks={solid:[]},Tr
 const node=()=>new THREE.Group();let loaded='';
 const makeLander=node,makeChute=node,makeFlame=()=>Object.assign(new THREE.Mesh(),{material:{uniforms:{uP:{value:0},uW:{value:0}}}});
 const makeRover=()=>{const g=node();g.userData.wheels=[0,1,2,3].map(i=>({x:i%2?1:-1,z:i<2?-1:1,st:node(),w:node(),arm:node()}));return g};
+const Rig={fit(){}}; // the collecting arm is not part of driving
 let slopeX=0,slopeZ=0,shape=null;           // the test ground: a plane that can be tilted, or any shape
 const Land={h:(x,z)=>shape?shape(x,z):slopeX*x+slopeZ*z,shade:()=>1,lake:-1e4,
  nor(x,z,o,e=1.6){return o.set(this.h(x-e,z)-this.h(x+e,z),2*e,this.h(x,z-e)-this.h(x,z+e)).normalize()}};
