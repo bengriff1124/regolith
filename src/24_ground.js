@@ -31,12 +31,12 @@ void main(){float y=vP.y,H=y*uR.z;vec2 d=vP.xz-lean(y);float l=length(d),R=mix(u
  // the wall, thinner dust inside, and the skirt
  float wall=exp(-pow((q-.8)/.26,2.)),core=.30*smoothstep(1.,.4,q),sk=exp(-H*.75)*exp(-pow((l-R*1.25)/(R*.7),2.))*1.3,D=wall+core+sk;if(D<.02)discard;
  // the turning: two copies of the pattern take turns, so that it never winds up into threads
- float an=atan(d.y,d.x)/6.2831853,w=11./(6.28*R)*(q<1.?1.:1./(q*q)),t1=fract(uT*.45),t2=fract(uT*.45+.5),k=abs(2.*t1-1.),n=0.;
- for(int i=0;i<2;i++){float t=i<1?t1:t2,s=an-w*t/.45,v=H-2.*t/.45;vec2 e=i<1?vec2(0.):vec2(.37,.61);
-  vec4 a=textureLod(uNZ,vec2(s*1.+v*.012,v*.021+q*.13)+e,0.),b=textureLod(uNZ,vec2(s*2.+v*.03,v*.055+q*.3)+e.yx,0.);n+=(a.x*.55+b.z*.45)*(i<1?1.-k:k);}
+ float an=atan(d.y,d.x)/6.2831853,w=11./(6.28*R)*(q<1.?1.:1./q),t1=fract(uT*.8),t2=fract(uT*.8+.5),k=abs(2.*t1-1.),n=0.;
+ for(int i=0;i<2;i++){float t=i<1?t1:t2,s=an-w*(t-.5)/.8,v=H-2.*t/.8;vec2 e=i<1?vec2(0.):vec2(.37,.61);
+  vec4 a=textureLod(uNZ,vec2(s*1.+v*.022,v*.034+q*.13)+e,0.),b=textureLod(uNZ,vec2(s*2.+v*.05,v*.10+q*.3)+e.yx,0.);n+=(a.x*.55+b.z*.45)*(i<1?1.-k:k);}
  D*=smoothstep(.34,.70,n)*1.5;D*=(1.-.75*smoothstep(.0,.8,y))*smoothstep(1.,.75,y)*mix(1.,1.7,exp(-H*.12))*smoothstep(uGo*1.25,uGo*1.25-.25,y)*min(1.,uGo*2.);
  float near=smoothstep(.6,5.,distance(vWP,cameraPosition)),th=2.*mix(uR.x*2.6,uR.y*1.5,min(1.,y*1.5))/uM; // how thick this sheet of dust is
- float a=(1.-exp(-D*th*uO*.17))*near;if(a<.003)discard;
+ float a=(1.-exp(-D*th*uO*.062))*near;if(a<.003)discard;
  vec3 V=normalize(vWP-cameraPosition);float mu=dot(V,uSun),sd=dot(d/max(l,.01),normalize(uSun.xz));
  vec3 c=uC*uLit*(.95+.32*sd*min(1.,q)+.9*pow(max(mu,0.),5.))*(.86+.3*n);gl_FragColor=vec4(haze(c,vWP),a);
 #include <tonemapping_fragment>

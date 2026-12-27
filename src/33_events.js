@@ -1,6 +1,6 @@
 // ===== Things that happen while you drive =====
 // Loose stones to grab on the way, and every half minute something bigger. What can happen depends on the world (sources: docs/SCIENCE.md)
-const Events=(()=>{let grp=null,ev=null,rolls=[],next=14,str=null,strT=4,sum=0,said={};const v=new THREE.Vector3(),n=new THREE.Vector3();
+const Events=(()=>{let grp=null,ev=null,rolls=[],hot=0,hotF=null,next=14,str=null,strT=4,sum=0,said={};const v=new THREE.Vector3(),n=new THREE.Vector3();
  const CAN={moon:['meteor','quake','echo'],mars:['devil','quake','echo'],titan:['rain','echo'],europa:['quake','echo','meteor'],venus:['echo','quake'],prox:['meteor','echo','quake'],trap:['quake','echo'],lhs:['meteor','echo']};
  const ECHO={moon:'An old lava flow under the dust.',mars:'Layers that water or wind once laid down.',titan:'Ice as hard as rock under the sand.',europa:'Clearer ice in an old crack.',venus:'An older lava flow under this one.'};
  const WHY={meteor:'meteor',quake:'quake',echo:'radar',rain:'rain',devil:'devil'};
@@ -32,8 +32,8 @@ const Events=(()=>{let grp=null,ev=null,rolls=[],next=14,str=null,strT=4,sum=0,s
    Object.assign(e,{x,z,R,left:48,name:'Fresh crater',bang:D(x,z)/230});Scar.hit(x,z,R);e.pole=guideLight('#ffe08a');e.pole.position.set(x,Land.h(x,z),z);G0().add(e.pole);
    say(`A space rock just hit${G.w.rho?'':'. You felt it, but without air there is no bang'}. Get to the fresh crater.`,'now');return 1},
   // Rocks come from the higher side. How far they roll follows from gravity and the ground, see Tumble
-  quake(e){for(const r of rolls)drop(r.m);G.marks=(G.marks||[]).filter(m=>!m.rolled);rolls=[];Trails.clear();e.left=13;e.R=[];e.hit=0;e.name=quakeWord();e.dir=1;const a=aim(e.V),sp=Math.max(4,Math.abs(Rover.sp)),H=q=>{const[x,z]=ahead(a,sp*4+16,q);return Land.h(x,z)},k=H(40)>H(-40)?1:-1,rr=soilOf().rr*G.w.g;
-   for(let i=0;i<7;i++){const side=22+hash2(i,U.uT.value|0)*20,[x,z]=ahead(a,sp*(1.6+i*1.15)+16,k*side);if(!dry(x,z))continue;const s=.42+.62*hash2(i,5)**2,m=makeBoulder(s,i%6,stoneC(i).multiplyScalar(1.1));
+  quake(e){for(const r of rolls)drop(r.m);G.marks=(G.marks||[]).filter(m=>!m.rolled);rolls=[];Trails.clear();e.left=13;e.R=[];e.hit=0;e.name=quakeWord();e.dir=1;const a=aim(e.V),sp=Math.max(4,Math.abs(Rover.sp)),H=q=>{const[x,z]=ahead(a,sp*4+16,q);return Land.h(x,z)},k=H(40)>H(-40)?1:-1,rr=soilOf().rr*G.w.g,near=clamp(3.7/G.w.g,.36,1);
+   for(let i=0;i<7;i++){const side=(22+hash2(i,U.uT.value|0)*20)*near,[x,z]=ahead(a,sp*(1.6+i*1.15)+16,k*side);if(!dry(x,z))continue;const s=.42+.62*hash2(i,5)**2,m=makeBoulder(s,i%6,stoneC(i).multiplyScalar(1.1));
     const V=Math.min(9.5,Math.sqrt(9+2.6*rr*(side+8)))+hash2(i,6)*2;G0().add(m);const r=Tumble.make(m,x,z,-Math.cos(a)*V*k,-Math.sin(a)*V*k);e.R.push(r);rolls.push(r)}
    Snd.thud();say(`${quakeWord()}. ${G.w.id==='europa'?'Ice blocks':'Rocks'} are rolling. Dodge them.`,'warn');return 1},
   echo(e){const[x,z]=ahead(aim(e.V),58+Math.random()*30,(Math.random()<.5?-1:1)*(22+Math.random()*26));if(!dry(x,z))return 0;Object.assign(e,{x,z,left:52,hid:1,name:'Radar echo',bp:0});say('The radar hears something under the ground. Follow the signal.','now');return 1},
@@ -50,10 +50,11 @@ const Events=(()=>{let grp=null,ev=null,rolls=[],next=14,str=null,strT=4,sum=0,s
   echo(e,d){const q=D(e.x,e.z);e.sig=clamp(1.08-q/105);e.bp-=d;if(e.bp<0){e.bp=lerp(1.3,.16,e.sig);Snd.tone(500+e.sig*900,.05,.06)}if(q<6){G0().add(Flags.make(e.x,e.z));win(80,'Found it');say(`The radar found it. ${ECHO[G.w.id]||'Layers of rock under the ground.'}`)}else if(e.left<=0)say('The signal is gone. You will hear another one.')},
   rain(e,d){if(Math.abs(Rover.sp)>1.5)e.f+=d/16;if(e.f>=1)win(60,'The rain gauge is full');else if(e.left<=0)say('The rain is over.')},
   devil(e,d){const m=e.m,s=m.mesh.userData.go;if(s.value<1)s.value=Math.min(1,s.value+d*.4);if(D(m.x,m.z)<16){Rover.v.x+=(Math.random()-.5)*d*3;Rover.v.z+=(Math.random()-.5)*d*3}const q=D(m.x,m.z),a=aim(e.V);e.x=m.x;e.z=m.z;const[gx,gz]=ahead(a,Math.min(60,q*.8));m.cx[0]+=clamp(gx-m.cx[0],-5*d,5*d);m.cx[1]+=clamp(gz-m.cx[1],-5*d,5*d);if(q<9){G.power+=40;win(50,'Clean panels');say('The dust is off the panels. You get 40 more seconds. This really happened to the rover Spirit in 2005.')}else if(e.left<=0)say('The dust devil has faded away.')}};
- function stop(){if(ev){if(ev.k==='rain')G.slick=1;if(ev.k==='devil'){ev.m.r0=70;ev.m.mesh.userData.go.value=1}drop(ev.pole);Shake.a=0;ev=null}next=24+Math.random()*16}
- function clear(){if(ev)stop();Scar.clear();Trails.clear();Rain.clear();rolls=[];lift.length=0;U.uDv.value.w=0;Shake.a=0;str=null;strT=4;next=14;sum=0;G.slick=1;if(grp)while(grp.children.length)grp.remove(grp.children[0])}
+ function stop(){if(ev){if(ev.k==='rain')G.slick=1;if(ev.k==='devil'){ev.m.r0=70;ev.m.cx=[ev.m.x-Math.sin(ev.m.a)*70,ev.m.z-Math.cos(ev.m.a*1.3)*70];ev.m.mesh.userData.go.value=1}drop(ev.pole);Shake.a=0;ev=null}next=24+Math.random()*16}
+ function clear(){if(ev)stop();Scar.clear();Trails.clear();Rain.clear();rolls=[];lift.length=0;U.uDv.value.w=0;Shake.a=0;hot=3;str=null;strT=4;next=14;sum=0;G.slick=1;if(grp)while(grp.children.length)grp.remove(grp.children[0])}
  // things that go on after the event is over, or without one: soil that still falls, stones that still roll, ground that dries
- function world(d){Scar.step(d);Rain.step(d,ev&&ev.k==='rain');Flags.step();for(const r of rolls){Tumble.step(r,d);if(!r.still&&r.rest>.6){r.still=1;if(r.s>.5&&G.marks)G.marks.push({k:'boulder',x:r.p.x,z:r.p.z,y:r.p.y,r:r.s,solid:r.s*.85,rolled:1})}}
+ function world(d){if(hot>0){hot--;const air=G.w.rho>0;if(!air)Scar.warm(hot);if(hot===2){hotF=Flags.make(0,0);hotF.position.y-=60;G0().add(hotF)}if(!hot)drop(hotF)}
+  Scar.step(d);Rain.step(d,ev&&ev.k==='rain',G.w.id==='titan'?hot:0);Flags.step();for(const r of rolls){Tumble.step(r,d);if(!r.still&&r.rest>.6){r.still=1;if(r.s>.5&&G.marks)G.marks.push({k:'boulder',x:r.p.x,z:r.p.z,y:r.p.y,r:r.s,solid:r.s*.85,rolled:1})}}
   let b=null;for(const m of G.marks||[])if(m.k==='devil')b=m;if(b)U.uDv.value.set(b.x,b.z,5.5,b.mesh.userData.go.value);else U.uDv.value.w=0}
  function begin(k,V){ev={k,V,t:0};if(!START[k](ev)){ev=null;next=4;return 0}Learn.note(WHY[k]);return 1}
  // called for every moment of driving. V is where the way to the target goes next

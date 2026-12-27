@@ -47,7 +47,7 @@ with sync_playwright() as p:
     g.add_init_script(HOOK);g.goto(f'http://127.0.0.1:{srv.server_port}/index.html');g.wait_for_function('window.rego&&!document.getElementById("load").classList.contains("on")')
     GO="""([t,ids])=>{const d=rego,run=n=>{for(let i=0;i<n;i++)d.step(1/30);d.render()};d.Q.set(t);d.goTitle();run(2);d.goGarage();run(2);
       for(const id of ids){const w=d.W(id);d.MapS.w=d.ALL.indexOf(w);d.MapS.site=0;d.goMap();d.launch();d.inp.go=1;run(60);d.inp.go=0;
-        if(w.gal){d.G.w=w;d.Galaxy.make(w);d.startSurvey();run(20)}else{d.world(w,0,7);d.startLand();run(20);d.startDrive();d.inp.go=1;run(60);d.inp.go=0;d.startClimb&&(d.startClimb(w),run(10))}
+        if(w.gal){d.G.w=w;d.Galaxy.make(w);d.startSurvey();run(20)}else{d.world(w,0,7);d.startLand();run(20);d.startDrive();d.inp.go=1;run(60);for(const k of d.Events.CAN[id]||[]){d.Events.clear();d.Events.begin(k,d.G.target);run(6)}d.inp.go=0;d.startClimb&&(d.startClimb(w),run(10))}
         d.startEntry&&(d.startEntry(),run(30))}}"""
     for t in(2,1,0):g.evaluate(GO,[t,['moon','mars','titan','europa','venus','prox','trap','lhs','and','lmc','m51','m87']])
     pr=g.evaluate('PR');bad={}

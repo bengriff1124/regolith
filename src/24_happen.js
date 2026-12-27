@@ -35,7 +35,7 @@ for(int i=0;i<4;i++){if(i>=uCn)break;vec4 C=uCr[i],Q=uCq[i];vec2 v=wp-C.xy;float
   for(int j=0;j<9;j++){float t=C.z*(.07+.035*float(j)*float(j)+.08*float(j));lt=min(lt,.5-(scar(wp+L*t)-h0-t*el)/(t*.03+.012*C.z));}sh*=clamp(lt,0.,1.);
   c*=1.-.38*C.w*max(0.,1.-d*d);}}
 if(uDv.w>0.){vec2 L=normalize(uSun.xz),v=wp-uDv.xy;float al=-dot(v,L),y=al*uSun.y/length(uSun.xz),r=uDv.z*(1.+y*.02),p=dot(v,vec2(-L.y,L.x))/r;sh*=1.-.38*uDv.w*exp(-p*p)*smoothstep(-r,r,al)*(1.-smoothstep(50.,115.,y));}
-if(uWt>0.){float ht=textureLod(uTH,(wp+uOf)/40.,1.5).a,lv=.488+.025*uWt+(z2.x-.5)*.06,pd=smoothstep(.010,-.006,ht-lv)*(1.-.7*smoothstep(12.,70.,dst))*smoothstep(.35,.7,uWt)*smoothstep(.995,.999,gn.y+.003),dm=clamp(uWt*1.3-(ht-.45)*1.2+(z2.z-.5)*.5,0.,1.)*min(1.,uWt*3.);
+if(uWt>0.){float ht=textureLod(uTH,(wp+uOf)/40.,1.5).a,lv=.464+.025*uWt+(z2.x-.5)*.07,pd=smoothstep(.010,-.006,ht-lv)*(1.-.7*smoothstep(12.,70.,dst))*smoothstep(.35,.7,uWt)*smoothstep(.995,.999,gn.y+.003),dm=clamp(uWt*1.3-(ht-.45)*1.2+(z2.z-.5)*.5,0.,1.)*min(1.,uWt*3.);
  c*=1.-.42*dm;gRf=mix(gRf,.52,dm*.8);c*=mix(1.,.34,pd);gRf=mix(gRf,.09,pd);wet=max(wet,max(pd,dm*.45));sl*=1.-pd;
  if(pd>0.){if(dst<16.)sl+=(drops(wp*2.3,uT)+drops(wp*3.1+7.3,uT*1.13+.4)*.7)*.16*pd*smoothstep(16.,5.,dst)*uWt;sh=mix(sh,1.,pd);
   vec3 pn=normalize(vec3(sl.x,1.,sl.y));float fr=.03+.97*pow(1.-max(dot(pn,vv),0.),5.);vec3 rd=reflect(-vv,pn);rd.y=abs(rd.y);totalEmissiveRadiance+=airLight(rd)*fr*pd;}}
@@ -103,9 +103,11 @@ void main(){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;vO=0.;vL=vec3(0.);vK=p
    if(!c.flat&&k>.5){c.flat=1;Rocks.move(cam.position.x,cam.position.z,true)}if(c.rest<1){let all=1;for(let i=0;i<NB;i++){put(c,i);if(c.age<c.B[i].T)all=0}c.rest=all;B.instanceMatrix.needsUpdate=true}}
   if(ch)sync();
   if(act){const a=act.age;u.eQ.value.set(act.p,a,act.g,act.T);u.eP.value=innerHeight*R.getPixelRatio()/Math.tan(cam.fov*DEG/2);g.setDrawRange(0,[2400,6000,n][Q.tier]);
-   const s=(calm?.25:1)*Math.min(1,a/.02)*(Math.exp(-a/.085)+.05*Math.exp(-a/.5));fu.fI.value=s;F.visible=s>.003;U.uFl.value.w=s>.003?s*2600:0;if(a>26||a*act.g>70){P.visible=false;F.visible=false;U.uFl.value.w=0;act=null}}}
+   const s=(calm?.25:1)*(Q.tier?1:.3)*Math.min(1,a/.02)*(Math.exp(-a/.085)+.05*Math.exp(-a/.5));fu.fI.value=s;F.visible=s>.003;U.uFl.value.w=s>.003?s*2600:0;if(a>26||a*act.g>70){P.visible=false;F.visible=false;U.uFl.value.w=0;act=null}}}
  function clear(){L.length=0;act=null;P.visible=F.visible=false;U.uFl.value.w=0;if(B)B.count=0;sync()}
- return{hit,step,clear,free,L}})();
+ // draws everything once with nothing in it, so that the graphics chip has it ready before the first flash
+ const warm=v=>{if(act)return;if(v){blocks();u.eQ.value.set(0,-9,1,1);fu.fI.value=0;g.setDrawRange(0,3)}P.visible=F.visible=!!v};
+ return{hit,step,clear,free,warm,L}})();
 
 // ----- the trail a rolling rock presses into soft ground, like the ones photographed on the Moon and on Mars -----
 const Trails=(()=>{const n=420,g=new THREE.BufferGeometry(),p=new Float32Array(n*12),q=new Float32Array(n*16),ix=[];for(let i=0;i<n;i++){const b=i*4;ix.push(b,b+1,b+2,b+1,b+3,b+2)}
@@ -158,7 +160,7 @@ void main(){vec3 B=vec3(17.,10.,17.),v=vec3(.3,-1.6*(.86+.2*aR.w),.12);vec3 p=mo
 }`});m.vertexShader=LANDFX.uniq(m.vertexShader);const M=new THREE.Mesh(g,m);M.frustumCulled=false;M.renderOrder=5;M.visible=false;scene.add(M);
  let k=0,wet=0,base=null;const last=new THREE.Vector3(),v=new THREE.Vector3();
  const light=f=>{if(!base)return;for(const[c,o]of base)c.copy(o).multiplyScalar(f)};
- return{get wet(){return wet},step(d,on){k=clamp(k+(on?d/3:-d/4));wet=clamp(wet+(on?d/11:-d/90));U.uWt.value=wet;M.visible=k>0;if(d>0){v.copy(cam.position).sub(last).divideScalar(d);if(v.length()>40)v.set(0,0,0);u.rV.value.lerp(v,.5);last.copy(cam.position)}
+ return{get wet(){return wet},step(d,on,warm=0){k=clamp(k+(on?d/3:-d/4));wet=clamp(wet+(on?d/11:-d/90));U.uWt.value=wet;M.visible=k>0||warm>0;if(warm)g.instanceCount=1;if(d>0){v.copy(cam.position).sub(last).divideScalar(d);if(v.length()>40)v.set(0,0,0);u.rV.value.lerp(v,.5);last.copy(cam.position)}
    if(k>0){if(!base)base=[U.uHzT,U.uHzO,hemi,sun].map(o=>{const c=o.value||o.color;return[c,c.clone()]});light(1-.24*k);g.instanceCount=[900,2000,n][Q.tier];u.rA.value=k;u.rP.value=innerHeight*R.getPixelRatio()/(2*Math.tan(cam.fov*DEG/2))}else if(base){light(1);base=null}},
   clear(){if(base){light(1);base=null}k=wet=0;U.uWt.value=0;M.visible=false}}})();
 
@@ -180,5 +182,5 @@ const Flags=(()=>{let geo=null,mat=null;const n=24,P=new Float32Array(n*3),lg=ne
 
 // A thin guide light over a place to visit, like the one over your target. It fades away as you get near, so that you see the place itself
 function guideLight(c,near=0){const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,24,10,1,true).translate(0,12,0),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{gC:{value:new THREE.Color(c)},gN:{value:near}},
- vertexShader:'uniform float gN;varying float y,k;void main(){y=uv.y;vec3 o=modelMatrix[3].xyz;float d=distance(o,cameraPosition);k=mix(gN,1.,smoothstep(16.,42.,d));vec3 p=o+vec3(position.x,0.,position.z)*(.05+d*.0016)+vec3(0.,position.y,0.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+ vertexShader:'uniform float gN;varying float y,k;void main(){y=uv.y;vec3 o=modelMatrix[3].xyz;float d=distance(o,cameraPosition);k=mix(gN,1.,smoothstep(16.,42.,d));vec3 p=o+vec3(position.x,0.,position.z)*(.012+d*.0022)+vec3(0.,position.y,0.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
  fragmentShader:'varying float y,k;uniform vec3 gC;void main(){gl_FragColor=vec4(gC*1.3,(1.-y)*.5*k);}'}));m.frustumCulled=false;m.renderOrder=5;return m}
