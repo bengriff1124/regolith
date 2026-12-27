@@ -62,7 +62,7 @@ vec2 surf(vec2 u){float h=0.,t=.5,m;vec3 id;
   float q=(fbm(w,6.,6,.55,15)*.55+.42*(id.y-.5)+.16*(b.y-.5)+.75)*5.,f=fract(q),ly=floor(q)+smoothstep(.0,.05,f)*.9+.1*f;
   float c1=(1.-smoothstep(.0,.004+.022*max(0.,gn(u,11.,81)+.25),e))*smoothstep(-.25,.15,gn(u,13.,82)),c2=(1.-smoothstep(.0,.02,e2))*smoothstep(.05,.35,gn(u,17.,83));
   float sl=.030*ly-.045*c1-.018*c2+.006*fbm(u,120.,4,.6,17)+.010*fbm(u,30.,4,.5,85),so=.030*(2.1+1.5*fbm(u,5.,6,.55,18))+.008*fbm(u,90.,3,.6,86);
-  t=sl>so?.52+.10*(id.z-.5)+.05*(b.z-.5)+.12*fbm(u,26.,6,.65,19)+.07*(f-.5)-.10*c1:.24+.09*fbm(u,60.,4,.65,20);h=max(sl,so)-.09;
+  t=sl>so?.52+.10*(id.z-.5)+.05*(b.z-.5)+.12*fbm(u,26.,6,.65,19)+.07*(f-.5)-.03*c1:.24+.09*fbm(u,60.,4,.65,20);h=max(sl,so)-.09;
   float s1=.5;e=max(max(stones(u,30.,.13,.06,.34,.0,46,s1),stones(u,64.,.22,.03,.16,.0,44,s1)),stones(u,190.,.42,.012,.055,.05,54,s1));if(e>.004){h+=e*.7;t=.30+.45*s1;}}
  else if(uK==5){ // rubble and flows: angular pieces of lava on dark soil
   vec2 w=warp(u,9.,.02,6);float r=ridge(w,14.,5,.5,31);h=.05*fbm(u,6.,5,.5,8)+.035*r;t=.27+.12*r+.08*fbm(u,50.,4,.6,26);
@@ -123,7 +123,7 @@ void main(){vec2 p=floor(gl_FragCoord.xy);float n=float(uN0),px=uSz/n,h=H(p);
  // which grounds a world has: [main, second, soft edge of shadows]
  function make(ka,kb,sunRad,lost){const s=U.uSun.value,n=typeof Q!=='undefined'&&Q.tier<1?1024:2048,id=[ka,kb,s.x.toFixed(3),s.y.toFixed(3),n].join();if(id===key&&!lost)return;key=id;st=[ka,kb,sunRad];
   if(!T.nz||lost){T.nz=RT(256,true,4);run(mn,T.nz);U.uNZ.value=T.nz.texture}
-  u2.uS.value.copy(s);u2.uSoft.value=Math.max(.05,sunRad*2.5);u2.uAx.value=ka===4||ka===8&&kb===9?1.6:1; // under a hazy sky only hollows show the shape
+  u2.uS.value.copy(s);u2.uSoft.value=Math.max(.05,sunRad*2.5);u2.uAx.value=ka===4?1.4:1; // under a hazy sky only hollows show the shape
   U.uTA.value=tile('a',n,ka,SA,1.6,0,'h');U.uTH.value=T.h.texture;U.uTB.value=tile('b',1024,kb,SA,1.6,0);U.uTM.value=tile('m',1024,ka,SM,.12,1)}
  for(const k of['uTA','uTB','uTM','uTH','uNZ'])U[k]={value:null};
  return{make,SA,SM,run,mk,RT,redo(){if(st)make(...st,true)}}})();

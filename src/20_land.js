@@ -80,7 +80,7 @@ const Land=(()=>{
    (r,F,f)=>{const E=field(9,95,4,.5);each((k,u,v)=>{const x=wrapD(u)*P-60,z=wrapD(v)*P+300,d=Math.hypot(x,z)/880+F[k]*.12+E[k]*.05;H[k]+=F[k]*12+E[k]*3+(d<1?58*Math.pow(d,5):58*Math.exp(-(d-1)*3.2))*(.65+E[k]*.7);
       const g=smooth(1.05,1.4,d);put(k,1,g*300+E[k]*120);if(g>0){const q=v*34+F[k]*2.2,s=.5-.5*Math.cos(q*TAU);H[k]+=g*7*s*s}put(k,3,d>.8&&d<1.1?200:0);put(k,2,d<.8?(E[k]*.8)*300:0)});craters(r,12,{min:14,max:70,steep:.25,fresh:0})},
    (r,F,f)=>{const E=field(12,95,4,.5);each((k,u,v)=>{const q=(v+.0)*6+F[k]*.42+.12*Math.sin(u*TAU*3),g=wrapD(q),s=Math.pow(Math.max(0,Math.cos((Math.abs(g)-.5)*TAU)*.5+.5),1.5);
-      H[k]+=s*50*(.8+.5*F[k])+E[k]*1.6;const m=smooth(.05,.3,s);put(k,1,m*255);put(k,0,132-m*8+E[k]*20);if(m>.3)H[k]+=1.1*Math.pow(.5+.5*Math.sin((u*31+v*70+E[k]*1.5)*TAU),2)*m;put(k,3,m<.2?90:0)});craters(r,3,{min:20,max:50,steep:.2,fresh:0})}],
+      H[k]+=s*50*(.8+.5*F[k])+E[k]*1.6;const m=smooth(.05,.3,s);put(k,1,m*255);put(k,0,132-m*8+E[k]*20);if(m>.3)H[k]+=.6*Math.pow(.5+.5*Math.sin((u*31+v*70+E[k]*1.5)*TAU),2)*m;put(k,3,m<.2?90:0)});craters(r,3,{min:20,max:50,steep:.2,fresh:0})}],
   europa:[
    (r,F,f)=>{grooves(F,[[88,34,5.5,0],[-60,96,4.5,99999],[30,140,4,400400]]);const E=field(16,99,4,.55,1);
      // rafts: pieces of the old ridged ice, tilted and lifted, in a jumble of refrozen ice
@@ -91,7 +91,7 @@ const Land=(()=>{
    (r,F,f)=>{grooves(F,[[120,30,3.6,0],[-44,150,4,99999]]);const E=field(16,99,4,.55,1);each((k,u,v)=>{const x=wrapD(u)*P-160,z=wrapD(v)*P+520,d=Math.hypot(x,z*1.2)/640+F[k]*.3,m=1-smooth(.72,1.06,d);
       H[k]+=F[k]*12-m*26+m*E[k]*5+(d>.7&&d<1.6?5*Math.sin(d*34)*smooth(.7,.95,d)*(1-smooth(1.2,1.6,d)):0);put(k,1,m*260);put(k,2,m*(170+E[k]*260));put(k,3,m*120)});
      pair(-.5,.86,17,40,5,.95,F);pair(1,.62,15,34,8,.9,F);pair(0,.2,12,30,11,.8,F);craters(r,10,{min:7,max:24,steep:.4,fresh:.3})},
-   (r,F,f)=>{grooves(F,[[96,40,4.2,0],[110,8,4,99999],[-70,120,3.4,400400]]);each(k=>{H[k]+=F[k]*16});pair(-.5,.10,20,44,2,.95,F);pair(-.5,.42,18,38,4,.9,F);pair(-1,.86,22,46,6,.95,F);pair(1,.66,14,32,9,.8,F);
+   (r,F,f)=>{grooves(F,[[96,40,4.2,0],[110,8,4,99999],[-70,120,3.4,400400]]);each(k=>{H[k]+=F[k]*16});pair(-.5,.10,15,44,2,.95,F);pair(-.5,.42,14,38,4,.9,F);pair(-1,.86,17,46,6,.95,F);pair(1,.66,14,32,9,.8,F);
      // the crack the vapor comes from
      each((k,u,v)=>{const q=Math.abs(wrapD(u-.063+(v-.826)*.4+.004*Math.sin(v*TAU*9)))*P;if(q<34){H[k]-=9*(1-smooth(5,34,q));put(k,2,Math.max(A[k*4+2],(1-smooth(6,34,q))*230))}});craters(r,10,{min:7,max:24,steep:.4,fresh:.3})}],
   venus:[
@@ -306,7 +306,7 @@ const Rocks=(()=>{const mat=RockFX.make(),o=new THREE.Object3D(),col=new THREE.C
    for(let q=0;q<n;q++){const h1=hash2(A*31+q,Bz*17,3),s=Math.min(3.4,.11*(1+bl*.5)/Math.pow(h1*.997+.003,cfg[2]));if(ring>1&&s<.17||ring>3&&s<.4||ring>5&&s<.7)continue;
     const px=(a+hash2(A,Bz,q*3+1))*B,pz=(b+hash2(A,Bz,q*3+2))*B,r0=Math.hypot(px,pz);if(r0<(s>.4?34:13))continue;let hit=0;for(const p of G.pois)if(Math.hypot(px-p.x,pz-p.z)<6){hit=1;break}if(hit)continue;
     const y=Land.h(px,pz);if(y<lk+.15)continue;const dc=Math.hypot(px-x,pz-z),l=dc>52?2:s>.42&&dc<46?0:1;let t=l*V+q%V;if(l===0&&cn[t]>=LOD[0].n)t+=V;if(cn[t]>=LOD[t/V|0].n)continue;
-    const h2=hash2(A,Bz,q*3+3);Land.nor(px,pz,nv,2);o.position.set(px,y+s*(style==='slab'?.10:style==='round'?.18:.16)-s*.22*h2,pz);
+    const h2=hash2(A,Bz,q*3+3);Land.nor(px,pz,nv,2);o.position.set(px,y+s*(style==='slab'?.06:style==='round'?.14:.04)-s*.22*h2,pz);
     o.rotation.set(nv.z*.9+(h2-.5)*(style==='slab'?.25:.7),h1*40,-nv.x*.9+(h1*7%1-.5)*(style==='slab'?.25:.7));o.scale.setScalar(s);o.updateMatrix();
     I[t].setMatrixAt(cn[t],o.matrix);col.copy(pal[(q*7+(h2*9|0))%3]).multiplyScalar(.72+.5*h2);I[t].setColorAt(cn[t]++,col);if(s>.62&&dc<150)solid.push({x:px,z:pz,r:s*.85,y})}}
   I.forEach((m,t)=>{m.count=cn[t];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true})}

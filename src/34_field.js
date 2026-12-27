@@ -6,7 +6,7 @@ const Marks=(()=>{let grp=new THREE.Group();scene.add(grp);
   const add=(k,x,z,y,rad,o={})=>L.push(Object.assign({k,x,z,y,r:rad},o));
   for(const f of sd.feat)add(f.k,f.x,f.z,Land.h(f.x,f.z)+(f.k==='pit'?20:f.y*.3),f.r);
   add('lander',0,0,Land.h(0,0)+3,4);
-  if(w.sky.planet)add(w.sky.planet===1?'earth':'jupiter',0,0,0,0,{dir:new THREE.Vector3(...w.sky.pdir).normalize(),ang:w.sky.planet===1?.0227:.104});
+  if(w.sky.planet)add(w.sky.planet===1?'earth':'jupiter',0,0,0,0,{dir:new THREE.Vector3(...w.sky.pdir).normalize(),ang:w.sky.planet===1?.0166:.104});
   if(w.sky.rad)add('star',0,0,0,0,{dir:U.uSun.value.clone(),ang:Math.max(w.sky.rad,.02)});
   if(w.marks.includes('boulder')){const[x,z]=spot(180,420),S0=6+r()*4,m=makeBoulder(S0,r()*9|0,GC[w.id][0]);m.position.set(x,Land.h(x,z)+S0*.35,z);grp.add(m);add('boulder',x,z,Land.h(x,z)+S0*.5,S0,{solid:S0*.9})}
   if(w.marks.includes('iceblock'))for(let i=0;i<(s.blocks?9:3);i++){const[x,z]=spot(150,620),S0=6+r()*9,m=makeBoulder(S0,i%3,w.id==='europa'?'#cfe0ea':'#b08a55');m.position.set(x,Land.h(x,z)+S0*.2,z);m.rotation.set(r()*.6,r()*6,r()*.6);m.scale.set(S0*1.3,S0*.8,S0);grp.add(m);add('iceblock',x,z,Land.h(x,z)+S0*.4,S0*1.1,{solid:S0*.95})}

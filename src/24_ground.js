@@ -5,7 +5,7 @@ function makeBoulder(s,seed,c,st){st=st||(G.w&&STONES[G.w.id]?STONES[G.w.id][0]:
  const m=new THREE.Mesh(g,RockFX.make({color:c,roughness:G.w&&G.w.kind===3?.42:.94}));m.scale.set(s,s*1.15,s);m.castShadow=m.receiveShadow=true;return m}
 
 // Sample colors on the cards show them as eyes see them there. Under orange air the light already does most of that, so the stone itself is grayer
-function trueColor(c){const q=new THREE.Color(c),h={};q.getHSL(h);return q.setHSL(h.h,h.s*[1,.6,.25,.9,.3][G.w.kind],h.l*(G.w.kind===2?1.25:1))}
+function trueColor(c){const q=new THREE.Color(c),h={};q.getHSL(h);return q.setHSL(h.h,h.s*[1,.6,.12,.9,.3][G.w.kind],h.l*(G.w.kind===2?1.25:1))}
 // What is left of a sample when it lies on the ground: a stone with broken pieces, a bright patch of frost, or loose soil
 function makeSample(k,x,z){const r=rng((x*13+z*7)|0),soft=k.hard<=.4,parts=[],icy=/ice|frost|clean|cold|perox|melt|icec/.test(k.id),st=k.id==='peb'?'round':icy?'ice':k.id==='slab'||k.id==='mud'||k.id==='old'?'slab':soft?'worn':'sharp';
  const one=(s,dx,dz,sq,sd)=>{const g=Rocks.rockGeo(sd+30,s>.4?6:3,st),o=new THREE.Object3D();o.position.set(dx,Land.h(x+dx,z+dz)-Land.h(x,z)+s*(soft?.0:.04),dz);o.rotation.set((r()-.5)*.25,r()*6,(r()-.5)*.25);o.scale.set(s,s*sq,s);o.updateMatrix();g.applyMatrix4(o.matrix);g.deleteAttribute('uv');parts.push(g)};
