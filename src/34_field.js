@@ -2,7 +2,7 @@
 const at=(x,z,y=0)=>[x,Land.h(x,z)+y,z];
 const Marks=(()=>{let grp=new THREE.Group();scene.add(grp);
  const beam=guideLight('#ff6a2a',.3);beam.frustumCulled=false;scene.add(beam);beam.visible=false;
- function build(w,site,sd,seed){grp.clear();const r=rng(seed),s=w.sites[site],L=[];const spot=(d0,d1)=>{for(let i=0;i<60;i++){const a=r()*TAU,d=lerp(d0,d1,r()),x=Math.sin(a)*d,z=-Math.cos(a)*d;if(Land.h(x,z)<Land.lake+1.5)continue;if(s.lake){const q=Route.steps(x,z,w.id+site+seed);if(q<0||q>d*2.2+80)continue}const n=Land.nor(x,z,new THREE.Vector3(),3);if(n.y>.93&&!G.pois.some(p=>Math.hypot(p.x-x,p.z-z)<70))return[x,z]}return[60+r()*40,-80]};
+ function build(w,site,sd,seed){grp.traverse(o=>o.geometry&&o.geometry.dispose());grp.clear();const r=rng(seed),s=w.sites[site],L=[];const spot=(d0,d1)=>{for(let i=0;i<60;i++){const a=r()*TAU,d=lerp(d0,d1,r()),x=Math.sin(a)*d,z=-Math.cos(a)*d;if(Land.h(x,z)<Land.lake+1.5)continue;if(s.lake){const q=Route.steps(x,z,w.id+site+seed);if(q<0||q>d*2.2+80)continue}const n=Land.nor(x,z,new THREE.Vector3(),3);if(n.y>.93&&!G.pois.some(p=>Math.hypot(p.x-x,p.z-z)<70))return[x,z]}return[60+r()*40,-80]};
   const add=(k,x,z,y,rad,o={})=>L.push(Object.assign({k,x,z,y,r:rad},o));
   for(const f of sd.feat)add(f.k,f.x,f.z,Land.h(f.x,f.z)+(f.k==='pit'?20:f.y*.3),f.r);
   add('lander',0,0,Land.h(0,0)+3,4);
