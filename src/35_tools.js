@@ -175,7 +175,7 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
  // the camera at the work place. Returns the angle of view
  function look(){const T=W0;if(!T)return 56;const por=innerHeight>innerWidth;const e=1-smooth(0,1,zoomT/zoomN);cam.position.copy(T.cp);if(!por)cam.position.lerp(T.look,T.kd==='drill'||T.kd==='laser'?.1:.24);
   // it starts a few steps back, so that you see the rover arrive and the arm unfold
-  if(T.tiny){cam.position.lerp(T.look,-22*e*e);const n=e<.45?.012:.15;if(cam.near!==n)cam.near=n}else cam.position.lerp(T.look,-1.5*e);cam.position.y=Math.max(cam.position.y+e*.35,Land.h(cam.position.x,cam.position.z)+(T.tiny?.03:.3));cam.lookAt(T.look);
+  if(T.tiny){cam.position.lerp(T.look,-7*e*e);const n=e<.45?.012:.15;if(cam.near!==n)cam.near=n}else cam.position.lerp(T.look,-1.5*e);cam.position.y=Math.max(cam.position.y+e*(T.tiny?.08:.35),Land.h(cam.position.x,cam.position.z)+(T.tiny?.03:.3));cam.lookAt(T.look);
   // the work sits above the middle, clear of the button
   const f=por?58:46;cam.rotateX(-({drill:.05,laser:.05,bottle:.0,scoop:.03,pick:.03}[T.kd]));return f}
  // Looking down, the far ground is out of the picture and need not be drawn. Whatever the top edge of the picture hits, everything below it hits nearer

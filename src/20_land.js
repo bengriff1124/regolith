@@ -330,8 +330,8 @@ const Rocks=(()=>{const mat=RockFX.make(),o=new THREE.Object3D(),col=new THREE.C
  function cull(f){if(!I.length||!vis)return;const c=cam.position,w=Sight.half,da=Math.abs(Math.atan2(Math.sin(Sight.az-pv.az),Math.cos(Sight.az-pv.az)));
   if(!pv.w||(pv.w<3&&(w>3||w+da>pv.w))||pv.w>3&&w<2||Math.hypot(c.x-pv.x,c.z-pv.z)>3||Sight.far>pv.far||pv.far>1e8&&Sight.far<1e8){pv.w=w>3?9:w+.2;pv.az=Sight.az;pv.x=c.x;pv.z=c.z;pv.far=Sight.far;const ux=Math.cos(pv.az),uz=Math.sin(pv.az);
    I.forEach((m,t)=>{let n=0;const M=m.instanceMatrix.array,C=m.instanceColor.array;for(const r of D[t]){const x=r.x-c.x,z=r.z-c.z,l=Math.hypot(x,z),q=r.s*1.5+3;if(l>pv.far+q)continue;if(pv.w<3&&l>q*1.2&&Math.acos(clamp((x*ux+z*uz)/l,-1,1))-Math.asin(q/l)>pv.w)continue;M.set(r.m,n*16);C.set(r.c,n*3);n++}m.count=n;send(m.instanceMatrix,n);send(m.instanceColor,n)})}
-  if(!Q.tier){for(const m of N1)m.n=0;return}const h=SHB[0],s=U.uSun.value;if(pn.h!==h||Math.hypot(f.x-pn.x,f.z-pn.z)>2){pn.h=h;pn.x=f.x;pn.z=f.z;
-   N1.forEach((m,t)=>{let n=0;for(const r of D[t]){const x=r.x-f.x,y=r.y-f.y,z=r.z-f.z,a=x*s.x+y*s.y+z*s.z;if(Math.sqrt(Math.max(0,x*x+y*y+z*z-a*a))<h*1.42+r.s*1.6+2.5)m.instanceMatrix.array.set(r.m,n++*16)}m.n=n;send(m.instanceMatrix,n)})}}
+  if(!Q.tier){for(const m of N1)m.n=0;return}const h=SHB[0],s=U.uSun.value;if(pn.h!==h||Math.hypot(f.x-pn.x,f.z-pn.z)>2){pn.h=h;pn.x=f.x;pn.z=f.z;const l=Math.hypot(s.x,s.z)||1,ax=s.z/l,az=-s.x/l,bx=s.y*az,by=s.z*ax-s.x*az,bz=-s.y*ax; // right and up as the sun sees them
+   N1.forEach((m,t)=>{let n=0;for(const r of D[t]){const x=r.x-f.x,y=r.y-f.y,z=r.z-f.z,q=h+r.s*1.6+2.2;if(Math.abs(x*ax+z*az)<q&&Math.abs(x*bx+y*by+z*bz)<q)m.instanceMatrix.array.set(r.m,n++*16)}m.n=n;send(m.instanceMatrix,n)})}}
  return{set,move,cull,rockGeo,mat,get style(){return style},get solid(){return solid},show(v){vis=v;for(const m of[...I,...N1,...F1])m.visible=v}}})();
 
 // Liquid methane on Titan. The seas there are almost as flat as glass: the waves are only a few millimeters high
