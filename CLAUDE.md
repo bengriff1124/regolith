@@ -54,4 +54,5 @@ A new sample needs two pictures in `Pic.MAP`, and a list in `GAS` or `EL` when i
 Points go through `addSci` (`34_field.js`), which also fills the end report. `Course` pays for holding the course, `RINGS` is the landing target. `Streak` multiplies stones, dodged rocks and events (`Streak.pay`), and `GOLD`/`limits` set the medals of each world. After changing points, compare with `tools/bot.cjs` and `STONES=1 tools/bot.cjs`: the flight computer alone should not reach gold. New cards (`Learn.note`) wait in `SAVE.cards` until they are read.
 
 ## Before you finish
+- After changes to driving, also run `node tools/reverse_test.cjs` (backing up, and getting away from a rock).
 Run `tools/build.sh`, `node tools/physics_test.cjs`, `node tools/entry_test.cjs`, `python3 tools/shader_test.py` (after any shader change), `tools/bot.cjs`, `tools/lab_test.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.
