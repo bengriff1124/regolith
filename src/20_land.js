@@ -184,11 +184,20 @@ float hh(vec2 w){vec2 p=w/4.,i=floor(p),f=p-i;return mix(mix(tx(i),tx(i+vec2(1,0
  haze:s=>typeof HAZE!=='undefined'?HAZE+'\n':'',
  end:f=>typeof HAZE!=='undefined'?f.replace('#include <fog_fragment>','').replace('#include <tonemapping_fragment>','gl_FragColor.rgb=haze(gl_FragColor.rgb,vWP);\n#include <tonemapping_fragment>'):f};
 
+// What the camera can see, as a slice of the compass: things outside it need not be drawn. az: direction, half: half its width.
+// Between the four corners of the picture the direction never goes farther, unless straight down or straight up is in the picture
+const Sight=(()=>{const v=new THREE.Vector3(),q=new THREE.Quaternion(),S={az:0,half:9,far:1e9,update(){S.far=1e9;const ty=Math.tan(cam.fov*DEG/2),tx=ty*cam.aspect;q.copy(cam.quaternion).invert();v.set(0,1,0).applyQuaternion(q);
+  if(Math.abs(v.x)<=Math.abs(v.z)*tx*1.02&&Math.abs(v.y)<=Math.abs(v.z)*ty*1.02){S.half=9;return}v.set(0,0,-1).applyQuaternion(cam.quaternion);if(Math.hypot(v.x,v.z)<.05){S.half=9;return}S.az=Math.atan2(v.z,v.x);let h=0;
+  for(const x of[-tx,tx])for(const y of[-ty,ty]){v.set(x,y,-1).applyQuaternion(cam.quaternion);const a=Math.atan2(v.z,v.x)-S.az;h=Math.max(h,Math.abs(Math.atan2(Math.sin(a),Math.cos(a))))}S.half=h>2.4?9:h}};return S})();
+
 // Ground mesh: the same square grid at 10 sizes, each twice as coarse as the one inside it. The finest step is 25 cm.
 const Ground=(()=>{const n=128,g=new THREE.BufferGeometry(),p=[],ix=[];for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)p.push(i-n/2,0,j-n/2);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;ix.push(a,c,b,b,c,d)}
  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(p.length).fill(1),3));
  const hole=[];const q=n/4+2;for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!(i>=q&&i<n-q&&j>=q&&j<n-q)){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;hole.push(a,c,b,b,c,d)}
- const g2=g.clone();g.setIndex(ix);g2.setIndex(hole);const L=[];
+ const g2=g.clone();// The rings with a hole are sorted by direction, twice around, so that one run of triangles covers any slice of the view
+ const NS=32,sec=Array.from({length:NS},()=>[]);for(let i=0;i<hole.length;i+=3){let x=0,z=0;for(let k=0;k<3;k++){x+=p[hole[i+k]*3];z+=p[hole[i+k]*3+2]}sec[Math.floor((Math.atan2(z,x)/TAU+1)*NS)%NS].push(hole[i],hole[i+1],hole[i+2])}
+ const run=[0];for(let i=0;i<NS*2;i++)run.push(run[i]+sec[i%NS].length);
+ g.setIndex(ix);g2.setIndex([].concat(...sec,...sec));g2.setDrawRange(0,hole.length);const L=[];
  const X={uPal:{value:Array.from({length:7},()=>new THREE.Color())},uLy:{value:0},uPh:{value:0},uQl:{value:2},uDsp:{value:new THREE.Vector2(.5,0)},uAir:{value:0},uOf:{value:new THREE.Vector2()}};
  const TAP=`
 // the tile without a visible repeat: two shifted copies, and slow noise picks between them
@@ -206,7 +215,7 @@ vec2 od=mod(q,2.);vec2 w0=uO+q*uS;float y0=hd(w0);float y1=mo>0.?.5*(hd(w0-od*uS
 vec3 transformed=vec3(w0.x,mix(y0,y1,mo),w0.y);vWP=transformed;`);
    s.fragmentShader=`uniform float uLy,uPh,uQl,uLake,uAir;uniform highp vec2 uOf;uniform vec3 uPal[7];uniform vec4 uB;uniform highp vec3 uSun;
 uniform highp sampler2D uTA,uTB,uTM,uNZ,uMat;float gRf=.97,gSpc=1.;
-`+BAKED+'\n'+LANDFX.haze()+LANDFX.ph+TAP+sunShadow(s.fragmentShader).replace('#include <color_fragment>',`if(vWP.x>uB.x&&vWP.x<uB.z&&vWP.z>uB.y&&vWP.z<uB.w)discard;
+`+BAKED+'\n'+LANDFX.haze()+LANDFX.ph+LANDFX.hap+TAP+sunShadow(s.fragmentShader).replace('#include <color_fragment>',`if(vWP.x>uB.x&&vWP.x<uB.z&&vWP.z>uB.y&&vWP.z<uB.w)discard;
 vec2 wp=vWP.xz;vec3 vv=cameraPosition-vWP;float dst=length(vv);vv/=dst;
 vec4 nt=texture2D(uN,wp/4096.+.5/1024.),mt=texture2D(uMat,wp/4096.+.5/1024.);vec3 gn;gn.xz=nt.rg*2.-1.;gn.y=sqrt(max(.05,1.-dot(gn.xz,gn.xz)));
 vec4 z1=texture2D(uNZ,wp/697.),z2=texture2D(uNZ,wp/83.+.37),z3=texture2D(uNZ,wp/3911.+.6);
@@ -228,7 +237,7 @@ vec3 cn=vec3(0);if(cw>.01){bool sx=abs(gn.x)>abs(gn.z);vec2 sp=sx?wp.yx:wp;sp=ve
 c=mix(c,uPal[6]*(.55+.9*tn),clamp(mt.b*(.25+1.4*z2.y)-.3*(1.-tn),0.,.9));
 c*=mt.r*2.*(.74+.52*z1.x)*(.86+.28*z3.y)*(.9+.2*z2.x);
 if(uAir>.5)c=mix(c,uPal[1]*.82,.22*smoothstep(.42,.75,z1.y)*gn.y*(1.-kb)); // settled dust
-float wet=uLake>-999.?1.-smoothstep(.1,1.6,vWP.y-uLake+(z2.x-.5)*1.2):0.;c*=1.-.5*wet;gRf=mix(.97,.5,wet);
+float wet=uLake>-999.?1.-smoothstep(.1,1.6,vWP.y-uLake+(z2.x-.5)*1.2):0.;c*=1.-.5*wet;gRf=mix(.97,.5,wet);${LANDFX.ev}
 vec3 gb=gn;gn=normalize(vec3(gn.x/gn.y+sl.x*(1.-.6*wet),1.,gn.z/gn.y+sl.y*(1.-.6*wet))+cn);if(dot(gn,vv)<.0)gn=normalize(gn-vv*dot(gn,vv)*1.02);
 float gSun=nt.b*mix(1.,sh,.92)*soilLight(gn,vv,uSun,uPh);
 c*=mix(1.,nt.a,.55)*(.55+.55*nt.a);diffuseColor.rgb=max(c,vec3(.004));gSpc=mix(.35,1.,wet);`)
@@ -243,6 +252,7 @@ c*=mix(1.,nt.a,.55)*(.55+.55*nt.a);diffuseColor.rgb=max(c,vec3(.004));gSpc=mix(.
  return{L,phase:X.uPh,look(w,k){(GROUND[w.id]||GROUND.moon).forEach((c,i)=>X.uPal.value[i].set(c));if(w.id==='mars'&&G.site===1)X.uPal.value[6].set('#dfe7ea');X.uLy.value=k[2];X.uOf.value.set(G.site*11.3+w.id.length*5.1,G.site*17.9+w.g*3);X.uPh.value=[1,.35,0,.55,0][w.id==='prox'?0:w.kind];X.uAir.value=w.id==='mars'?1:0;
    const dp={0:[.53,1],2:[.56,1],10:[.54,1],4:[.5,1],6:[.55,1],8:[.53,1],5:[.53,1]}[k[0]]||[.5,1];X.uDsp.value.set(...dp)},
   move(x,z){level();let pv=null;for(let i=first;i<L.length;i++){const l=L[i],s=l.st*2;l.o.value.set(Math.round(x/s)*s,Math.round(z/s)*s);if(pv){const h=pv.st*62.2;l.box.value.set(pv.o.value.x-h+.01,pv.o.value.y-h+.01,pv.o.value.x+h-.01,pv.o.value.y+h-.01)}pv=l}},
+  cull(){if(Sight.half>3){g2.setDrawRange(0,hole.length);return}const w=Sight.half+.12,a=Math.floor((Sight.az-w)/TAU*NS),b=Math.floor((Sight.az+w)/TAU*NS),s=((a%NS)+NS)%NS,n=Math.min(NS,b-a+1);g2.setDrawRange(run[s],run[s+n]-run[s])},
   show(v){vis=v;L.forEach((l,i)=>l.M.visible=v&&i>=first)}}})();
 
 // Stone colors per world: three rocks and the dust that settles on top
@@ -280,7 +290,7 @@ material.specularColor*=mix(.4,1.,uFr);`);
 // Loose rocks, scattered the same way every time from a number for each 40 m square. Big ones are solid.
 const Rocks=(()=>{const mat=RockFX.make(),o=new THREE.Object3D(),col=new THREE.Color(),nv=new THREE.Vector3(),B=40,V=3;
  // three levels of detail: close and large, close and small, far away
- const LOD=[{d:7,n:60},{d:2,n:520},{d:1,n:900}];let I=[],cn=[],key='',solid=[],style='sharp',cfg=STONES.moon,pal=[];
+ const LOD=[{d:7,n:60},{d:2,n:520},{d:1,n:900}];let I=[],N1=[],F1=[],D=[],cn=[],key='',solid=[],style='sharp',cfg=STONES.moon,pal=[];
  // A stone is a ball cut by flat breaks, then worn. st: sharp, worn, slab, round, ice. d: detail
  function rockGeo(s,d,st='sharp'){const r=rng(s*977+13),g=new THREE.IcosahedronGeometry(1,d),p=g.attributes.position,v=new THREE.Vector3(),cut=[],round=st==='round';
   const nc={sharp:16,worn:15,slab:9,ice:11,round:4}[st],soft={sharp:34,worn:20,slab:40,ice:46,round:5}[st];
@@ -294,23 +304,35 @@ const Rocks=(()=>{const mat=RockFX.make(),o=new THREE.Object3D(),col=new THREE.C
   const N3=g.attributes.normal,by=new Map(),ky=i=>Math.round(p.getX(i)*2e3)*67108864+Math.round(p.getY(i)*2e3)*8192+Math.round(p.getZ(i)*2e3),K1=new Array(p.count),hard=round?0:st==='worn'?.8:1.4;
   for(let i=0;i<p.count;i++){const q=K1[i]=ky(i);let a=by.get(q);if(!a)by.set(q,a=[0,0,0]);a[0]+=N3.getX(i);a[1]+=N3.getY(i);a[2]+=N3.getZ(i)}
   for(let i=0;i<p.count;i++){const a=by.get(K1[i]),l=Math.hypot(...a)||1;v.set(N3.getX(i)*hard+a[0]/l,N3.getY(i)*hard+a[1]/l,N3.getZ(i)*hard+a[2]/l).normalize();N3.setXYZ(i,v.x,v.y,v.z)}return g}
- function geos(st){for(const m of I){scene.remove(m);m.geometry.dispose();m.dispose()}I=[];LOD.forEach((L,l)=>{for(let s=0;s<V;s++){const m=new THREE.InstancedMesh(rockGeo(s+l*0+1,L.d,st),mat,L.n);m.castShadow=l<2;m.receiveShadow=l<2;m.frustumCulled=false;m.visible=vis;scene.add(m);I.push(m)}})}
+ // I: what the picture shows. N1 and F1 only throw shadows: N1 into the sharp map near you, F1 into the wide one,
+ // where one point is 33 cm wide, so that simple stones will do
+ const caster=(g,n,far)=>{const m=new THREE.InstancedMesh(g,mat,n);m.castShadow=true;m.frustumCulled=false;m.n=m.count=0;m.visible=vis;m.onBeforeRender=()=>{m.count=0};m.onBeforeShadow=(r,o,c,sc)=>{m.count=(sc===sunFar.shadow.camera)===far?m.n:0};scene.add(m);return m};
+ function geos(st){for(const m of[...I,...N1,...F1]){scene.remove(m);m.geometry.dispose();m.dispose()}I=[];LOD.forEach((L,l)=>{for(let s=0;s<V;s++){const m=new THREE.InstancedMesh(rockGeo(s+l*0+1,L.d,st),mat,L.n);m.receiveShadow=l<2;m.frustumCulled=false;m.visible=vis;scene.add(m);I.push(m)}});N1=[];F1=[];for(let t=0;t<2*V;t++)N1.push(caster(I[t].geometry,LOD[t/V|0].n,false));for(let s=0;s<V;s++)F1.push(caster(I[2*V+s].geometry,LOD[0].n+LOD[1].n,true));for(const m of I)m.setColorAt(0,col)}
  let vis=true;
  function set(w){const u=RockFX.u,c=STONE[w.id]||STONE.moon;pal=c.slice(0,3).map(q=>new THREE.Color(q));u.uDu.value.set(c[3]);u.uSo.value.copy(new THREE.Color((GROUND[w.id]||GROUND.moon)[0])).lerp(new THREE.Color((GROUND[w.id]||GROUND.moon)[1]),.42);
   u.uDa.value={moon:.35,mars:.75,titan:.35,europa:.25,venus:.25,trap:.4}[w.id]||.35;u.uFr.value=w.kind===3?1:0;mat.roughness=w.kind===3?.5:.94;
   cfg=STONES[w.id]||STONES.moon;if(style!==cfg[0]||!I.length){style=cfg[0];geos(style)}key=''}
- function move(x,z,force){if(!I.length)return;const S=20,k=Math.floor(x/S)+','+Math.floor(z/S)+Q.tier;if(k===key&&!force)return;key=k;const ci=Math.floor(x/B),cj=Math.floor(z/B),RR=[4,6,8][Q.tier];cn=I.map(()=>0);solid=[];
+ function move(x,z,force){if(!I.length)return;const S=20,k=Math.floor(x/S)+','+Math.floor(z/S)+Q.tier;if(k===key&&!force)return;key=k;const ci=Math.floor(x/B),cj=Math.floor(z/B),RR=[4,6,8][Q.tier];cn=I.map(()=>0);D=I.map(()=>[]);solid=[];
   const wrapN=a=>((a%102)+102)%102,full=Q.tier>1?1:.7,lk=Land.lake;
   for(let j=-RR;j<=RR;j++)for(let i=-RR;i<=RR;i++){const a=ci+i,b=cj+j,A=wrapN(a),Bz=wrapN(b),ring=Math.max(Math.abs(i),Math.abs(j)),bl=Land.blocks((a+.5)*B,(b+.5)*B);
    const n=Math.floor((ring<2?34:ring<4?15:ring<6?9:6)*cfg[1]*full*(.30+1.0*hash2(A>>2,Bz>>2,77)+2.6*bl)*(1-.75*Land.soil((a+.5)*B,(b+.5)*B)*(bl>.3?0:1)));
    for(let q=0;q<n;q++){const h1=hash2(A*31+q,Bz*17,3),s=Math.min(3.4,.11*(1+bl*.5)/Math.pow(h1*.997+.003,cfg[2]));if(ring>1&&s<.17||ring>3&&s<.4||ring>5&&s<.7)continue;
     const px=(a+hash2(A,Bz,q*3+1))*B,pz=(b+hash2(A,Bz,q*3+2))*B,r0=Math.hypot(px,pz);if(r0<(s>.4?34:13))continue;let hit=0;for(const p of G.pois)if(Math.hypot(px-p.x,pz-p.z)<6){hit=1;break}if(hit)continue;
-    const y=Land.h(px,pz);if(y<lk+.15)continue;const dc=Math.hypot(px-x,pz-z),l=dc>52?2:s>.42&&dc<46?0:1;let t=l*V+q%V;if(l===0&&cn[t]>=LOD[0].n)t+=V;if(cn[t]>=LOD[t/V|0].n)continue;
+    const y=Land.h(px,pz);if(y<lk+.15||Land.hit(px,pz))continue;const dc=Math.hypot(px-x,pz-z),l=dc>52?2:s>.42&&dc<46?0:1;let t=l*V+q%V;if(l===0&&cn[t]>=LOD[0].n)t+=V;if(cn[t]>=LOD[t/V|0].n)continue;
     const h2=hash2(A,Bz,q*3+3);Land.nor(px,pz,nv,2);o.position.set(px,y+s*(style==='slab'?.06:style==='round'?.14:.04)-s*.22*h2,pz);
     o.rotation.set(nv.z*.9+(h2-.5)*(style==='slab'?.25:.7),h1*40,-nv.x*.9+(h1*7%1-.5)*(style==='slab'?.25:.7));o.scale.setScalar(s);o.updateMatrix();
-    I[t].setMatrixAt(cn[t],o.matrix);col.copy(pal[(q*7+(h2*9|0))%3]).multiplyScalar(.72+.5*h2);I[t].setColorAt(cn[t]++,col);if(s>.62&&dc<150)solid.push({x:px,z:pz,r:s*.85,y})}}
-  I.forEach((m,t)=>{m.count=cn[t];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true})}
- return{set,move,rockGeo,mat,get style(){return style},get solid(){return solid},show(v){vis=v;I.forEach(m=>m.visible=v)}}})();
+    cn[t]++;const c1=new THREE.Color().copy(pal[(q*7+(h2*9|0))%3]).multiplyScalar(.72+.5*h2);D[t].push({x:px,y,z:pz,s,m:o.matrix.toArray(),c:[c1.r,c1.g,c1.b]});if(s>.62&&dc<150)solid.push({x:px,z:pz,r:s*.85,y})}}
+  pv.w=0;pn.h=0;
+  F1.forEach((m,i)=>{let n=0;for(const t of[i,i+V])for(const r of D[t])if(r.s>.3)m.instanceMatrix.array.set(r.m,n++*16);m.n=n;send(m.instanceMatrix,n)})}
+ const send=(a,n)=>{a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true};
+ // Fills the lists with what is in view, a little wider than needed, so that this is seldom done again. f: middle of the sharp shadow map
+ const pv={w:0,az:0,x:0,z:0,far:0},pn={h:0,x:0,z:0};
+ function cull(f){if(!I.length||!vis)return;const c=cam.position,w=Sight.half,da=Math.abs(Math.atan2(Math.sin(Sight.az-pv.az),Math.cos(Sight.az-pv.az)));
+  if(!pv.w||(pv.w<3&&(w>3||w+da>pv.w))||pv.w>3&&w<2||Math.hypot(c.x-pv.x,c.z-pv.z)>3||Sight.far>pv.far||pv.far>1e8&&Sight.far<1e8){pv.w=w>3?9:w+.2;pv.az=Sight.az;pv.x=c.x;pv.z=c.z;pv.far=Sight.far;const ux=Math.cos(pv.az),uz=Math.sin(pv.az);
+   I.forEach((m,t)=>{let n=0;const M=m.instanceMatrix.array,C=m.instanceColor.array;for(const r of D[t]){const x=r.x-c.x,z=r.z-c.z,l=Math.hypot(x,z),q=r.s*1.5+3;if(l>pv.far+q)continue;if(pv.w<3&&l>q*1.2&&Math.acos(clamp((x*ux+z*uz)/l,-1,1))-Math.asin(q/l)>pv.w)continue;M.set(r.m,n*16);C.set(r.c,n*3);n++}m.count=n;send(m.instanceMatrix,n);send(m.instanceColor,n)})}
+  if(!Q.tier){for(const m of N1)m.n=0;return}const h=SHB[0],s=U.uSun.value;if(pn.h!==h||Math.hypot(f.x-pn.x,f.z-pn.z)>2){pn.h=h;pn.x=f.x;pn.z=f.z;const l=Math.hypot(s.x,s.z)||1,ax=s.z/l,az=-s.x/l,bx=s.y*az,by=s.z*ax-s.x*az,bz=-s.y*ax; // right and up as the sun sees them
+   N1.forEach((m,t)=>{let n=0;for(const r of D[t]){const x=r.x-f.x,y=r.y-f.y,z=r.z-f.z,q=h+r.s*1.6+2.2;if(Math.abs(x*ax+z*az)<q&&Math.abs(x*bx+y*by+z*bz)<q)m.instanceMatrix.array.set(r.m,n++*16)}m.n=n;send(m.instanceMatrix,n)})}}
+ return{set,move,cull,rockGeo,mat,get style(){return style},get I(){return I},get D(){return D},get solid(){return solid},show(v){vis=v;for(const m of[...I,...N1,...F1])m.visible=v}}})();
 
 // Liquid methane on Titan. The seas there are almost as flat as glass: the waves are only a few millimeters high
 const Lake=(()=>{const m=new THREE.MeshStandardMaterial({color:'#160d05',roughness:.05,metalness:0,envMapIntensity:1.2,transparent:true,opacity:.95}),M=new THREE.Mesh(new THREE.PlaneGeometry(16000,16000).rotateX(-Math.PI/2),m);

@@ -28,3 +28,9 @@ Earth's colors and clouds and all of Jupiter are computed by `tools/art/bake_pla
 | Skin and eye textures | MakeHuman 1.1.1, from the Ubuntu package `makehuman-data`. The files in that older package carry an AGPL notice. The project has since released its textures as CC0 1.0 and says that renderings made with them are free to use (`LICENSE.md`, parts C and D) | seen in the renderings; the texture files are not in this repository |
 
 Hair, beards, glasses, clothes, radio caps, light and rooms are our own work. The people are invented. Nobody real was used as a reference.
+
+## `data/data_lab.js` (grains under the microscope)
+Original work: our own shapes, rendered with Blender by `tools/art/grains.py` and packed by `tools/art/lab_pack.py`. No outside files.
+
+## Numbers in `src/26_pic.js`
+The yearly warmth of the Earth is NASA's GISTEMP record, a work of the United States government, read from GitHub `datasets/global-temp`.

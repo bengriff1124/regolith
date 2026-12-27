@@ -29,7 +29,7 @@ const U={uH:{value:null},uN:{value:null},uK:{value:0},uC1:{value:new THREE.Color
  // light on a small pale thing in the open air, for dust and vapor without shading of their own: color = own color * uLit
  uLit:{value:new THREE.Color(1,1,1)},
  // shadows: tan of the sun's full width on the sky, and how many samples to take
- uShS:{value:.0093},uShN:{value:16},
+ uShS:{value:.0093},uShN:{value:16},uShH:{value:new THREE.Vector2(SHB[0],.00003)}, // and half the width of the near map, with the depth it forgives
  // contact shading under up to two vehicles: place and heading; half width, half length, floor height, strength
  uCtP:{value:[new THREE.Vector4(0,-1e4,0,0),new THREE.Vector4(0,-1e4,0,0)]},uCtB:{value:[new THREE.Vector4(1,1,1,0),new THREE.Vector4(1,1,1,0)]},uCtD:{value:0}};
 U.uHzS.value=U.uSun.value;
@@ -73,7 +73,7 @@ vec2 contactShade(vec3 w){vec2 o=vec2(1.);
 // One soft shadow from two maps. Samples lie on a spiral that is turned at every pixel. The edge gets softer with
 // the distance to the thing that casts it, as it does under a sun with a real width (16 degrees at Kua'kua).
 const SUNVIS=`
-uniform float uShS;uniform int uShN;
+uniform float uShS;uniform int uShN;uniform vec2 uShH;
 float shNoise(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));}
 vec2 shSpiral(int i,float n,float a){float r=sqrt((float(i)+.5)/n),t=float(i)*2.3999632+a;return r*vec2(cos(t),sin(t));}
 float sunMap(sampler2D m,vec3 c,float half_,float bias){float px=1./float(textureSize(m,0).x),a=shNoise()*6.2831853,wide=uShS*320./(2.*half_),rad=px*1.7;
@@ -86,7 +86,7 @@ float sunMap(sampler2D m,vec3 c,float half_,float bias){float px=1./float(textur
  return s/N;}
 #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS==2
 float sunVisible(){vec3 a=vDirectionalShadowCoord[0].xyz,b=vDirectionalShadowCoord[1].xyz;vec2 e=abs(a.xy-.5);float k=smoothstep(.44,.49,max(e.x,e.y));
- float s=1.;if(k<1.&&a.z<1.)s=sunMap(directionalShadowMap[0],a,${SHB[0]}.,.00003);
+ float s=1.;if(k<1.&&a.z<1.)s=sunMap(directionalShadowMap[0],a,uShH.x,uShH.y);
  if(k>0.){vec2 g=abs(b.xy-.5);float f=max(g.x,g.y);if(f<.49&&b.z<1.)s=mix(s,mix(sunMap(directionalShadowMap[1],b,${SHB[1]}.,.0002),1.,smoothstep(.4,.49,f)),k);}
  // share samples inside each block of 2 x 2 pixels, which hides most of the grain
  vec2 q=mod(floor(gl_FragCoord.xy),2.)-.5;s-=dFdx(s)*q.x;s-=dFdy(s)*q.y;return clamp(s,0.,1.);}
@@ -122,7 +122,7 @@ vec3 CustomToneMapping(vec3 color){vec3 a=ACESFilmicToneMapping(color),c=color*(
  C.lights_fragment_maps+='\n#if defined(USE_FOG)&&defined(RE_IndirectDiffuse)\nirradiance*=hzCt.x;\n#ifdef RE_IndirectSpecular\nradiance*=hzCt.x;\n#endif\n#endif\n'}
 
 // Shared uniforms reach every built-in material by themselves; one that has its own onBeforeCompile gets them from lightUp()
-const HZU=['uHzB','uHzT','uHzO','uHzW','uHzN','uHzS','uHzG','uHzH','uCtP','uCtB','uCtD','uShS','uShN'];
+const HZU=['uHzB','uHzT','uHzO','uHzW','uHzN','uHzS','uHzG','uHzH','uCtP','uCtB','uCtD','uShS','uShN','uShH'];
 const hzUni=s=>{for(const k of HZU)s.uniforms[k]=U[k]};
 THREE.Material.prototype.onBeforeCompile=function(s){hzUni(s)};
 function lightUp(m){if(m.isShaderMaterial||m.userData.hz||!Object.hasOwn(m,'onBeforeCompile'))return;m.userData.hz=1;

@@ -101,6 +101,8 @@ Looked up among them: [98% of the water used again on the space station](https:/
 - Titan's orbit is 400 km. A real craft would stay above about 1,000 km because of the thick air.
 - Settlements get five years older with every mission. Real gardens on other worlds would take far longer.
 
+Way into orbit: the flight computer works out the rest of the climb ahead of time and lets the nose sink evenly to level, as real guidance does. Bent on purpose: the lander's first orbit is low (Mars about 110 km, Titan about 270 km, where its haze would really still slow a ship); a real ship would then raise it with a second, short burn.
+
 ## Light, sky and air
 Checked against general knowledge of mission photos and measurements; the numbers sit in `LOOK` in `src/21_sky.js`.
 
@@ -117,3 +119,55 @@ Bent on purpose:
 - Kua'kua's star is 16° wide. Its shadows are drawn a little sharper than such a star would give.
 - In flight, stars show next to a sunlit planet. A real camera would not catch both.
 - The air of TRAPPIST-1 e is a guess, so its sky is one too.
+
+## What happens on the drive
+| Event | What is true | Source |
+|---|---|---|
+| Fresh crater | In 2013 a camera on Earth saw a flash on the Moon; a new crater 18 m wide was found there | [NASA](https://svs.gsfc.nasa.gov/4242), [crater found](https://www.nasa.gov/solar-system/nasas-lro-spacecraft-finds-march-17-2013-impact-crater-and-more/) |
+| Shape of a small crater | On the Moon small craters are shallow: we use a depth of about 0.13 of the width | search summaries of [relative depths](https://experts.arizona.edu/en/publications/relative-depths-of-simple-craters-and-the-nature-of-the-lunar-reg-2/) and [LROC](https://lroc.im-ldi.com/posts/975) |
+| Thrown soil | flies in clean arcs without air. The speeds follow a common rule for impacts | general knowledge |
+| Size of dust devils | from a few metres to well over 100 m tall; one about 119 m tall passed over Perseverance | [Live Science](https://www.livescience.com/martian-dust-devil). Our wind speed of 11 m/s is an estimate |
+| Quakes | Measured on the Moon and Mars (see the lab table). Expected on Europa, never measured there; the game says so, and also for Venus and other stars | [Europa study](https://arxiv.org/abs/1705.03424), [landslides on icy moons](https://www.jpl.nasa.gov/news/icy-moonquakes-surface-shaking-could-trigger-landslides/) |
+| Dust devil cleans the panels | Spirit, March 2005: power up by about half in a day, very likely a dust devil | [Astronomy](https://www.astronomy.com/space-exploration/mars-dust-devil-whisks-spirit-clean/), [NASA](https://science.nasa.gov/photojournal/solar-panel-dust-accumulation-and-cleanings/) |
+| Rain on Titan | drops of up to about 1 cm, falling at about 1.6 m/s | [Lorenz](https://kar.kent.ac.uk/19865/) |
+| Radar echo | rovers on the Moon and Mars carry ground radar | general knowledge |
+
+Bent for fun: these things happen every half minute instead of once in years, and always near you. Rolling rocks only give the rover a bump. Rain makes puddles within seconds. The shake of an impact travels at an assumed 230 m/s. In a quake the strong waves keep pushing the rocks over flat ground; real ones would stop sooner.
+
+## The lab
+What the instruments show follows real ones. Every line below was looked up in this round unless it says otherwise.
+
+| Test or film | What is true | Source |
+|---|---|---|
+| Microscope, rocks | A slice 0.03 mm thin between crossed polarizers. Each crystal's color is worked out from how strongly its mineral splits light; the stage turns and crystals go dark. Which minerals lie in rock from other stars is a guess that fits the notes | [Union College](https://muse.union.edu/hollochk/?p=2799), general knowledge |
+| Microscope, Moon soil | grains of 60 to 80 µm on average, with glued lumps of glass and glass beads | [NASA](https://www.nasa.gov/wp-content/uploads/2019/04/05_1_snoble_thelunarregolith.pdf), [Glasgow](https://eprints.gla.ac.uk/388948/1/388948.pdf) |
+| "Blueberries" | 3 to 6 mm wide | [overview](https://en.wikipedia.org/wiki/Martian_spherules), [USGS](https://pubs.usgs.gov/publication/70003719) |
+| Spectrum of Andromeda's ring | hydrogen 656.3, 486.1, 434.0, 410.2 nm; oxygen 372.7, 495.9, 500.7 nm | general knowledge |
+| Spectrum of an old cluster | dark lines of hydrogen, and of calcium at 393.4, 396.8 and 422.7 nm. Helium does not show in such old, cool stars | [Schiavon](https://arxiv.org/pdf/astro-ph/0504313), [overview](https://pos.sissa.it/425/020/pdf) |
+| Ice around ST6 | water ice 3.05 and 6.0 µm; alcohol 3.53, 7.24 and 9.74 µm (methanol, and ethanol at 7.24). The widest range is drawn, not only the part Webb measured | [ST6](https://arxiv.org/pdf/2510.17138), [ice bands](https://web3.arxiv.org/pdf/astro-ph/9903487) |
+| Dust in M51 | carbon-rich grains glow at 3.3, 6.2, 7.7, 8.6 and 11.3 µm; hydrogen at 4.05 and 12.37 µm | [paper](https://arxiv.org/html/2406.11415v1), [M33](https://arxiv.org/pdf/0709.2601) |
+| V1 | stars of this kind brighten fast and fade slowly | [overview](https://en.wikipedia.org/wiki/Classical_Cepheid_variable), [paper](https://arxiv.org/pdf/2112.04510) |
+| Supernova 1987A | fades with the 77-day half-life of cobalt-56; the inner ring was shed about 20,000 years earlier and lit up later. Iron comes from exploding stars of two kinds, about half from each | [paper](https://ar5iv.arxiv.org/html/1408.5986), [NASA](https://science.nasa.gov/missions/hubble/nasas-hubble-telescope-celebrates-sn-1987as-20th-anniversary/), [iron](https://arxiv.org/pdf/1703.04540) |
+| M51-ULS-1 | about three hours in all, fully dark for less than half an hour | [paper](https://arxiv.org/pdf/2009.08987) |
+| Ring of M87 | in 2017 seven telescopes at five sites looked at it: Hawaii, Arizona, Mexico, Chile, Spain. The South Pole Telescope cannot see M87 | [data paper](https://arxiv.org/pdf/1906.11240), [overview](https://arxiv.org/pdf/2311.10976) |
+| TRAPPIST-1 e in front of its star | about 0.07 of the star's width, a dip of about 0.5% | [Agol 2021](https://arxiv.org/pdf/2010.01074.pdf) |
+| Plants in Moon soil | they were grown with water, light and food, next to volcanic ash; stressed ones turned purple | [NASA](https://www.nasa.gov/humans-in-space/scientists-grow-plants-in-lunar-soil/), [Eos](https://eos.org/articles/lunar-soil-can-grow-plants) |
+| Perchlorate microbes | they breathe perchlorate, leave chloride and use up the oxygen themselves | [review](https://pmc.ncbi.nlm.nih.gov/articles/PMC3194888), [paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC126438) |
+| Copper microbes | they make iron(III) and acid, and these free the copper | [overview](https://en.wikipedia.org/wiki/Bioleaching) |
+| New continents | the sinking plate gives off water; the hot rock above it melts | [Grove 2006](https://www.geo.mtu.edu/EHaz/ConvergentPlatesClass/wallace/Grove_2006.pdf) |
+| Carbon dioxide sensors | they use infrared light near 4.3 µm, not colors we see | [technical note](https://automation.honeywell.com/content/dam/his-sandbox/products/gas-and-flame-detection/documents/Technical-Note-169_Theory-and-Operation-of-NDIR-Sensors_04-02.pdf) |
+| Finger clip | more blood, less light gets through | [review](https://pmc.ncbi.nlm.nih.gov/articles/PMC4099100) |
+| Fusion plants | deuterium and tritium make helium and a neutron | [DOE](https://www.energy.gov/science/doe-explainsnuclear-fusion-reactions) |
+| Venus' greenhouse | its clouds throw back about three quarters of the sunlight; only a few percent reaches the ground | [overview](https://www.universetoday.com/articles/clouds-on-venus), [layers](https://www.physics.unlv.edu/~jeffery/astro/venus/venusian_atmosphere_layers.html) |
+| Titan's haze | built from methane and nitrogen; a thin layer stands about 500 km up | [Lavvas 2009](https://www.lpl.arizona.edu/~yelle/eprints/Lavvas09a.pdf) |
+| Warmth of the Earth | the bars are NASA's yearly record since 1880, compared with 1951 to 1980 | [GISTEMP](https://data.giss.nasa.gov/gistemp/), copy from GitHub `datasets/global-temp` |
+| Lesson on quakes | 1,319 marsquakes; tracks of rolling rocks photographed on the Moon and Mars | [JPL](https://www.jpl.nasa.gov/news/nasa-retires-insight-mars-lander-mission-after-years-of-science), [Moon](https://www.sci.news/space/map-lunar-rockfalls-08518.html), [Mars](https://www.jpl.nasa.gov/images/pia17870-watch-for-falling-rocks/) |
+
+Bent on purpose in the lab:
+- Star fields, grains and rock slices are drawn or rendered, not photographs. The two radar pictures of Venus are drawn after the real ones, and the film says so.
+- Molecules, atoms and particles are drawn far too large, and times are squeezed.
+- Orbits in the tidal films are far more oval than the real ones, and the squeezing is far too strong. Speed and distance follow Kepler's laws.
+- The dip of TRAPPIST-1 e is drawn about ten times too deep. The planet has its true size next to the star.
+- The gas analyzer lists only the main gases. They stand in order of weight, but are moved apart when they would touch. What comes out of planets of other stars is an idea that fits the data.
+- Infrared light is shown in warm grays or in colors, because nobody can see it.
+- The house in the lava tube is an idea.

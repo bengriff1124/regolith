@@ -26,10 +26,10 @@ const Rover=(()=>{
  const W4=[[-1.08,-1.45],[1.08,-1.45],[-1.08,1.45],[1.08,1.45]],su=[.3,.3,.3,.3],sp=[0,0,0,0];
  const REST=.62,LOW=.2,MASS=700,AREA=1.4,BULK=2500; // m of spring travel; the weight sits this far below the frame, m; kg; m² of drag area; kg/m³
  let safe=[8,8],tr=0;
- function build(){if(X.m)scene.remove(X.m);X.m=makeRover(G.pilot,SAVE.looks[PILOTS[G.pilot].id]||{});scene.add(X.m);X.lamp=X.lamp||new THREE.SpotLight('#fff2d6',0,70,.62,.6,1.2);scene.add(X.lamp,X.lamp.target)}
+ function build(){if(X.m)scene.remove(X.m);X.m=makeRover(G.pilot,SAVE.looks[PILOTS[G.pilot].id]||{});Rig.fit(X.m);scene.add(X.m);X.lamp=X.lamp||new THREE.SpotLight('#fff2d6',0,70,.62,.6,1.2);scene.add(X.lamp,X.lamp.target)}
  function place(x,z,yaw){p.set(x,Land.h(x,z)+1.15,z);v.set(0,0,0);w.set(0,0,0);q.setFromAxisAngle(t.set(0,1,0),-yaw);X.steer=0;X.airT=0;X.boost=X.tryT=X.jam=X.back=0;safe=[x,z];pose(0)}
  const yaw=()=>{f.set(0,0,-1).applyQuaternion(q);return Math.atan2(f.x,-f.z)};
- const grip=()=>soilOf().mu*X.stat.grip,roll=()=>soilOf().rr;
+ const grip=()=>soilOf().mu*X.stat.grip*(G.slick||1),roll=()=>soilOf().rr;
  // the steepest climb (height per distance) the wheels can manage here
  const climb=()=>grip()-roll();
  const DRAG=()=>.5*(G.w.rho||0)*AREA/MASS; // times speed squared = m/s² lost to the air

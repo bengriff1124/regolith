@@ -8,6 +8,7 @@ const $=()=>any(),scene={add(){},remove(){}},U={},Q={tier:0},Rocks={solid:[]},Tr
 const node=()=>new THREE.Group();let loaded='';
 const makeLander=node,makeChute=node,makeFlame=()=>Object.assign(new THREE.Mesh(),{material:{uniforms:{uP:{value:0},uW:{value:0}}}});
 const makeRover=()=>{const g=node();g.userData.wheels=[0,1,2,3].map(i=>({x:i%2?1:-1,z:i<2?-1:1,st:node(),w:node(),arm:node()}));return g};
+const Rig={fit(){}}; // the collecting arm is not part of driving
 let slopeX=0,slopeZ=0,shape=null;           // the test ground: a plane that can be tilted, or any shape
 const Land={h:(x,z)=>shape?shape(x,z):slopeX*x+slopeZ*z,shade:()=>1,lake:-1e4,
  nor(x,z,o,e=1.6){return o.set(this.h(x-e,z)-this.h(x+e,z),2*e,this.h(x,z-e)-this.h(x,z+e)).normalize()}};
@@ -29,7 +30,9 @@ for(const id of IDS){const w=W(id),row={world:w.n,gravity:w.g};table.push(row);
  check(`${w.n}: gravity from mass and radius`,w.mu*1e9/(w.R*1e3)**2,w.g,.02);
 
  // --- climb: the speed of a circular orbit, v = sqrt(GM / r)
- const o=Climb.make(w),vo=Math.sqrt(w.mu/(w.R+w.orb))*1e3;let fail=0;while(!o.done&&fail++<1e5)Climb.step(o,dt,1,0,1);
+ const o=Climb.make(w),vo=Math.sqrt(w.mu/(w.R+w.orb))*1e3;let fail=0;const nose=[];while(!o.done&&fail++<1e5){Climb.step(o,dt,1,0,1);nose.push(o.g*57.3)}
+ // the flight computer stays calm: no dive below level, and hardly a move in the last seconds
+ {const n=Math.round(1/dt);range(`${w.n}: lowest the nose points, degrees from straight up`,Math.max(...nose),80,102);let q=0;for(let i=Math.max(n,nose.length-8*n);i<nose.length;i++)q=Math.max(q,Math.abs(nose[i]-nose[i-n]));range(`${w.n}: fastest turn of the nose in the last 8 s, degrees per second`,q,0,8.1)}
  check(`${w.n}: orbit speed`,o.vx,vo,.03);range(`${w.n}: orbit reached`,o.done,1,1);range(`${w.n}: lowest point of the orbit, share of the height`,Climb.lowest(o)/o.ht,.4,1.2);
  range(`${w.n}: most g in the climb`,o.maxG,.1,4.05);row.orbit=Math.round(o.vx)+' m/s';row.climb=Math.round(o.t/60)+' min';
  // speed gained = rocket equation minus losses to gravity and air

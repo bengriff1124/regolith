@@ -137,8 +137,7 @@ vS=vec2(dC.y,dC.y*7.3+a*.12);gl_PointSize=min(400.,max(1.2,r*dP/d));gl_Position=
   fragmentShader:`uniform vec3 dC1;uniform mediump float dF;varying vec3 vL;varying float vO;varying vec2 vS;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
 void main(){vec2 c=gl_PointCoord-.5;float d=length(c)*2.;if(d>1.||vO<=0.)discard;float o;
-if(dF>0.){vec2 q=c*3.+vS*9.;float s=n2(q)*.55+n2(q*2.3)*.45;o=smoothstep(1.,.1,d+(s-.5)*1.3)*smoothstep(.2,.75,s);}else{vec2 q=c*9.+vS*31.,i=floor(q),f=fract(q)-.5;float g=h2(i),w=fwidth(q.x);f-=(vec2(h2(i+3.),h2(i+7.))-.5)*.5;
- o=smoothstep(1.,.2,d)*mix(.3+1.5*step(.45,g)*smoothstep(.1+.22*g,.05,length(f)),.62,clamp(w*2.2-.3,0.,1.));}
+if(dF>0.){vec2 q=c*3.+vS*9.;float s=n2(q)*.55+n2(q*2.3)*.45;o=smoothstep(1.,.1,d+(s-.5)*1.3)*smoothstep(.2,.75,s);}else o=(1.-d)*(1.-d)*(.55+.7*n2(c*3.5+vS*19.));
 gl_FragColor=vec4(dC1*vL,min(1.,vO*o));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

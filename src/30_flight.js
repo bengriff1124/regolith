@@ -23,18 +23,29 @@ const Climb=(()=>{
    o.BC=w.id==='venus'||w.id==='trap'?9000:3000;o.warp=clamp(o.vo/(o.g0*1.3)/48,2,9);
   }
   o.m=o.st[0].m0;o.prop=o.st[0].prop;return o}
- // the angle from straight up that the flight computer would choose
+ // The nose of the flight computer, as an angle from straight up. First a climb out of the thick air. Then the computer flies
+ // the rest of the way ahead of time, again and again, like a real one: the nose sinks evenly to level, and it is level just
+ // when the speed for an orbit is there and the climbing stops. So nothing has to be put right in the last seconds.
+ // Each place: how high the first part goes (share of the orbit), how far it leans over there (radians),
+ // the shape of the way down to level, and how far the nose may dip below level (radians). Found by trying many, see tools/physics_test.cjs
+ const LEAN={earth:[.06,.8,1,.03],moon:[.16,.4,1,.03],mars:[.06,.25,1,.12],titan:[.18,.5,1,.14],europa:[.16,.4,1,.03],venus:[.09,.6,1,.06],prox:[.06,.4,1,.03],trap:[.09,.8,1,.06],lhs:[.03,.8,1,.03]};
+ const FLAT=Math.PI/2,lean=o=>LEAN[o.E?'earth':o.w.id]||[.05,.6,1],share=(o,vx,v0)=>Math.pow(clamp((o.vo-vx)/Math.max(1,o.vo-v0)),lean(o)[2]||1);
+ // climbing speed left at the end when the nose starts p above level now
+ function ahead(o,p){let h=o.h,vx=o.vx,vy=o.vy,m=o.m,k=o.stage,f=o.prop,t=0;const v0=vx,d=5;
+  while(vx<o.vo&&t<1500){const S=o.st[k],a=Math.min(4*G0,S.F/m),r=o.R+h,e=p*share(o,vx,v0),v=Math.hypot(vx,vy),D=.5*rhoAt(o,h)*v*v/(o.BC*(o.E?m:1));
+   vy+=(a*Math.sin(e)-(v?D*vy/v:0)-o.mu/(r*r)+vx*vx/r)*d;vx+=(a*Math.cos(e)-(v?D*vx/v:0)-vx*vy/r)*d;h+=vy*d;t+=d;
+   const q=a*m/S.ve*d;m-=q;f-=q;if(f<=0){if(k<o.st.length-1){k++;m=o.st[k].m0;f=o.st[k].prop}else break}}
+  return vy}
  function guide(o){
-  const a=o.a||o.g0*1.4,r=o.R+o.h,g=o.mu/(r*r)-o.vx*o.vx/r,from=o.E?0:o.w.from*1e3;
-  const early=o.E?15e3:from+(from?6e3:o.ht*.03);let th;
-  if(o.h<early)th=o.E?clamp((o.h-400)/14600)*.8:clamp((o.h-from)/(early-from+1))*.5;
-  else{
-   const ve=o.st[o.stage].ve,left=Math.max(12,ve/Math.max(a,.5)*(1-Math.exp(-Math.max(1,o.vo-o.vx)*1.03/ve)));
-   const want=clamp(2*(3*(o.ht-o.h)/left-2*o.vy)/left,-a,a),up=clamp((want+g)/a,-.75,.97);
-   th=clamp(Math.PI/2-Math.asin(up),o.E?.45:.3,2.4)}
+  const[hs,tip]=lean(o),from=o.E?0:o.w.from*1e3,early=from+(o.ht-from)*hs;let th;
+  if(o.h<early&&!o.lead)th=clamp((o.h-from-(o.E?400:0))/(early-from))*tip;
+  else{o.lead=1;
+   if(o.pt===undefined||o.t-o.pt>3){let a=-(lean(o)[3]||.05),b=1.3;for(let i=0;i<9;i++){const c=(a+b)/2;ahead(o,c)>0?b=c:a=c}o.pt=o.t;o.pp=(a+b)/2;o.pv=o.vx}
+   th=FLAT-o.pp*share(o,o.vx,o.pv)}
   // a gravity turn: while the air still pushes hard, the nose stays close to the way the rocket flies
-  if(o.q>4000){const v=Math.atan2(o.vx,Math.max(1,o.vy));th=clamp(th,v-.07,v+.07)}
-  return th}
+  if(o.q>4000){const v=Math.atan2(o.vx,Math.max(1,o.vy));th=clamp(th,v-.07,v+.1)}
+  // the nose of a big rocket turns slowly: at most 8 degrees for each second you watch
+  const w=o.gs===undefined?th:o.gs,m=.14*(o.t-(o.gt||0))/o.warp;o.gt=o.t;return o.gs=clamp(th,w-m,w+m)}
  const rhoAt=(o,h)=>h<o.ht*2?o.rho0*Math.exp(-h/o.H):0;
  // the lowest point of the path if the engine stopped now, in metres above the ground
  function lowest(o){const r=o.R+o.h,v2=o.vx*o.vx+o.vy*o.vy,E=v2/2-o.mu/r,L=r*o.vx;if(E>=0)return o.h;
