@@ -93,7 +93,9 @@ const Rig=(()=>{
   const h=Math.sqrt(Math.max(0,A*A-l*l/4));e.copy(S0).addScaledVector(d,l/2).addScaledVector(pole,h);s.crossVectors(d,pole).normalize();seat(arm.up,S0,e,-OFF);seat(arm.fore,e,wp,OFF);arm.wrist.position.copy(wp).addScaledVector(s,OFF*1.0);
   // the tool keeps its own direction, whatever the rover does
   iq.copy(arm.parent.quaternion).invert();y.copy(axis).applyQuaternion(iq);z.set(Math.sin(turn),0,Math.cos(turn));z.addScaledVector(y,-z.dot(y)).normalize();s.crossVectors(y,z);M.makeBasis(s,y,z);arm.wrist.quaternion.setFromRotationMatrix(M);now.copy(w)}
- return{fit(m){if(!arm)arm=build();if(arm.parent)arm.parent.remove(arm);m.add(arm);const u=m.userData;mat.userData.u.uPaint.value.copy(u.pm.color);mat.userData.u.uTrim.value.copy(u.tm.color);this.stow()},
+ // the wide shadow map needs the rover only when the sharp one does not hold it
+ const A0=V(),near=o=>{o.onBeforeShadow=(r,q,c,sc,g)=>{if(sc!==sunFar.shadow.camera)return;const s=U.uSun.value,l=A0.copy(Rover.m.position).sub(sun.target.position),a=l.dot(s);if(Math.sqrt(Math.max(0,l.lengthSq()-a*a))+3>SHB[0]*.88)return;o.dr=[g.drawRange.start,g.drawRange.count];g.setDrawRange(0,0)};o.onAfterShadow=(r,q,c,sc,g)=>{if(o.dr){g.setDrawRange(...o.dr);o.dr=null}}};
+ return{fit(m){if(!arm)arm=build();if(arm.parent)arm.parent.remove(arm);m.add(arm);const u=m.userData;mat.userData.u.uPaint.value.copy(u.pm.color);mat.userData.u.uTrim.value.copy(u.tm.color);m.traverse(o=>{if(o.isMesh)near(o)});this.stow()},
   stow(){this.tool(null);pose(STOW,0,PU)},pose,head,STOW,S0,OFF,A,get now(){return now},get arm(){return arm},side:()=>s,
   tool(k){if(arm.head){arm.wrist.remove(arm.head);arm.head=null}if(k){arm.head=head(k);arm.wrist.add(arm.head)}return arm.head}}})();
 
@@ -109,7 +111,7 @@ else{if(gD.x>0.){vec3 vf=gW-vec3(0.,gD.y,0.);p+=(gB.xyz-vf)*(1.-exp(-gD.x*a))/gD
  if(gD.z>.5){r*=1.+3.*(1.-exp(-2.*a))+a*.5;o*=min(1.,a*12.)*pow(1.-k,1.5);}else o*=1.-smoothstep(.9,1.,k);}
 vec4 q=viewMatrix*vec4(p,1.);if(-q.z<.16)return;gl_PointSize=clamp(r*gP/-q.z,1.,300.);gl_Position=projectionMatrix*q;vC=vec4(gC.rgb*gL,o);vK=vec2(gD.z,fract(gA.w*7.13+gA.x*91.7));}`,
  fragmentShader:`varying vec4 vC;varying vec2 vK;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-void main(){vec2 c=gl_PointCoord-.5;float d=length(c)*2.;if(vC.a<=0.||d>1.)discard;float o=1.,l=1.;if(vK.x>.5&&vK.x<1.5){vec2 q=c*3.+vK.y*37.;float s=n(q)*.6+n(q*2.4)*.4;o=smoothstep(1.,.1,d+(s-.5)*1.1)*smoothstep(.2,.8,s);}else{float a=atan(c.y,c.x);d*=1.+.22*sin(a*3.+vK.y*40.);if(d>1.)discard;l=.75-.7*c.y;}
+void main(){vec2 c=gl_PointCoord-.5;float d=length(c)*2.;if(vC.a<=0.||d>1.)discard;float o=1.,l=1.;if(vK.x>.5&&vK.x<1.5){vec2 q=c*3.+vK.y*37.;float s=n(q)*.6+n(q*2.4)*.4;float e=max(0.,1.-d*d);o=e*e*mix(.55,1.35,smoothstep(.25,.75,s));}else{float a=atan(c.y,c.x);d*=1.+.22*sin(a*3.+vK.y*40.);if(d>1.)discard;l=.75-.7*c.y;}
 gl_FragColor=vec4(vC.rgb*l,vC.a*o);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

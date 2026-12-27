@@ -104,7 +104,7 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
  // powder thrown from one place: in air a small cloud, without air only grains on clean arcs
  function puff(p,n,c,sp,up,o={}){const air=G.w.rho>0,w=G.w;for(let i=0;i<n*(Q.tier?1:.5);i++){const a=R1()*TAU,s=sp*(.3+R1()*.9),y=up*(.3+R1()*.9),col=c.clone().multiplyScalar(.8+R1()*.5);
    const g=R1()<.3?.0010:.0005,vt=Grit.vt(g),life=air?Math.min(3,.25+(y+.12)/Math.max(.05,Math.min(vt,2))):(y+Math.sqrt(y*y+2*w.g*(o.drop??.03)))/w.g;Grit.one(p.x+rnd()*.02,p.y+.004,p.z+rnd()*.02,Math.cos(a)*s,y,Math.sin(a)*s,.0022+R1()*.0032,col,life,{d:g,o:.95});
-   if(air&&i%3===0)Grit.one(p.x+rnd()*.03,p.y+.01,p.z+rnd()*.03,Math.cos(a)*s*.8,y*.7,Math.sin(a)*s*.8,.035+R1()*.05,col,1.2+R1()*1.6,{d:.00003,k:1,o:.22})}}
+   if(air&&i%2===0)Grit.one(p.x+rnd()*.03,p.y+.01,p.z+rnd()*.03,Math.cos(a)*s*.8,y*.7,Math.sin(a)*s*.8,.035+R1()*.05,col,1.2+R1()*1.6,{d:.00003,k:1,o:.13})}}
 
  function step(d,o,h){const T=W0;if(!T)return 1;T.t+=d;const m=Rover.m,w=G.w,ready=T.t>=T.T0,e=smooth(0,1,T.t/T.T0);
   // the last metres of the drive
@@ -155,7 +155,7 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
   const f=por?58:46;cam.rotateX(-({drill:.05,laser:.05,bottle:.0,scoop:.03,pick:.03}[T.kd]));return f}
  // Looking down, the far ground is out of the picture and need not be drawn. Whatever the top edge of the picture hits, everything below it hits nearer
  const seen=()=>{cam.updateMatrixWorld();let m=0;for(let i=-4;i<=4;i++){B.set(i/4,1,.5).unproject(cam).sub(cam.position).normalize();let t=.3;for(;t<90;t+=.1+t*.04)if(cam.position.y+B.y*t<Land.h(cam.position.x+B.x*t,cam.position.z+B.z*t))break;if(t>=90)return 1e9;m=Math.max(m,t)}return m*1.25+2};
- const cull=()=>{if(cut){const f=[3,1,0][Q.tier],L=Ground.L;L.forEach((l,i)=>{if(i>f&&L[i-1].st*60>cut)l.M.visible=false})}};
+ const cull=()=>{if(cut){Sight.far=cut;const f=[3,1,0][Q.tier],L=Ground.L;L.forEach((l,i)=>{if(i>f&&L[i-1].st*60>cut)l.M.visible=false})}};
  let cut=0,cutT=0;
  // Drawing programs take a moment to build. That happens while you land, not when you reach for the first sample
  let wm=null;const heat=()=>{if(wm){if(++warm>4){scene.remove(wm);wm=null}return}if(warm||G.mode!=='land')return;warm=1;wm=new THREE.Group();const c=new THREE.Color('#888'),g=Dent.make(0,0,{fresh:c}),q=new THREE.Mesh(new THREE.PlaneGeometry(.01,.01),Cut.make(new THREE.MeshStandardMaterial(),c));g.M.geometry.setDrawRange(0,0);q.receiveShadow=true;q.frustumCulled=false;q.geometry.setDrawRange(0,0);wm.add(g.M,q);
