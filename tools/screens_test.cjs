@@ -25,4 +25,6 @@ await ev(`d.goTitle();d.goPilots();d.MapS.w=5;d.goMap();q('#map [data-a=go]').cl
 // moving a save
 await ev(`d.goSet(d.goTitle);q('#svT').value='rubbish';q('#settings [data-p=l]').click()`);ok(/not a saved game/.test(await ev('q("#svM").innerText')),'rubbish is refused');
 await ev(`q('#svT').value=btoa(JSON.stringify({guide:{orbit:1},found:{},units:'mi',easy:0}));q('#settings [data-p=l]').click()`);ok(await ev('q("#svM").innerText==="Loaded."&&!d.SAVE.career&&q("[data-u=mi]").getAttribute("aria-pressed")==="true"'),'a pasted save replaces the old one');
+// a browser that keeps nothing says so
+{const p2=await open({q:0,story:1});await p2.evaluate(`Storage.prototype.setItem=()=>{throw Error('full')};d.goTitle()`);ok(/cannot save/.test(await p2.evaluate('q("#title").innerText')),'blocked storage is told')}
 console.log(bad.length?bad:'screens hold up');await b.close();process.exit(bad.length?1:0)})().catch(e=>{console.log('FAILED',e.message.slice(0,500));process.exit(1)});
