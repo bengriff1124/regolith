@@ -3,9 +3,9 @@ import sys, os, json, base64, pickle, io, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import numpy as np, kit, models as D
 from PIL import Image
 W = os.environ.get('ART', '/tmp/regolith-art'); os.makedirs(W, exist_ok=True); one = '--one' in sys.argv; names = [a for a in sys.argv[1:] if a != '--one']; import subprocess, functools
-want = lambda n: (n in names if one else not names or n in names) or not os.path.exists(f'{W}/{n}.pkl')
+want = lambda n: n in names or not (one or names) or not (one or os.path.exists(f'{W}/{n}.pkl'))
 def go(n, f):
-    if not want(n): return pickle.load(open(f'{W}/{n}.pkl', 'rb'))
+    if not want(n): return pickle.load(open(f'{W}/{n}.pkl', 'rb')) if os.path.exists(f'{W}/{n}.pkl') else None
     if not one:              # each model gets its own process, because Blender may crash after many bakes in one
         for _ in range(3):
             if subprocess.run([sys.executable, os.path.abspath(__file__), '--one', n]).returncode == 0: break
@@ -40,5 +40,5 @@ for i, (a, b) in enumerate(P): y, x = i // 4 * n, i % 4 * n; A[y:y + n, x:x + n]
 def uri(a, q):
     f = io.BytesIO(); Image.fromarray(np.uint8(np.clip(a * 255 + .5, 0, 255))).save(f, 'WEBP', quality=q, method=6, use_sharp_yuv=True); print('picture', len(f.getvalue()) // 1024, 'KB'); Image.fromarray(np.uint8(np.clip(a * 255, 0, 255))).save(f'{W}/sheet{a.ndim}.png'); return 'data:image/webp;base64,' + base64.b64encode(f.getvalue()).decode()
 o = {k: [h, base64.b64encode(z).decode()] for k, (h, z) in L.items()}
-js = '// Baked by tools/art/make.py. All shapes and textures are original.\nvar DATA_MODELS=' + json.dumps(dict(m=o, a=uri(A, int(os.environ.get('QA', 78))), b=uri(B, int(os.environ.get('QB', 70)))), separators=(',', ':')) + ';\n'
+js = '// Baked by tools/art/make.py. All shapes and textures are original.\nvar DATA_MODELS=' + json.dumps(dict(m=o, a=uri(A, int(os.environ.get('QA', 62))), b=uri(B, int(os.environ.get('QB', 45)))), separators=(',', ':')) + ';\n'
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/data_models.js'), 'w').write(js); print('total', len(js) // 1024, 'KB')

@@ -16,14 +16,14 @@ def scratches(n, s, L=70, w=1):
     return np.asarray(im) / 255.
 def paint():
     s = scratches(110, 1); chips = np.clip(noise(3, 2) * .8 + noise(14, 3) - 2.1, 0, 1); wear = np.clip(noise(20, 5) * .25 + .5 + noise(5, 6) * .1, 0, 1)
-    h = noise(2.2, 4) * .25 - s * 1.2 - gaussian_filter(chips, 1) * 4; return out(nrm(h, .25), .5 + .16 * noise(9, 7) * .5 + s * .2, np.clip(wear * .62 + np.maximum(s * .5, chips), 0, 1))    # brightness holds "how easily the paint is gone here"
+    h = noise(2.2, 4) * .25 - s * 1.2 - gaussian_filter(chips, 1) * 4; return out(nrm(h, .25), .5 + .16 * noise(9, 7) * .5 + s * .2, np.clip(wear * .5 + np.maximum(s * .42, chips * .55), 0, 1))    # brightness holds "how easily the paint is gone here"
 def foil():
     r = np.random.RandomState(8); h = np.zeros((N, N)); wx, wy = noise(26, 9) * .012, noise(26, 10) * .012
     for i in range(26):
         k = r.randint(-7, 8, 2) * (1 if i < 14 else 2)
         if not k.any(): continue
         p = (k[0] * (X + wx) + k[1] * (Y + wy) + r.rand()) % 1; h += np.abs(p - .5) * 2 / np.hypot(*k) * r.choice([1, 1, -1])
-    return out(nrm(gaussian_filter(h, .8, mode='wrap') * 40, .8), .5 + .1 * noise(12, 11), .86 + .1 * noise(8, 12))
+    return out(nrm(gaussian_filter(h, 1.4, mode='wrap') * 40, .55), .5 + .1 * noise(12, 11), .86 + .1 * noise(8, 12))
 def fabric():
     n = 32; u, v = X * n, Y * n; ch = (np.floor(u) + np.floor(v)) % 2; a = np.abs(np.sin(np.pi * u)) ** .6; b = np.abs(np.sin(np.pi * v)) ** .6; h = np.where(ch > 0, a * (.6 + .4 * np.abs(np.sin(np.pi * v))), b * (.6 + .4 * np.abs(np.sin(np.pi * u)))) * 3
     rip = (np.minimum(np.abs((X * 4) % 1 - .5), np.abs((Y * 4) % 1 - .5)) > .485) * 1.; h += gaussian_filter(rip, 1.5, mode='wrap') * 3; return out(nrm(h, .28), .55 + .05 * noise(3, 13), .8 + .12 * (h / h.max()) + .05 * noise(18, 14))

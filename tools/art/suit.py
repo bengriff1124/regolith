@@ -44,7 +44,7 @@ def mesh(f, lo, hi, h):
     from skimage.measure import marching_cubes
     n = [int((b - a) / h) + 1 for a, b in zip(lo, hi)]; D = np.empty(n, 'f'); g = [np.arange(k) * h + a for k, a in zip(n, lo)]
     for i, x in enumerate(g[0]): Y, Z = np.meshgrid(g[1], g[2], indexing='ij'); D[i] = f(np.stack([np.full_like(Y, x), Y, Z], -1))
-    V, F, _, _ = marching_cubes(D, 0); return V * h + lo, F[:, ::-1]
+    V, F, _, _ = marching_cubes(D, 0); return V * h + lo, F
 SOFT = [('torso', f_torso, (-.36, -.03, -.27), (.36, .73, .22), 1800), ('arms', f_arm, (.08, .22, -.50), (.45, .74, .16), 2300), ('legs', f_leg, (.0, -.29, -.81), (.31, .34, .15), 2100)]
 def soft(px=512, h=.0045):
     """returns {name: (V, F, UV per corner, normal map, albedo)}"""

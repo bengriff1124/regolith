@@ -15,7 +15,7 @@ def panel(m, w, h, d, mat, x, y, z, rx=0, ry=0, rz=0, b=.012, screws=True, **k):
     if screws:
         for i in (-1, 1):
             for j in (-1, 1): m.add(bolt(.006, .004), 'steel', *(R @ A([i * (w / 2 - .025), j * (h / 2 - .025), d / 2]) + [x, y, z]), R=R @ to_dir((0, 0, 1)), detail=1)
-def blanket(m, w, h, d, mat, x, y, z, rx=0, ry=0, rz=0, puff=.02, seed=1, sub=.055):
+def blanket(m, w, h, d, mat, x, y, z, rx=0, ry=0, rz=0, puff=.02, seed=1, sub=.075):
     m.add(box(w, h, d, .035, 2, sub, puff, 8, seed), mat, x, y, z, rx, ry, rz)
 def headlamp(m, x, y, z, r=.075, s=1):
     m.add(lathe([(0, .07), (r * .45, .065), (r * .8, .03), (r, -.02), (r, -.05), (r * .93, -.055), (r * .9, -.03), (0, -.028)][::-1], 18), 'dark', x, y, z, rx=PI / 2)
@@ -204,7 +204,7 @@ def pebble():
     panel(m, .84, .2, .02, 'paint', 0, .06, 1.475); rack(m, 6, .05, .26, 1.3, .118, .3)
     for s in (-1, 1): frame(m, [(s * .5, -.2, .72), (s * .5, .26, .8), (s * .5, .26, 1.44), (s * .5, -.18, 1.5)], .016, 'alu', .08)
     strapd(m, 1.02, .34, .6, 0, .04, 1.16, .2)
-    mast(m, .47, -.15, 1.5, -.62); camera(m, .47, 1.68, -.62, .25); mast(m, -.43, .2, .98, 1.0, .018); dish(m, -.43, 1.12, 1.0, .56, (-.25, .85, .5)); whip(m, .5, .28, .95, .95)
+    mast(m, .47, -.15, 1.5, -.62); camera(m, .47, 1.68, -.62, .25); mast(m, -.43, .2, 1.12, 1.24, .018); dish(m, -.43, 1.26, 1.24, .56, (-.25, .85, .5)); whip(m, .5, .28, .95, .95)
     tools(m, -.6, .02, .5, -1); label(m, .09, .09, .5, .02, 1.487, tile=8, mat='decald')
     m.plate = [0, .06, 1.489, .72, .135, 0]; m.seats = [[-.27, .14, .1]]; return m
 
@@ -268,7 +268,7 @@ def lantern():
     # instrument stack by the driver
     case(m, .36, .3, .5, 'paint', .28, .02, -.1); blanket(m, .36, .2, .46, 'foil', .28, .28, -.1, puff=.016, seed=3); m.add(cyl(.09, .1, .16, 20), 'white', .28, .46, -.02); m.add(lathe([(.085, 0), (.08, .04), (.05, .075), (0, .09)], 20), 'glass', .28, .54, -.02)
     # nuclear battery: a warm cylinder with eight fins, held away from the crew in a cage
-    c = A([0, .4, 1.16]); R = rot(PI / 2 - .35)
+    c = A([0, .43, 1.08]); R = rot(-.12)
     m.add(lathe([(0, -.36), (.1, -.36), (.13, -.33), (.13, .33), (.1, .36), (.05, .37), (.05, .41), (0, .41)], 24), 'quiltg', *c, R=R)
     for a in ring(8, .39):
         d = A([np.cos(a), 0, np.sin(a)]); q = Part(*(lambda b: (b.V, b.F, b.E))(box(.17, .6, .008, .003, 1, .12))); q.at(.215, 0, 0); q.at(0, 0, 0, 0, -a); m.add(q, 'white', *c, R=R); e = R @ (d * .305); m.add(tube([c + e + R @ A([0, -.3, 0]), c + e + R @ A([0, .3, 0])], .009, 6), 'alu')
@@ -285,7 +285,7 @@ def lantern():
 # ---------- lander: 6 m tall, engine exit near y=.3, foot pads at 3.6 m. Hatch, ladder and big windows look to +z ----------
 def nozzle(m, r0, r1, h, y, mat='bell', x=0, z=0, R=None, n=28):
     """bell with a real curve, stiffening rings and a dark inside; exit at the bottom (local y=0)"""
-    f = lambda t: r1 + (r0 - r1) * t ** 1.9; ts = np.linspace(0, 1, 9); k = dict(R=R) if R is not None else {}
+    f = lambda t: r1 + (r0 - r1) * t ** 1.9; ts = np.linspace(0, 1, 9 if h > .3 else 5); n = n if h > .3 else 12; k = dict(R=R) if R is not None else {}
     m.add(lathe([(f(t), h * t) for t in ts], n), mat, x, y, z, **k); q = lathe([(f(t) - .012, h * t) for t in ts], n); m.add(q, 'char', x, y, z, **k); m.P[-1].flip()
     if h > .3:
         for t in (.02, .2, .42, .66): m.add(tube([(np.cos(a) * f(t), h * t, np.sin(a) * f(t)) for a in np.linspace(0, 2 * PI, n + 1)], .013, 5, 0, False), 'steel', x, y, z, detail=int(t > .1))
@@ -299,7 +299,7 @@ def lander():
     m.add(lathe([(0, 1.52), (1.98, 1.52), (2.04, 1.56), (2.04, 1.62), (1.96, 1.66), (0, 1.66)], 8, crease=20), 'alu', ry=PI / 8); m.add(lathe([(0, 2.72), (2.1, 2.72), (2.14, 2.76), (2.14, 2.84), (2.08, 2.88), (0, 2.88)], 8, crease=20), 'grey', ry=PI / 8)
     for i, a in enumerate(O):
         ap = 1.9; w = 1.42; c, s = np.sin(a), np.cos(a); ry = a
-        blanket(m, w, 1.0, .16, 'foil' if i % 2 else ['silver', 'foil', 'black', 'foil'][i // 2], c * 1.82, 2.19, s * 1.82, 0, ry, 0, .045, 40 + i, .085)
+        blanket(m, w, 1.0, .16, 'foil' if i % 2 else ['silver', 'foil', 'black', 'foil'][i // 2], c * 1.82, 2.19, s * 1.82, 0, ry, 0, .045, 40 + i, .13)
         e = a + PI / 8; m.add(tube([(np.sin(e) * 2.0, 1.6, np.cos(e) * 2.0), (np.sin(e) * 2.05, 2.78, np.cos(e) * 2.05)], .045, 8), 'alu')
         if i % 2 == 0 and i: # tanks hang outside in four bays... two big, one pair small
             R = rot(0, a); f = lambda *p: tuple(R @ A(p) + [0, 0, 0])
@@ -379,7 +379,7 @@ def robot():
     for i in range(10): a = (i + .5) * PI / 5 ; blanket(m, .27, .24, .06, 'quilt' if i % 3 else 'foil', np.sin(a) * .455, .79, np.cos(a) * .455, 0, a, 0, .012, 60 + i, .06)
     for i, (x, z) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
         m.add(cyl(.05, .05, .09, 12), 'dark', x * .36, .72, z * .33); m.add(tube([(x * .36, .74, z * .33), (x * .68, .62, z * .55), (x * .78, .24, z * .66)], .028, 9, .08), 'alu'); cable(m, [(x * .36, .78, z * .33), (x * .69, .66, z * .56), (x * .8, .28, z * .68)], 'cableb', .008)
-        c = (x * .86, .2, z * .66); m.add(lathe([(.17, -.08), (.21, -.075), (.215, 0), (.21, .075), (.17, .08)], 26), 'gun', *c, rz=PI / 2); [m.add(box(.16, .014, .02, .003), 'ti', c[0], c[1] + np.cos(a) * .216, c[2] + np.sin(a) * .216, a) for a in ring(18)]
+        c = (x * .86, .2, z * .66); m.add(lathe([(.19, -.06), (.17, -.08), (.21, -.075), (.215, 0), (.21, .075), (.17, .08), (.19, .06), (.19, -.06)], 22), 'gun', *c, rz=PI / 2); [m.add(box(.16, .014, .02, .003), 'ti', c[0], c[1] + np.cos(a) * .216, c[2] + np.sin(a) * .216, a) for a in ring(18)]
         m.add(cyl(.05, .05, .13, 14), 'alu', *c, rz=PI / 2); [m.add(tube([(c[0], c[1], c[2]), (c[0], c[1] + np.cos(a) * .19, c[2] + np.sin(a) * .19)], .01, 5), 'steel') for a in ring(6)]
     for i in range(6):                                                                                       # solar fan
         a = i * PI / 3 + .2; fall = -.1 if i not in (1, 2) else [-1.05, -.55][i - 1]; R = rot(0, a) @ rot(-fall); f = lambda *p: tuple(R @ A(p, float) + rot(0, a) @ A([0, 1.0, .4])); 

@@ -56,7 +56,7 @@ const Kit=(()=>{const D=typeof DATA_MODELS==='undefined'?null:DATA_MODELS,made={
  // paint, foil, cloth, metal and dust in one material. o.paint and o.trim are colors, o.dust from 0 to 1, o.low lets dust collect low on the body
  function mat(o={}){const m=onLand(new THREE.MeshStandardMaterial({side:o.side||THREE.FrontSide,envMapIntensity:o.env||1})),first=m.onBeforeCompile,key=m.customProgramCacheKey.bind(m);
   const u=m.userData.u={uKit:{value:tex},uPaint:{value:o.paint||new THREE.Color('#d9d7d0')},uTrim:{value:o.trim||new THREE.Color('#24282b')},uDirt:{value:new THREE.Vector4(o.dust??.4,o.low??.3,o.wear??.5,1)},uDustC:U.uC1};
-  m.customProgramCacheKey=()=>key()+'kit'+(Q.tier?1:0);
+  m.userData.hz=1;m.customProgramCacheKey=()=>key()+'kit'+(Q.tier?1:0);
   m.onBeforeCompile=(s,r)=>{first.call(m,s,r);Object.assign(s.uniforms,u);const bump=Q.tier>0;
    s.vertexShader='attribute vec4 aC,aM;varying vec4 kC,kM;varying vec3 kP;varying vec2 kU;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkC=aC;kM=aM;kU=uv;kP=position;');
    s.fragmentShader='varying vec4 kC,kM;varying vec3 kP;varying vec2 kU;uniform mediump sampler2DArray uKit;uniform vec3 uPaint,uTrim,uDustC;uniform vec4 uDirt;vec4 kT;vec3 kE;float kDust,kBare;\n'+s.fragmentShader
@@ -64,7 +64,7 @@ const Kit=(()=>{const D=typeof DATA_MODELS==='undefined'?null:DATA_MODELS,made={
 if(lay==4.){float al=(kT.a-.5)/max(fwidth(kT.a),.02)+.5;if(al<.4)discard;}
 vec3 kb=slot==1.?uPaint*kC.rgb:slot==2.?uTrim*kC.rgb:kC.rgb*kC.rgb*(kC.rgb*.3+.7);kE=vec3(0.);kBare=0.;
 if(slot>2.5&&slot<5.5){kE=slot==3.?vec3(7.,6.3,5.):slot==4.?vec3(2.6,.12,.03):kb*kT.a*2.2;kb=slot==5.?vec3(.01):kb*.4;}
-if(lay<.5&&slot<3.){float w=kT.a+kM.w*.42+uDirt.z*.35;kBare=smoothstep(.86,.98,w);kb=mix(kb*(.93+.12*kT.b),vec3(.20,.195,.185),kBare);}else if(lay!=4.&&slot!=5.)kb*=kT.a*1.12;
+if(lay<.5&&slot<3.){float w=kT.a+kM.w*.3*smoothstep(.2,.4,kT.a)+uDirt.z*.2;kBare=smoothstep(.83,.93,w)*step(.5,slot);kb=mix(kb*(.93+.12*kT.b),vec3(.20,.195,.185),kBare);}else if(lay!=4.&&slot!=5.)kb*=kT.a*1.12;
 vec3 kN=inverseTransformDirection(normalize(vNormal),viewMatrix);float kn=texture(uKit,vec3(kP.xz*.9+kP.y*.7,0.)).b*2.-1.,kn2=texture(uKit,vec3(kP.zy*.37+.3,5.)).a;
 kDust=uDirt.x*(.30+.75*smoothstep(.1,.95,kN.y))+uDirt.y*smoothstep(.15,-.75,kP.y);kDust=clamp(kDust*(1.+kn*1.6)+(kn2-.88)*1.5*uDirt.x+(1.-kC.a)*uDirt.x*.35,0.,.93)*uDirt.w;if(slot>2.5)kDust*=.25;
 diffuseColor.rgb=mix(kb,uDustC,kDust);`)
@@ -122,14 +122,14 @@ function makeColumn(r0,r1,h,c,spin,op){const m=new THREE.ShaderMaterial({transpa
 // Without air each grain flies a clean arc and drops back: nothing can hang in the sky. With air the grains stop fast, swell into a cloud and drift.
 const Dust=(()=>{const n=2600,g=new THREE.BufferGeometry(),A=new Float32Array(n*4),B=new Float32Array(n*4),C=new Float32Array(n*3),at=(k,a,s)=>{const b=new THREE.BufferAttribute(a,s);b.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,b);return b};
  for(let k=0;k<n;k++)A[k*4+3]=-1e3;const aA=at('position',new Float32Array(n*3),3),bA=at('dA',A,4),bB=at('dB',B,4),bC=at('dC',C,3);let i=0,t=0,from=0,put0=0,air=false,grav=1.6;
- const u={dT:{value:0},dG:{value:1.6},dAir:{value:0},dP:{value:600},dW:{value:new THREE.Vector3()},dSun:U.uSun,dN:{value:null},dC1:{value:new THREE.Color()},dL:{value:new THREE.Color()},dM:{value:new THREE.Color()}};
- const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:u,vertexShader:`attribute vec4 dA,dB;attribute vec3 dC;uniform float dT,dG,dAir,dP;uniform vec3 dW,dSun,dL,dM;uniform highp sampler2D dN;varying vec3 vL;varying float vO;varying vec2 vS;
+ const u={dT:{value:0},dG:{value:1.6},dAir:{value:0},dP:{value:600},dW:{value:new THREE.Vector3()},dSun:U.uSun,dN:{value:null},dC1:{value:new THREE.Color()},dL:U.uLit};
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:u,vertexShader:`attribute vec4 dA,dB;attribute vec3 dC;uniform float dT,dG,dAir,dP;uniform vec3 dW,dSun,dL;uniform highp sampler2D dN;varying vec3 vL;varying float vO;varying vec2 vS;
 void main(){float a=dT-dA.w,life=dC.z;vec3 v=dB.xyz,p=dA.xyz;gl_PointSize=0.;gl_Position=vec4(2.,2.,2.,1.);vO=0.;vS=vec2(0.);vL=vec3(0.);
 if(a<0.||a>life)return;float k=a/life,r=dB.w;
 if(dAir>0.){float K=3.2;p+=v*(1.-exp(-K*a))/K+dW*(a-(1.-exp(-K*a))/K);p.y+=.12*a*(1.-k);r*=1.+4.2*(1.-exp(-1.6*a))+a*.35;vO=dC.x*min(1.,a*9.)*pow(1.-k,1.6);}
 else{p+=v*a;p.y-=.5*dG*a*a;r*=1.+a*1.1;vO=dC.x*min(1.,a*14.)/(1.+a*1.6)*smoothstep(1.,.86,k);}
 vec4 q=viewMatrix*vec4(p,1.);float d=-q.z;if(d<.3)return;vO*=smoothstep(.4,2.2,d);
-float mu=dot(normalize(p-cameraPosition),dSun),sh=texture2D(dN,p.xz/4096.+.5/1024.).b,ph=dAir>0.?.55+1.5*pow(max(mu,0.),6.)+.25*mu*mu:.8+.45*mu*mu;vL=dM+dL*ph*sh;
+float mu=dot(normalize(p-cameraPosition),dSun),sh=texture2D(dN,p.xz/4096.+.5/1024.).b,ph=dAir>0.?.55+1.5*pow(max(mu,0.),6.)+.25*mu*mu:.8+.45*mu*mu;vL=dL*ph*(.12+.88*sh);
 vS=vec2(dC.y,dC.y*7.3+a*.12);gl_PointSize=min(400.,max(1.2,r*dP/d));gl_Position=projectionMatrix*q;}`,
   fragmentShader:`uniform vec3 dC1;uniform mediump float dF;varying vec3 vL;varying float vO;varying vec2 vS;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
@@ -146,7 +146,7 @@ gl_FragColor=vec4(dC1*vL,min(1.,vO*o));
    else for(let j=0;j<k;j++){const q=.55+Math.random()*.75,y1=Math.max(.15,vy*q+r()*.4);one(x+r()*.2,y+r()*.06,z+r()*.2,vx*q+r()*(.5+V*.07),y1,vz*q+r()*(.5+V*.07),s*.55,o*.9,Math.min(9,(y1+Math.sqrt(y1*y1+2*grav*.12))/grav))}},
   clear(){for(let k=0;k<n;k++)A[k*4+3]=-1e3;bA.needsUpdate=true;put0=0},
   step(d,gr,isAir){t+=d;if(t>3e3){for(let k=0;k<n;k++)A[k*4+3]-=t;t=0;bA.needsUpdate=true}air=!!isAir;grav=gr;u.dT.value=t;u.dG.value=gr;u.dAir.value=m.uniforms.dF.value=air?1:0;u.dN.value=U.uN.value;u.dP.value=innerHeight*R.getPixelRatio()/Math.tan(cam.fov*DEG/2);
-   const w=G.w?Math.min(2.2,G.w.id==='mars'?1.6:.5):0;u.dW.value.set(w,0,w*.4);u.dL.value.copy(sun.color).multiplyScalar(sun.intensity*.3);u.dM.value.copy(hemi.color).multiplyScalar(hemi.intensity*.34);
+   const w=G.w?Math.min(2.2,G.w.id==='mars'?1.6:.5):0;u.dW.value.set(w,0,w*.4);
    if(put0){const c=Math.min(put0,n),s=(i-c+n)%n;for(const[b,z]of[[bA,4],[bB,4],[bC,3]]){if(s+c<=n)b.addUpdateRange(s*z,c*z);else{b.addUpdateRange(s*z,(n-s)*z);b.addUpdateRange(0,(s+c-n)*z)}b.needsUpdate=true}put0=0}}}})();
 
 // Wheel tracks: a groove with soft banks and the print of every cleat, lit by the sun of this world. It is drawn as "lighter or darker than the ground", so it fits any soil.

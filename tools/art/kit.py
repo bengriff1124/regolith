@@ -3,7 +3,7 @@
 per vertex in Blender (Cycles) and packs itself into a compact block. See models.py for the designs."""
 import numpy as np, zlib, struct
 LAYER = dict(paint=0, foil=1, fabric=2, metal=3, wire=4, plastic=5, solar=6, quilt=7, torso=8, arms=9, legs=10, decal=11)
-TILE = [.8, .55, .11, .3, .15, .22, 1, .42, 1, 1, 1, 1]
+TILE = [.8, .8, .11, .3, .15, .22, 1, .42, 1, 1, 1, 1]
 SLOT = dict(none=0, paint=1, trim=2, lamp=3, tail=4, screen=5, glass=6)
 
 def lin(h):
@@ -16,7 +16,7 @@ class Mat:
 M = dict(
     paint=Mat('paint', '#ffffff', .42, .0, 'paint'), trim=Mat('paint', '#ffffff', .5, .0, 'trim'),
     white=Mat('paint', '#d9d7d0', .48), grey=Mat('paint', '#80847f', .55), dark=Mat('paint', '#26292b', .6),
-    foil=Mat('foil', '#d8a352', .3, 1), silver=Mat('foil', '#c9c8c4', .28, 1), black=Mat('foil', '#1d1c1e', .5, .1),
+    foil=Mat('foil', '#d8a352', .44, 1), silver=Mat('foil', '#c9c8c4', .42, 1), black=Mat('foil', '#1d1c1e', .5, .1),
     alu=Mat('metal', '#a9acac', .42, 1), steel=Mat('metal', '#7c8083', .36, 1), ti=Mat('metal', '#8d877e', .45, 1),
     gun=Mat('metal', '#3d4043', .45, .9), brass=Mat('metal', '#b08d4a', .35, 1),
     cloth=Mat('fabric', '#cfcbbf', .92), web=Mat('fabric', '#5d6057', .9), strap=Mat('fabric', '#33363a', .85),
@@ -79,6 +79,7 @@ def grid(nu, nv, wrap=False):
 def box(w, h, d, b=.015, seg=1, sub=.22, puff=0, freq=9, seed=0):
     """rounded box; puff blows the faces up like a padded blanket"""
     H = np.array([w, h, d]) / 2; b = min(b, H.min() * .95); ax = []
+    if seg == 1 and not puff and H.max() < .2: return chamfer(H, b)
     for q in H:
         e = [b * (1 - np.tan(np.pi / 4 * k / seg)) for k in range(seg + 1)][::-1]; n = max(1, int(np.ceil(2 * (q - b) / sub)))
         lo = [-q + x for x in e]; ax.append(np.array(lo[:-1] + list(np.linspace(-q + b, q - b, n + 1)) + [-x for x in lo[:-1]][::-1]))
@@ -98,6 +99,20 @@ def box(w, h, d, b=.015, seg=1, sub=.22, puff=0, freq=9, seed=0):
         V = V + N * (puff * (s / 3.2 - .35) * (.35 + .65 * edge))[:, None]
     return Part(V, F, E, crease=50 if not puff else 70)
 
+def chamfer(H, b):        # small box: 6 faces, 12 edges, 8 corners
+    V, F, E = [], [], []; add = lambda ps, e: (F.append([len(V) + min(i, len(ps) - 1) for i in range(4)]), V.extend(ps), E.extend([e] * len(ps)))
+    S = [(-1, -1), (1, -1), (1, 1), (-1, 1)]; p = lambda s, k: np.array([s[i] * (H[i] - (0 if i == k else b)) for i in range(3)])
+    def sg(k, a, q): v = [0, 0, 0]; v[k] = a; v[(k + 1) % 3], v[(k + 2) % 3] = q; return v
+    def out(ps): c = np.mean(ps, 0); return ps if np.cross(ps[1] - ps[0], ps[2] - ps[0]) @ c > 0 else ps[::-1]
+    for k in range(3):
+        for a in (-1, 1): add(out([p(sg(k, a, q), k) for q in S]), 0)
+        i, j = (k + 1) % 3, (k + 2) % 3
+        for q in S: add(out([p(sg(k, t, q), m) for t, m in ((-1, i), (1, i), (1, j), (-1, j))]), 1)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            for z in (-1, 1): add(out([p((x, y, z), k) for k in range(3)]), 1)
+    return Part(V, F, E, crease=50)
+
 def lathe(prof, n=24, a0=0, a1=2 * np.pi, crease=35):
     """prof: (radius, y) from bottom to top, outside to the right"""
     prof = np.asarray(prof, float); full = abs(a1 - a0 - 2 * np.pi) < 1e-6; t = np.linspace(a0, a1, n + 1); m = len(prof)
@@ -111,6 +126,7 @@ def lathe(prof, n=24, a0=0, a1=2 * np.pi, crease=35):
 
 def cyl(r0, r1, h, n=20, b=.01, cap=True):
     b = min(b, h * .4, r0 * .5, r1 * .5)
+    if cap and max(r0, r1) < .034: return lathe([(0, -h / 2), (r0, -h / 2), (r1, h / 2), (0, h / 2)], min(n, 10))
     return lathe(([(0, -h / 2)] if cap else []) + [(r0 - b, -h / 2), (r0, -h / 2 + b), (r1, h / 2 - b), (r1 - b, h / 2)] + ([(0, h / 2)] if cap else []), n)
 
 def tube(P, r=.02, n=8, bend=.06, cap=True, seg=3, rfun=None):
