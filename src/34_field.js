@@ -55,4 +55,17 @@ const Course={t:0,off:0,lvl:0,acc:0,top:0,sum:0,reset(){this.t=this.off=this.lvl
  step(d,on){if(on){this.off=0;this.t+=d;const l=1+Math.min(4,Math.floor(this.t/4));if(l>this.lvl&&l>1){Snd.tone(440*1.122**(l*2),.12,.07);pop(`On course ×${l}`)}this.lvl=l;this.top=Math.max(this.top,l);this.acc+=d*l*(SAVE.easy?.8:1.6);const n=Math.floor(this.acc);if(n){this.acc-=n;this.sum+=n;addSci(n)}}
   else if((this.off+=d)>.6){if(this.lvl>1)pop('Off course');this.t=this.lvl=0}}};
 // The landing rings: name, metres from the middle, points. A soft touch doubles them
+// Good things in a row while you drive: a stone grabbed, a rolling rock dodged, an event done. Every five of them multiply what these bring, up to five times.
+// A row with a missed stone costs one level. Hitting a rock ends the streak
+const Streak={n:0,top:0,reset(){this.n=this.top=0},get x(){return 1+Math.min(4,Math.floor(this.n/5))},get part(){return this.x>4?1:this.n%5/5},
+ hit(n=1){const a=this.x;this.n+=n;this.top=Math.max(this.top,this.n);if(this.x>a){pop(`Streak ×${this.x}`);Snd.tone(440*1.122**(this.x*2),.14,.08)}},
+ pay(p,why){addSci(p*this.x,why)},
+ miss(){const a=this.x;if(a>1){this.n=(a-2)*5;pop(`Missed one. Streak ×${this.x}`)}else this.n=0},
+ end(){const a=this.x;this.n=0;if(a>1)pop('The streak is over')}};
+// Medals: one for each world, from your best mission there. Points needed for bronze, silver and gold
+const MEDALS=['No medal yet','Bronze medal','Silver medal','Gold medal'],MCOL=['#5d6461','#c9834a','#c3cbd1','#f0b92e'];
+// Gold needs more than the flight computer can do alone (tools/bot.cjs prints what that brings)
+const GOLD={moon:2400,mars:2700,titan:2900,europa:2800,venus:2400,prox:2600,trap:2300,lhs:2300},limits=w=>{const g=w.gal?1400:GOLD[w.id];return[.35,.68,1].map(k=>Math.round(g*k/50)*50)};
+const medalOf=(w,p)=>limits(w).filter(l=>p>=l).length,medal=w=>medalOf(w,SAVE.best[w.id]||0);
+const medalPic=(k,s=44)=>`<svg class="med" width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true">${k?`<path d="M13 3h9l5 15h-9zM35 3h-9l-5 15h9z" fill="#3f7fc4"/>`:''}<circle cx="24" cy="30" r="14" fill="${k?MCOL[k]:'none'}" stroke="${k?'#0006':'#8b9390'}" stroke-width="2"${k?'':' stroke-dasharray="4 4"'}/>${k?`<circle cx="24" cy="30" r="10" fill="none" stroke="#fff8" stroke-width="1.5"/><text x="24" y="35.500" text-anchor="middle" font-size="15" font-weight="800" fill="#1b1300">${4-k}</text>`:''}</svg>`;
 const RINGS=[['Bullseye',5,300],['Middle ring',13,150],['Outer ring',20,75],['Off the rings',1e9,20]],ringAt=q=>RINGS.find(a=>q<=a[1]);

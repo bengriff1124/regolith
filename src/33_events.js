@@ -16,13 +16,13 @@ const Events=(()=>{let grp=null,ev=null,rolls=[],hot=0,hotF=null,next=14,str=nul
   for(let i=0;i<m;i++){const[x,z]=ahead(a,28+i*7.5,Math.sin((i+.6)*1.05)*k*4.6);if(!dry(x,z)||Rocks.solid.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+1.6)||Land.hit(x,z))continue;
    const s=.24+hash2(x|0,z|0)*.12,b=makeBoulder(s,i%5,stoneC(i).multiplyScalar(1.25)),f=Flags.make(x+s+.12,z+.1,.5+hash2(i,x|0)*.5);b.rotation.set(hash2(i,1)*6,hash2(i,2)*6,hash2(i,3)*6);b.position.set(x,Land.h(x,z)+s*.52,z);G0().add(b,f);S.push({x,z,g:b,f})}
   if(S.length>2)str={S,got:0,n:S.length,t:0};else for(const s of S){drop(s.g);drop(s.f)}
-  if(str&&!said.str){said.str=1;say('Flags mark loose stones ahead. Steer over them and the arm grabs them.')}}
+  if(str&&!said.str){said.str=1;say('Flags mark loose stones ahead. Steer over them. Grab many in a row and your points multiply.')}}
  // the arm lifts a stone in a short arc onto the rack
  const lift=[];
  function lifts(d){for(let i=lift.length-1;i>=0;i--){const l=lift[i],k=l.t=Math.min(1,l.t+d/.55),e=k*k*(3-2*k),y=Rover.yaw(),p=Rover.p;l.g.position.set(lerp(l.x,p.x-Math.sin(y)*1.1,e),lerp(l.y,p.y+.75,e)+Math.sin(Math.PI*e)*.55,lerp(l.z,p.z+Math.cos(y)*1.1,e));l.g.rotation.x+=d*2;if(k===1){drop(l.g);lift.splice(i,1)}}}
  function stones(d,V){lifts(d);if(!str){if((strT-=d)<0&&!ev){strT=7+Math.random()*6;lay(V)}return}str.t+=d;let left=0;
-  for(const s of str.S){if(!s.g)continue;const q=D(s.x,s.z);if(q<2.7){lift.push({g:s.g,x:s.x,y:s.g.position.y,z:s.z,t:0});drop(s.f);s.g=null;str.got++;Snd.tone(620+str.got*90,.12,.1,'triangle');addSci(6);if(str.got===str.n){addSci(25,'All the stones');Snd.ok()}}
-   else{const f=Rover.yaw(),beh=(s.x-Rover.p.x)*Math.sin(f)-(s.z-Rover.p.z)*Math.cos(f)<-11;if(beh||q>110){drop(s.g);drop(s.f);s.g=null}else left++}}if(!left)str=null}
+  for(const s of str.S){if(!s.g)continue;const q=D(s.x,s.z);if(q<2.7){lift.push({g:s.g,x:s.x,y:s.g.position.y,z:s.z,t:0});drop(s.f);s.g=null;str.got++;Snd.tone(620+str.got*90,.12,.1,'triangle');Streak.hit();Streak.pay(4);if(str.got===str.n){Streak.pay(15,'All the stones');Snd.ok()}}
+   else{const f=Rover.yaw(),beh=(s.x-Rover.p.x)*Math.sin(f)-(s.z-Rover.p.z)*Math.cos(f)<-11;if(beh||q>110){if(beh&&q<45)str.miss=1;drop(s.g);drop(s.f);s.g=null}else left++}}if(!left){if(str.miss)Streak.miss();str=null}}
 
  // ----- the bigger things -----
  const quakeWord=()=>G.w.id==='venus'||G.w.star?'The ground shakes':G.w.id==='europa'?'The ice cracks and shakes':G.w.id==='mars'?'A marsquake':'A moonquake';
@@ -45,7 +45,7 @@ const Events=(()=>{let grp=null,ev=null,rolls=[],hot=0,hotF=null,next=14,str=nul
   echo(e){const[x,z]=ahead(aim(e.V),58+Math.random()*30,(Math.random()<.5?-1:1)*(22+Math.random()*26));if(!dry(x,z))return 0;Object.assign(e,{x,z,left:52,hid:1,name:'Radar echo',bp:0});say('The radar hears something under the ground. Follow the signal.','now');return 1},
   rain(e){e.left=34;e.f=0;e.name='Methane rain';e.m=1;G.slick=.8;say('It rains liquid methane. The big drops fall as slowly as snow. Drive on to fill the rain gauge.','now');return 1},
   devil(e){const m=(G.marks||[]).find(m=>m.k==='devil');if(!m)return 0;const[x,z]=ahead(aim(e.V),Math.min(D(e.V.x,e.V.z)-20,70+Math.abs(Rover.sp)*4),(Math.random()<.5?-1:1)*20);if(!dry(x,z)||D(x,z)<40)return 0;Object.assign(e,{m,left:46,name:'Dust devil',gx:0});m.cx=[x,z];m.r0=7;m.mesh.userData.go.value=.02;say('A dust devil is coming. Drive through it: the wind can blow the dust off your panels.','now');return 1}};
- const win=(p,t)=>{addSci(p,t);Snd.win();ev&&(ev.over=1)};
+ const win=(p,t)=>{Streak.hit(2);Streak.pay(p,t);Snd.win();ev&&(ev.over=1)};
  const STEP={
   meteor(e,d){if(e.bang>0&&(e.bang-=d)<=0){Snd.thud();shk=Math.max(shk,.7)}if(D(e.x,e.z)<e.R+2.2)win(70,'Fresh rock from below');else if(e.left<=0)say('The crater is too far now. There will be others.')},
   // first a light rattle, then the strong waves. Dry, broken ground on the Moon goes on ringing for a long time
@@ -54,8 +54,8 @@ const Events=(()=>{let grp=null,ev=null,rolls=[],hot=0,hotF=null,next=14,str=nul
     // each one lets go so that it crosses the way a little ahead of the rover, never right in front of it. Heavy worlds stop a rock sooner, so it needs more speed
     const a=aim(e.V),s0=Math.sin(a),c0=Math.cos(a),sp=Math.max(3,Math.abs(Rover.sp)),rr=soilOf().rr*G.w.g;
     for(const r of e.R)if(r.hold){Tumble.rattle(r,d,s);const dx=r.p.x-p.x,dz=r.p.z-p.z,al=dx*s0-dz*c0,sd=dx*c0+dz*s0,q=Math.abs(sd),V=Math.min(8.5,Math.sqrt(6+2.4*rr*(q+6)));if(t>1.4&&al>15&&al-13<sp*(q/(V*.8)+.9))Tumble.free(r,-c0*Math.sign(sd)*V,-s0*Math.sign(sd)*V,(q+5)/V)}
-    for(const r of e.R)if(r.pt){const al=(r.p.x-p.x)*s0-(r.p.z-p.z)*c0;r.pt.position.set(r.p.x,r.p.y+r.s+.35+Math.hypot(r.p.x-cam.position.x,r.p.z-cam.position.z)*.02,r.p.z);if(al<-2||r.hit||!r.hold&&r.rest>.3){drop(r.pt);r.pt=null}}
-    for(const r of e.R){const s=r.s;if(!r.hold&&!r.hit&&r.sp>.6&&Math.hypot(r.p.x-p.x,r.p.z-p.z)<s+1.5&&Math.abs(r.p.y-p.y)<s+1.2){r.hit=1;e.hit++;Rover.hp=Math.max(.25,Rover.hp-.07);Rover.v.x+=r.v.x*.35;Rover.v.z+=r.v.z*.35;Rover.v.y+=.6;r.v.x*=-.4;r.v.z*=-.4;Snd.thud();shk=.6;pop('Bumped by a rolling rock')}}
+    for(const r of e.R)if(r.pt){const al=(r.p.x-p.x)*s0-(r.p.z-p.z)*c0;r.pt.position.set(r.p.x,r.p.y+r.s+.35+Math.hypot(r.p.x-cam.position.x,r.p.z-cam.position.z)*.02,r.p.z);if(al<-2&&!r.hit&&!r.hold&&D(r.p.x,r.p.z)<20){Streak.hit();Streak.pay(6,'Dodged')}if(al<-2||r.hit||!r.hold&&r.rest>.3){drop(r.pt);r.pt=null}}
+    for(const r of e.R){const s=r.s;if(!r.hold&&!r.hit&&r.sp>.6&&Math.hypot(r.p.x-p.x,r.p.z-p.z)<s+1.5&&Math.abs(r.p.y-p.y)<s+1.2){r.hit=1;e.hit++;Rover.hp=Math.max(.25,Rover.hp-.07);Rover.v.x+=r.v.x*.35;Rover.v.z+=r.v.z*.35;Rover.v.y+=.6;r.v.x*=-.4;r.v.z*=-.4;Snd.thud();shk=.6;Streak.end();pop('Bumped by a rolling rock')}}
     if(e.left<=0)e.hit?say('The ground is quiet again.'):win(60,'You dodged them all')},
   echo(e,d){const q=D(e.x,e.z);e.sig=clamp(1.08-q/105);e.bp-=d;if(e.bp<0){e.bp=lerp(1.3,.16,e.sig);Snd.tone(500+e.sig*900,.05,.06)}if(q<6){G0().add(Flags.make(e.x,e.z));win(80,'Found it');say(`The radar found it. ${ECHO[G.w.id]||'Layers of rock under the ground.'}`)}else if(e.left<=0)say('The signal is gone. You will hear another one.')},
   rain(e,d){if(Math.abs(Rover.sp)>1.5)e.f+=d/16;if(e.f>=1)win(60,'The rain gauge is full');else if(e.left<=0)say('The rain is over.')},
