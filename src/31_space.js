@@ -6,9 +6,9 @@ const Space=(()=>{const fg=new THREE.Scene(),bg=new THREE.Scene(),flat=new THREE
  // light that air scatters (per km, at the ground) , how fast it thins out, dust, extra
  const AIR={
   earth:{b:[5.8e-3,13.5e-3,33.1e-3],H:8,m:[3.4e-3,3.4e-3,3.4e-3],Hm:1.5,g:.78,ms:.17,top:95},
-  mars:{b:[2e-4,2e-4,2e-4],H:11,m:[.034,.031,.026],Hm:11,g:.66,ms:.22,al:[.97,.80,.58],top:110},
-  venus:{b:[0,0,0],H:4,m:[.75,.75,.75],Hm:4,g:.72,ms:1.45,al:[.99,.90,.66],top:98},
-  titan:{b:[0,0,0],H:40,m:[.030,.036,.046],Hm:44,g:.55,ms:1.25,al:[.98,.68,.28],top:620},
+  mars:{b:[2e-4,2e-4,2e-4],H:11,m:[.021,.019,.016],Hm:11,g:.66,ms:.20,al:[.97,.80,.58],top:110},
+  venus:{b:[0,0,0],H:4,m:[.75,.75,.75],Hm:4,g:.72,ms:.50,al:[.985,.90,.70],top:98},
+  titan:{b:[0,0,0],H:40,m:[.030,.036,.046],Hm:44,g:.55,ms:.42,al:[.97,.62,.22],top:620},
   trap:{b:[4.6e-3,10.7e-3,26e-3],H:9.3,m:[.003,.003,.003],Hm:2,g:.7,ms:.2,top:105}};
  // where the sites are: latitude, longitude, direction of flight (90 is east), height of the Sun
  const AT={earth:[[28.6,-80.55,90,34]],home:[[8,-163,64,40]],moon:[[-89.4,0,40,16],[.7,23.5,90,30],[14.1,-56.8,90,24]],mars:[[18.4,77.6,90,34],[46,-170,90,26],[-5.4,137.8,90,32]],
@@ -52,11 +52,11 @@ vec3 sunAt(float a,float m){vec2 o=above(a);float r=uR+a;return exp(-(uB*o.x*sla
 vec4 mapAt(vec3 N,float fp){return textureLod(uMap,geo(N),max(0.,log2(fp/(6.2832*uR/MAP))-.35));}
 #endif
 // ground detail at whatever size the pixels can show: three layers of a tile, 4 times apart, fading into each other
-vec4 detail(sampler2D t,vec2 p,float fp,float n){float k=log2(fp*n*.8)*.5,f=fract(k),S=exp2(2.*floor(k)),l=log2(fp*n/S);p+=S*0.;
- return texture2DLodEXT(t,p/S,max(l,0.))*(1.-f)+texture2DLodEXT(t,p/S*.25,max(l-2.,0.))+texture2DLodEXT(t,p/S*.0625,max(l-4.,0.))*f;}
+vec2 gX,gY;vec4 detail(sampler2D t,vec2 p,float fp,float n){float k=log2(fp*n*.30)*.5,f=fract(k),S=exp2(-2.*floor(k));vec2 a=gX*S,b=gY*S;p*=S;
+ return textureGrad(t,p,a,b)*(1.-f)+textureGrad(t,p*.25,a*.25,b*.25)+textureGrad(t,p*.0625,a*.0625,b*.0625)*f;}
 #if KIND==5
 // thin clouds drawn at 2.5 km. The map gives the weather, the noise gives the shapes
-float cloud(vec2 p,vec3 N,float fp){p+=9.*(textureLod(uT2,p/173.,max(0.,log2(fp*1.5))).ra-.5)+2.2*(textureLod(uT2,p/31.,max(0.,log2(fp*8.3))).ra-.5);float c=uCp*textureLod(uCl,geo(N),max(0.,log2(fp/19.5))).r;c=mix(c+.05,.30,uQ.w);
+float cloud(vec2 p,vec3 N,float fp){p+=9.*(textureLod(uT2,p/173.,max(0.,log2(fp*1.5))).ra-.5)+2.2*(textureLod(uT2,p/31.,max(0.,log2(fp*8.3))).ra-.5);float c=uCp*textureLod(uCl,geo(N),max(0.,log2(fp/19.5))).r;c=mix(c+.11,.30,uQ.w);
  float a=textureLod(uT2,p/310.+.3,max(0.,log2(fp*256./310.))).g,b=textureLod(uT2,p/67.+.1,max(0.,log2(fp*256./67.))).g,d=textureLod(uT2,p/12.3,max(0.,log2(fp*256./12.3))).g,e=textureLod(uT2,p/2.7,max(0.,log2(fp*256./2.7))).r;
  float n=a*.27+b*.27+d*.26+e*.20;return smoothstep(.50,1.02,c*1.05+.06+(n-.42)*1.35);}
 // the coast around the launch site, in km. x is east. Returns color, and how much is water (a)
@@ -73,16 +73,16 @@ float star(vec3 v,float s,float t){vec3 a=abs(v);vec2 p=a.x>a.y&&a.x>a.z?v.yz/a.
 void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b*b-cc,t=1e9;bool hit=rd.y<0.&&dq>0.;if(hit)t=cc/(-b+sqrt(dq));
  vec3 col=vec3(0.),T=vec3(1.),S=vec3(0.);float mu=dot(rd,uS),tc=1e9,ca=0.;vec3 cc3=vec3(0.);
  // ---- ground ----
- if(hit){vec3 P=rd*t,N=vec3(P.x,ro+P.y,P.z)/uR,Xt=normalize(vec3(N.y,-N.x,0.)),Zt=normalize(cross(Xt,N));N=normalize(N);float g=max(.05,-dot(rd,N)),fp=max(t*uPx/sqrt(g),2e-6);vec2 p=vec2(uX+uR*atan(N.x,N.y),uR*asin(clamp(N.z,-1.,1.)));vec3 al=uG,Ns=N;float m0=mu0(N);
+ if(hit){vec3 P=rd*t,N=vec3(P.x,ro+P.y,P.z)/uR,Xt=normalize(vec3(N.y,-N.x,0.)),Zt=normalize(cross(Xt,N));N=normalize(N);float g=max(.05,-dot(rd,N)),fp=max(t*uPx/sqrt(g),2e-6);vec2 p=vec2(uX+uR*atan(N.x,N.y),uR*asin(clamp(N.z,-1.,1.)));vec3 al=uG,Ns=N;float m0=mu0(N);gX=dFdx(P.xz);gY=dFdy(P.xz);float gm=fp*14.;gX*=min(1.,gm/max(1e-9,length(gX)));gY*=min(1.,gm/max(1e-9,length(gY)));
 #if KIND==0
   vec4 d=detail(uT1,p,fp,512.);vec3 m=mapAt(N,fp).rgb;al=mix(uG,m,uMp);float old=smoothstep(.02,.22,al.g);vec2 s=(d.rg-1.)*(.9+.7*old);al*=(.84+.16*d.a)*(1.+d.b*.22);Ns=normalize(N-Xt*s.x-Zt*s.y);
-  float ms=mu0(Ns);col=al*.95*uE*(2.2*ms/(ms+g+.05))/PI*smoothstep(0.,.02,m0+.01);
+  float ms=mu0(Ns);col=al*1.35*uE*(2.2*ms/(ms+g+.05))/PI*smoothstep(0.,.02,m0+.01);
 #elif KIND==1
-  vec4 d=detail(uT1,p,fp,512.),w=detail(uT2,p+7.,fp,256.);al=mix(uG,mapAt(N,fp).rgb,uMp)*.9;vec2 s=(d.rg-1.)*.62+vec2(w.b-1.,w.a-1.)*.16;al*=.72+.28*w.r;Ns=normalize(N-Xt*s.x-Zt*s.y);col=al*uE*(sunAt(0.,m0)*mu0(Ns)+vec3(.16,.12,.085)*smoothstep(-.1,.4,m0))/PI;
+  vec4 d=detail(uT1,p,fp,512.),w=detail(uT2,p+7.,fp,256.);al=mix(uG,mapAt(N,fp).rgb,uMp);al*=.55+1.5*al.g;vec2 s=(d.rg-1.)*.62+vec2(w.b-1.,w.a-1.)*.16;al*=.72+.28*w.r;Ns=normalize(N-Xt*s.x-Zt*s.y);col=al*uE*(sunAt(0.,m0)*mu0(Ns)+vec3(.16,.12,.085)*smoothstep(-.1,.4,m0))/PI;
 #elif KIND==3
-  vec4 w=detail(uT2,p,fp,256.);al=mix(uG,mapAt(N,fp).rgb,uMp);float dark=1.-smoothstep(.25,.75,al.g);
+  vec4 w=detail(uT2,p,fp,256.);al=mix(uG,mapAt(N,fp).rgb,uMp);float dark=1.-smoothstep(.25,.75,al.g);al=mix(al,vec3(.80,.77,.70),.38);
   // long cracks with a pair of ridges, the most common thing on this ice
-  float k=log2(fp*220.)*.5,f=fract(k),S0=exp2(2.*floor(k));vec2 s=vec2(0.);float r=0.;for(int i=0;i<3;i++){float S1=S0*(i==0?1.:i==1?4.:16.)*4.,wt=i==0?1.-f:i==1?1.:f;vec2 q=p/S1+fract(log2(S1)*.137);q+=.10*vec2(sin(q.y*2.),cos(q.x*2.6));float e=1./256.;
+  float k=log2(fp*90.)*.5,f=fract(k),S0=exp2(2.*floor(k));vec2 s=vec2(0.);float r=0.;for(int i=0;i<3;i++){float S1=S0*(i==0?1.:i==1?4.:16.)*4.,wt=i==0?1.-f:i==1?1.:f;vec2 q=p/S1+fract(log2(S1)*.137);q+=.10*vec2(sin(q.y*2.),cos(q.x*2.6));float e=1./256.;
    float a=textureLod(uT2,q*vec2(.9,.23),1.).r-.5,ax=textureLod(uT2,(q+vec2(e*2.,0.))*vec2(.9,.23),1.).r-.5,az=textureLod(uT2,(q+vec2(0.,e*4.))*vec2(.9,.23),1.).r-.5,l=exp(-a*a*900.),y=exp(-pow(abs(a)-.035,2.)*3000.);r+=wt*l*.8;s+=wt*y*sign(a)*normalize(vec2(ax-a,az-a)+1e-5)*.36;}
   s+=vec2(w.b-1.,w.a-1.)*.16;al=mix(al,vec3(.42,.27,.17),min(.75,r*(.18+.6*dark)));al*=.88+.12*w.r;Ns=normalize(N-Xt*s.x-Zt*s.y);col=al*.62*uE*(.55*mu0(Ns)+.45*1.6*mu0(Ns)/(mu0(Ns)+g+.1))/PI;
 #elif KIND==5
@@ -131,7 +131,13 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
     vec3 more=(1.-ts)*smoothstep(-.12,.3,ms)*uA.w*2.2*.0795775;vec3 J=uE*(uB*d.x*(pr*ts+soft+more)+uMi*d.y*uAl*(pm*ts+soft+more*uAl)),k=exp(-e*ds);
     if(!past&&s>tc){past=true;Tc=T;Sc=S;}
     S+=T*J*(1.-k)/e;T*=k;}
-   if(!past){Tc=T;Sc=S;}col=mix(S+T*col,Sc+Tc*cc3,ca);ca=0.;}}
+   if(!past){Tc=T;Sc=S;}
+#if KIND==5
+   S*=mix(vec3(1.),vec3(.82,.97,1.26),1.-T.b);Sc*=mix(vec3(1.),vec3(.88,.98,1.16),1.-Tc.b);
+#elif KIND==2
+   if(hit){vec3 P=rd*(t1-t0+t0);vec2 q=vec2(uX+P.x,P.z*2.6+.0002*P.x*P.x);S*=.93+.14*texture2D(uT2,q/2100.).g*smoothstep(60.,75.,uH);}
+#endif
+  col=mix(S+T*col,Sc+Tc*cc3,ca);ca=0.;}}
 #endif
  col=mix(col,cc3,ca);
  col+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.003*sqrt(max(col,0.)+.0004);gl_FragColor=vec4(max(col,0.),1.);
@@ -171,6 +177,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   fg.environment=E?(launch?around('day','#3f6fae','#a9c4dc','#6f6a5a'):around('orbit','#05070c','#5b86b8','#5f7f9f')):around(id,'#030304',air?'#'+new THREE.Color(w.sky.hor).multiplyScalar(.5).getHexString():'#060606','#'+u.uG.value.clone().multiplyScalar(.6).getHexString());
   if(launch&&!site){site=makeSite();smoke=makeSmoke([70,130,210][Q.tier]);trail=makeTrail()}
   if(site){fg.remove(site,smoke,trail);smoke.userData.clear()}if(launch){fg.add(site,smoke,trail);site.userData.arms.forEach(o=>o.rotation.y=0)}hadA=launch;open=0;was=0;emit=0;lastH=0;tL=U.uT.value;
+  if(star)setTimeout(()=>{if(G.mode==='climb'&&w0===w)say('Nobody has a picture of this ground, so from up here we show a plain ball.')},4200);
   Sky.star(w&&w.sky.rad);U.uSun.value.copy(S0)}
  // ----- once per frame: arms, smoke, falling stage, fire light -----
  function live(h,k){const now=U.uT.value,d=clamp(now-tL,0,.06);tL=now;const F=fl[0],P=F?F.material.uniforms.uP.value:0;if(F){F.visible=P>.015}
@@ -200,7 +207,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   u.uV.value.setFromMatrix4(cam.matrixWorld);cam.updateMatrixWorld();u.uV.value.setFromMatrix4(cam.matrixWorld);const f=Math.tan(cam.fov*DEG/2);u.uF.value.set(f*cam.aspect,f);u.uPx.value=2*f/Math.max(300,R.domElement.height);
   u.uH.value=hc;const X0=move*u.uR.value;u.uX.value=(X0+cp.x/1000)%16384;const near=mode==='launch'?1-smooth(25,60,Math.abs(X0)):0;u.uQ.value.set(X0+cp.x/1000,cp.z/1000,near,mode==='launch'?1-smooth(25,190,Math.abs(X0)+hc):0);
   if(u.uMap.k){const t=tex[u.uMap.k];u.uMap.value=t.ok?t.t:lit;u.uMp.value=t.ok}if(tex.cloud){u.uCl.value=tex.cloud.ok?tex.cloud.t:lit;u.uCp.value=tex.cloud.ok}
-  const a=H?Math.exp(-h/(H*1.25)):0;u.uSt.value=.34*(1-Math.min(1,a*3));
+  const a=H?Math.exp(-h/(H*1.25)):0;u.uSt.value=.30*(1-Math.min(1,a*3))*(w0&&(w0.kind===2||w0.kind===4)?smooth(.4,.8,h/1000/air.top):1);
   // sunlight through the air above, and light from the sky and the ground
   let ex=1;L.color.copy(u.uE.value).multiplyScalar(1/4.2);if(air&&(w0?w0.kind===2||w0.kind===4:0)){const o=w0.kind===2?Math.log(1+Math.exp((66-h/1000)/4))*4*.75:44*.036*Math.exp(-(h/1000-60)/44);ex=Math.exp(-o*.55);}
   L.intensity=4.2*ex*(mode==='launch'?lerp(1,.86,a):1);Hm.color.copy(blk).lerp(day.set(skyTop).lerp(v2c.set(skyHor),.5),Math.min(1,a*1.2)).lerp(v2c.set(w0?u.uG.value.clone().multiplyScalar(0).getHex():'#0a1420'),1-Math.min(1,a*1.2));
