@@ -103,6 +103,8 @@ Looked up among them: [98% of the water used again on the space station](https:/
 
 Way into orbit: the flight computer works out the rest of the climb ahead of time and lets the nose sink evenly to level, as real guidance does. Bent on purpose: the lander's first orbit is low (Mars about 110 km, Titan about 270 km, where its haze would really still slow a ship); a real ship would then raise it with a second, short burn.
 
+Stopped launch: real crew rockets carry an escape tower that pulls the capsule away, as Soyuz did in 1983 on the pad and in 2018 (with its other escape motors) at about 50 km. Bent on purpose: in the game a new rocket is ready at once, and the tower stays on longer than a real one.
+
 ## Light, sky and air
 Checked against general knowledge of mission photos and measurements; the numbers sit in `LOOK` in `src/21_sky.js`.
 

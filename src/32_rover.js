@@ -88,9 +88,9 @@ const Rover=(()=>{
   // steep ground in Beginner: the rover creeps, and its wheels hold a little better than real ones would
   const steep=smooth(.25,.45,Math.hypot(f.y,t.crossVectors(f,up.set(0,1,0).applyQuaternion(q)).y)),mu=grip()*(o.easy?1+(.18+.7*X.boost)*steep:1);
   X.help=0;if(o.easy&&Math.abs(sx)<.06&&go&&o.tx!==undefined&&X.airT<.2)[hv,sx]=helper(o,g,V,sx);
-  // pressed against a rock: back up a little, then try again
+  // pressed against a rock: back up a little, then try again. At the same rock again: a little farther each time
   if(X.back>0){X.back-=d;go=0;br=1;o.rev=1;sx=X.side}
-  else if(X.help&&V<.5&&hv>1.55){X.jam=(X.jam||0)+d;if(X.jam>1.4){X.jam=-1.5-2/g;X.back=1.6+1/g;X.side=X.side>0?-.8:.8}}else X.jam=Math.min(0,X.jam||0);
+  else if((X.help||o.easy&&go&&!br)&&V<.5&&hv>1.55){X.jam=(X.jam||0)+d;if(X.jam>1.4){X.jam=-1.5-2/g;X.jams=Math.hypot(p.x-(X.jx||0),p.z-(X.jz||0))<9?Math.min(4,(X.jams||0)+1):0;X.jx=p.x;X.jz=p.z;X.back=1.6+1/g+X.jams*.9;X.side=X.side>0?-.8:.8}}else X.jam=Math.min(0,X.jam||0);
   // The helper must never leave a child stuck in a ditch. No way forward for 3 seconds: more and more extra hold on the slope, until it is out.
   if(!o.easy||!go&&!(X.back>0))X.tryT=0;else if((X.tryT+=d)>3){const m=Math.hypot(p.x-X.tryX,p.z-X.tryZ);X.boost=clamp(X.boost+(m<4?.4:m>9?-.4:0));X.tryT=0}
   if(!X.tryT){X.tryT=1e-6;X.tryX=p.x;X.tryZ=p.z}
