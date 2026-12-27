@@ -84,6 +84,7 @@ Looked up among them: [98% of the water used again on the space station](https:/
 - **Estimates, not measurements:** how well wheels grip on every world, most of all on ice at -170°C, on Titan and on planets of other stars; how deep wheels sink; the 4 m/s wind on TRAPPIST-1 e.
 
 ## Bent on purpose
+- Hills, dunes and Europa's double ridges are lower and closer together than the real ones, so a rover can cross them. Ground detail smaller than spacecraft have seen on Europa is a guess.
 - The launch coast is simplified and its clouds are made up.
 - Venus and Titan show cloud from orbit, because that is what an eye would see.
 - The engines hold for 0.6 seconds before liftoff. Real rockets hold for longer.
