@@ -45,4 +45,4 @@ People: portraits are `FACES[id]`, faces inside helmets are `HEADS[id]` (`tools/
 Screens: a tap builds the screen again, and `show(id, view)` puts the scroll position and the keyboard focus back. Always end with `show`, and give `view` when two pages share one screen. `tools/scroll_test.cjs` checks it.
 
 ## Before you finish
-Run `tools/build.sh`, `node tools/physics_test.cjs`, `python3 tools/shader_test.py` (after any shader change), `tools/bot.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.
+Run `tools/build.sh`, `node tools/physics_test.cjs`, `node tools/entry_test.cjs`, `python3 tools/shader_test.py` (after any shader change), `tools/bot.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.

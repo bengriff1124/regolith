@@ -74,9 +74,10 @@ const Entry=(()=>{const RE=6371e3,MU=398600e9,BC=360,LD=.32,NOSE=5;
  const step=(o,d,st,easy)=>{d*=o.warp;const n=Math.ceil(d/.2);d/=n;
   for(let i=0;i<n&&!o.done;i++){
    const r=RE+o.h,v=Math.hypot(o.vx,o.vy),rho=1.225*Math.exp(-o.h/7200),D=.5*rho*v*v/BC;let want=st;
-   if((easy&&Math.abs(st)<.1)||o.auto){const Gn=D/G0;
-    want=v>7600?clamp((o.vy<-1?(Gn-3.6)*.7:-1)-(o.vy+30)*.012,-1,1):clamp((Gn-3.4)*.7,-.6,1)}
-   if(D/G0>(easy?6:8.5))want=1;else if(want<0&&easy)want*=.6;
+   // Beginner: the computer flies, and your stick moves the path it aims for: up for thinner air, down for thicker air. So it always answers, and it stays safe.
+   if(easy||o.auto){const Gn=D/G0,k=o.auto?0:st;
+    want=v>7600?clamp((o.vy<-1+k*12?(Gn-3.6+k*1.5)*.7:-1)-(o.vy+30-k*45)*.012,-1,1):clamp((Gn-3.4+k*1.5)*.7,-.6,1);if(want<0)want*=.6}
+   if(D/G0>(easy?6:8.5))want=1;
    o.lift+=(want-o.lift)*Math.min(1,.35*d); // rolling the capsule takes a few seconds
    const L=D*LD*o.lift,g=MU/(r*r),vx=o.vx,vy=o.vy;
    o.vx+=(-D*vx/v-L*vy/v-vx*vy/r)*d;o.vy+=(-D*vy/v+L*vx/v-g+vx*vx/r)*d;
@@ -85,7 +86,10 @@ const Entry=(()=>{const RE=6371e3,MU=398600e9,BC=360,LD=.32,NOSE=5;
    if(o.h>140e3&&o.vy>0){o.skip++;const a=-6.6*DEG,q=Math.min(v,9500);o.h=122e3;o.vx=q*Math.cos(a);o.vy=q*Math.sin(a)}
    if(o.h<7500)o.done=1}
   return o};
- return{make,step,flux,glowT}})();
+ // The safe lane is the path that the computer would fly: height for each speed
+ const lane=w=>{const o=make(w),L=[[o.v,o.h]];o.auto=1;for(let i=0;i<4000&&!o.done;i++){step(o,1/30,0,1);if(i%6===0&&o.v<L[L.length-1][0])L.push([o.v,o.h])}return L};
+ const laneAt=(L,v)=>{for(let i=1;i<L.length;i++)if(L[i][0]<=v){const[a,b]=L[i-1],[c,e]=L[i];return lerp(b,e,clamp((a-v)/(a-c||1)))}return L[L.length-1][1]};
+ return{make,step,flux,glowT,lane,laneAt}})();
 
 // Landing: a lander over the real terrain. It has mass that falls as fuel burns, it turns slowly, and it feels the air and the wind.
 const Lander=(()=>{const M=1500,A=12,VOL=2;let m=null,flame,ch,P; // kg when full, m² of drag area, m³ of air pushed aside
