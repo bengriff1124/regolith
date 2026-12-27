@@ -20,3 +20,11 @@ The cloud map of Earth is our own work, made from noise and simple winds. It is 
 
 Earth's colors and clouds and all of Jupiter are computed by `tools/art/bake_planets.py`.
 - `data_models.js`: rovers, suit, lander, drones, robot and their textures are original work, made by `tools/art/make.py`. No outside files.
+
+## `data/data_faces.js`, `data/data_heads.js` (the people, built by `tools/art/people`)
+| What | Source and licence | Used in |
+|---|---|---|
+| Base mesh, shape targets | MakeHuman, GitHub `makehumancommunity/makehuman`, CC0 1.0 (`LICENSE.ASSETS.md`) | the shape of all eight faces |
+| Skin and eye textures | MakeHuman 1.1.1, from the Ubuntu package `makehuman-data`. The files in that older package carry an AGPL notice. The project has since released its textures as CC0 1.0 and says that renderings made with them are free to use (`LICENSE.md`, parts C and D) | seen in the renderings; the texture files are not in this repository |
+
+Hair, beards, glasses, clothes, radio caps, light and rooms are our own work. The people are invented. Nobody real was used as a reference.
