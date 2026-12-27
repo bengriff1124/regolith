@@ -74,14 +74,14 @@ vec3 gas(vec3 p){float y=p.y,q=length(p.xz),R=uRad,hot=clamp(uP,0.,1.6);
  float front=-.95+q*q/(R*R)*.52; // where the shock stands
  float cap=exp(-pow((y-front-.16)*3.4,2.))*smoothstep(R*1.32,R*.55,q);
  float body=y<2.6?R*(1.16+.05*y):R*(1.29*exp(-(y-2.6)*.42)+.30+.018*y); // the wake: wide, then a neck, then a slow spread
- float e=q/(body*(.86+.3*n)),sheath=exp(-pow((e-.9)*4.,2.))*smoothstep(-.5,.7,y)*exp(-max(y,0.)*.17);
- float wake=exp(-e*e*2.6)*smoothstep(1.8,5.,y)*pow(1.-clamp(y/26.,0.,1.),1.4)*(.45+.9*n2);
+ float e=q/(body*(.86+.3*n)),sheath=smoothstep(R*2.2,R*1.6,q)*exp(-pow((e-.9)*4.,2.))*smoothstep(-.5,.7,y)*exp(-max(y,0.)*.17);
+ float wake=exp(-e*e*2.6)*smoothstep(R*2.2,R*1.5,q)*smoothstep(1.8,5.,y)*pow(1.-clamp(y/26.,0.,1.),1.4)*(.45+.9*n2);
  vec3 cool=vec3(1.,.27,.06),warm=vec3(1.,.55,.30),white=vec3(1.,.80,.78),c=mix(cool,warm,smoothstep(.1,.6,hot));
  vec3 s=mix(c,white,smoothstep(.5,1.4,hot))*cap*3.2;s+=mix(c,vec3(1.,.42,.40),.35)*sheath*1.5;s+=mix(c,vec3(.92,.40,.62),.45)*wake*.85;
  return s*hot;}`,{uRad:{value:r}},[10,16,24][Q.tier]);
  const M=new THREE.Mesh(gasHull(),m);M.frustumCulled=false;M.renderOrder=8;
  // hull from 26 m behind the shield to 1.4 m in front of it
- m.vertexShader=m.vertexShader.replace('p.y*=uHull.z;','p.y=mix(26.,-uHull.z,l);');m.uniforms.uHull.value.set(r*1.6,r*1.6,1.4,1);GAS.push(m);return M}
+ m.vertexShader=m.vertexShader.replace('p.y*=uHull.z;','p.y=mix(26.,-uHull.z,l);');m.uniforms.uHull.value.set(r*2.3,r*2.3,1.4,1);GAS.push(m);return M}
 
 // ----- parts shared by the rocket and the launch site -----
 const SM=(()=>{const M={},f=(k,o)=>M[k]||(M[k]=new THREE.MeshStandardMaterial(o));return{

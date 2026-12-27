@@ -6,7 +6,7 @@ const Space=(()=>{const fg=new THREE.Scene(),bg=new THREE.Scene(),flat=new THREE
  // light that air scatters (per km, at the ground) , how fast it thins out, dust, extra
  const AIR={
   earth:{b:[5.8e-3,13.5e-3,33.1e-3],H:8,m:[3.4e-3,3.4e-3,3.4e-3],Hm:1.5,g:.78,ms:.17,top:95},
-  mars:{b:[2e-4,2e-4,2e-4],H:11,m:[.036,.030,.021],Hm:11,g:.66,ms:.62,al:[1,.83,.58],top:110},
+  mars:{b:[2e-4,2e-4,2e-4],H:11,m:[.034,.031,.026],Hm:11,g:.66,ms:.22,al:[.97,.80,.58],top:110},
   venus:{b:[0,0,0],H:4,m:[.75,.75,.75],Hm:4,g:.72,ms:1.45,al:[.99,.90,.66],top:98},
   titan:{b:[0,0,0],H:40,m:[.030,.036,.046],Hm:44,g:.55,ms:1.25,al:[.98,.68,.28],top:620},
   trap:{b:[4.6e-3,10.7e-3,26e-3],H:9.3,m:[.003,.003,.003],Hm:2,g:.7,ms:.2,top:105}};
@@ -56,7 +56,7 @@ vec4 detail(sampler2D t,vec2 p,float fp,float n){float k=log2(fp*n*.8)*.5,f=frac
  return texture2DLodEXT(t,p/S,max(l,0.))*(1.-f)+texture2DLodEXT(t,p/S*.25,max(l-2.,0.))+texture2DLodEXT(t,p/S*.0625,max(l-4.,0.))*f;}
 #if KIND==5
 // thin clouds drawn at 2.5 km. The map gives the weather, the noise gives the shapes
-float cloud(vec2 p,vec3 N,float fp){p+=9.*(textureLod(uT2,p/173.,max(0.,log2(fp*1.5))).ra-.5)+2.2*(textureLod(uT2,p/31.,max(0.,log2(fp*8.3))).ra-.5);float c=uCp*textureLod(uCl,geo(N),max(0.,log2(fp/19.5))).r;c=mix(c,.30,uQ.w);
+float cloud(vec2 p,vec3 N,float fp){p+=9.*(textureLod(uT2,p/173.,max(0.,log2(fp*1.5))).ra-.5)+2.2*(textureLod(uT2,p/31.,max(0.,log2(fp*8.3))).ra-.5);float c=uCp*textureLod(uCl,geo(N),max(0.,log2(fp/19.5))).r;c=mix(c+.05,.30,uQ.w);
  float a=textureLod(uT2,p/310.+.3,max(0.,log2(fp*256./310.))).g,b=textureLod(uT2,p/67.+.1,max(0.,log2(fp*256./67.))).g,d=textureLod(uT2,p/12.3,max(0.,log2(fp*256./12.3))).g,e=textureLod(uT2,p/2.7,max(0.,log2(fp*256./2.7))).r;
  float n=a*.27+b*.27+d*.26+e*.20;return smoothstep(.50,1.02,c*1.05+.06+(n-.42)*1.35);}
 // the coast around the launch site, in km. x is east. Returns color, and how much is water (a)
@@ -75,14 +75,14 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
  // ---- ground ----
  if(hit){vec3 P=rd*t,N=vec3(P.x,ro+P.y,P.z)/uR,Xt=normalize(vec3(N.y,-N.x,0.)),Zt=normalize(cross(Xt,N));N=normalize(N);float g=max(.05,-dot(rd,N)),fp=max(t*uPx/sqrt(g),2e-6);vec2 p=vec2(uX+uR*atan(N.x,N.y),uR*asin(clamp(N.z,-1.,1.)));vec3 al=uG,Ns=N;float m0=mu0(N);
 #if KIND==0
-  vec4 d=detail(uT1,p,fp,512.);vec3 m=mapAt(N,fp).rgb;al=mix(uG,m,uMp);float old=smoothstep(.02,.22,al.g);vec2 s=(d.rg-1.)*(.55+.55*old);al*=(.84+.16*d.a)*(1.+d.b*.22);Ns=normalize(N-Xt*s.x-Zt*s.y);
-  float ms=mu0(Ns);col=al*.36*uE*(2.2*ms/(ms+g+.05))/PI*smoothstep(0.,.02,m0+.01);
+  vec4 d=detail(uT1,p,fp,512.);vec3 m=mapAt(N,fp).rgb;al=mix(uG,m,uMp);float old=smoothstep(.02,.22,al.g);vec2 s=(d.rg-1.)*(.9+.7*old);al*=(.84+.16*d.a)*(1.+d.b*.22);Ns=normalize(N-Xt*s.x-Zt*s.y);
+  float ms=mu0(Ns);col=al*.95*uE*(2.2*ms/(ms+g+.05))/PI*smoothstep(0.,.02,m0+.01);
 #elif KIND==1
-  vec4 d=detail(uT1,p,fp,512.),w=detail(uT2,p+7.,fp,256.);al=mix(uG,mapAt(N,fp).rgb,uMp)*.62;vec2 s=(d.rg-1.)*.34+vec2(w.b-1.,w.a-1.)*.16;al*=.72+.28*w.r;Ns=normalize(N-Xt*s.x-Zt*s.y);col=al*uE*mu0(Ns)/PI;
+  vec4 d=detail(uT1,p,fp,512.),w=detail(uT2,p+7.,fp,256.);al=mix(uG,mapAt(N,fp).rgb,uMp)*.9;vec2 s=(d.rg-1.)*.62+vec2(w.b-1.,w.a-1.)*.16;al*=.72+.28*w.r;Ns=normalize(N-Xt*s.x-Zt*s.y);col=al*uE*(sunAt(0.,m0)*mu0(Ns)+vec3(.16,.12,.085)*smoothstep(-.1,.4,m0))/PI;
 #elif KIND==3
   vec4 w=detail(uT2,p,fp,256.);al=mix(uG,mapAt(N,fp).rgb,uMp);float dark=1.-smoothstep(.25,.75,al.g);
   // long cracks with a pair of ridges, the most common thing on this ice
-  float k=log2(fp*220.)*.5,f=fract(k),S0=exp2(2.*floor(k));vec2 s=vec2(0.);float r=0.;for(int i=0;i<3;i++){float S1=S0*(i==0?1.:i==1?4.:16.)*4.,wt=i==0?1.-f:i==1?1.:f;vec2 q=p/S1+float(i)*.37;q+=.10*vec2(sin(q.y*2.),cos(q.x*2.6));float e=1./256.;
+  float k=log2(fp*220.)*.5,f=fract(k),S0=exp2(2.*floor(k));vec2 s=vec2(0.);float r=0.;for(int i=0;i<3;i++){float S1=S0*(i==0?1.:i==1?4.:16.)*4.,wt=i==0?1.-f:i==1?1.:f;vec2 q=p/S1+fract(log2(S1)*.137);q+=.10*vec2(sin(q.y*2.),cos(q.x*2.6));float e=1./256.;
    float a=textureLod(uT2,q*vec2(.9,.23),1.).r-.5,ax=textureLod(uT2,(q+vec2(e*2.,0.))*vec2(.9,.23),1.).r-.5,az=textureLod(uT2,(q+vec2(0.,e*4.))*vec2(.9,.23),1.).r-.5,l=exp(-a*a*900.),y=exp(-pow(abs(a)-.035,2.)*3000.);r+=wt*l*.8;s+=wt*y*sign(a)*normalize(vec2(ax-a,az-a)+1e-5)*.36;}
   s+=vec2(w.b-1.,w.a-1.)*.16;al=mix(al,vec3(.42,.27,.17),min(.75,r*(.18+.6*dark)));al*=.88+.12*w.r;Ns=normalize(N-Xt*s.x-Zt*s.y);col=al*.62*uE*(.55*mu0(Ns)+.45*1.6*mu0(Ns)/(mu0(Ns)+g+.1))/PI;
 #elif KIND==5
@@ -115,7 +115,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
  // ---- cloud layer, 2.5 km up. Seen from above or from below ----
  {float hc=uH-2.5,c1=hc*(2.*uR+uH+2.5),q=b*b-c1;if(q>0.){float s=sqrt(q);tc=hc>0.?(b<0.?c1/(-b+s):-1.):(hit?-1.:-b+s);if(tc>0.&&tc<t){vec3 P=rd*tc,N=normalize(vec3(P.x,ro+P.y,P.z));float fp=tc*uPx/sqrt(max(.03,abs(dot(rd,N))));vec2 p=vec2(uX+uR*atan(N.x,N.y),uR*asin(clamp(N.z,-1.,1.)));p.x+=uT*.004;
    ca=cloud(p,N,fp);float far=clamp(fp*1.2,1.1,30.),c2=cloud(p+uS.xz*far,N,fp);ca*=smoothstep(.05,.9,abs(hc));float ms=dot(N,uS),th=clamp(.94+(ca-c2)*1.1-.16*ca,.25,1.45);
-   vec3 sun=sunAt(3.,ms);cc3=hc>0.?uE*(sun*(.20+.75*max(0.,ms))*th+vec3(.10,.13,.18)*smoothstep(-.1,.3,ms))*.86/PI:uE*(sun*mix(1.05,.42,ca)+vec3(.09,.12,.17))*(.72+.4*pow(max(mu,0.),6.))/PI;}else tc=1e9;}}
+   vec3 sun=sunAt(3.,ms);cc3=hc>0.?uE*(sun*(.20+.75*max(0.,ms))*th+vec3(.13,.19,.28)*smoothstep(-.1,.3,ms))*.92/PI:uE*(sun*mix(1.05,.42,ca)+vec3(.09,.12,.17))*(.72+.4*pow(max(mu,0.),6.))/PI;}else tc=1e9;}}
 #endif
 #ifdef AIR
  // ---- air ----
@@ -125,7 +125,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
     if(in0>.5){a*=a;z*=z;m*=m;}else if(hit){a=1.-(1.-a)*(1.-a);z=1.-(1.-z)*(1.-z);m=1.-(1.-m)*(1.-m);}
     float s=t0+L*m,ds=L*(z-a),r=sqrt(ro*ro+2.*b*s+s*s),h=max(0.,r-uR),ms=(uS.y*ro+mu*s)/r;vec2 d=dens(h);vec3 e=uB*d.x+uMi*d.y+1e-7,ts=sunAt(h,ms);
 #if KIND==5
-    e+=vec3(.65e-3,1.88e-3,.085e-3)*max(0.,1.-abs(h-25.)/15.);ts*=exp(-vec3(.012,.032,.0015)/max(.12,ms));
+    e+=vec3(.50e-3,1.0e-3,.085e-3)*max(0.,1.-abs(h-25.)/15.);ts*=exp(-vec3(.008,.014,.0015)/max(.12,ms));
 #endif
     vec2 up=above(h);vec3 soft=exp(-(uB*up.x+uMi*up.y)*(1.-uAl*.86)*1.6)*smoothstep(-.12,.35,ms)*uA.w*.0795775;
     vec3 more=(1.-ts)*smoothstep(-.12,.3,ms)*uA.w*2.2*.0795775;vec3 J=uE*(uB*d.x*(pr*ts+soft+more)+uMi*d.y*uAl*(pm*ts+soft+more*uAl)),k=exp(-e*ds);
@@ -175,7 +175,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
  // ----- once per frame: arms, smoke, falling stage, fire light -----
  function live(h,k){const now=U.uT.value,d=clamp(now-tL,0,.06);tL=now;const F=fl[0],P=F?F.material.uniforms.uP.value:0;if(F){F.visible=P>.015}
   const gl=ship.userData.gl;if(gl){const q=gl.material.uniforms.uP.value;gl.visible=q>.02&&G.E&&!G.E.done;SM.shield.emissiveIntensity=gl.visible?Math.pow(q,1.5)*2.6:0;fire.position.set(0,-2.6,0).applyQuaternion(ship.quaternion);fire.color.set('#ff8a55');fire.intensity=gl.visible?q*60:0;return}
-  if(mode==='climb'){fire.position.set(0,-1.2,0).applyQuaternion(ship.quaternion);fire.color.set('#9fb4ff');fire.intensity=P*(air?14:6);return}
+  if(mode==='climb'){if(F&&w0.rho<.1)F.material.uniforms.uW.value=Math.max(F.material.uniforms.uW.value,.86);fire.position.set(0,-1.2,0).applyQuaternion(ship.quaternion);fire.color.set('#9fb4ff');fire.intensity=P*(air?14:6);return}
   if(mode!=='launch')return;const A=ship.userData.a,up=A.visible;SM.bell.emissive.set('#ff6a2a');SM.bell.emissiveIntensity=P*(up?.8:.35);
   fire.position.set(0,up?-9:33.5,0).applyQuaternion(ship.quaternion);fire.color.set(up?'#ffa35c':'#9fc0ff');fire.intensity=P*(up?2600*Math.exp(-h/9000):40);
   // stage one falls away, slowly turning, while the upper stage coasts clear
@@ -186,7 +186,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   // before launch: cold oxygen boils off and drifts from the vents. At ignition: the trench throws out steam on both sides
   const dy=h-lastH;lastH=h;for(const p of U2.P)p.y-=dy;const full=[.45,.75,1][Q.tier];emit+=d;
   if(P<.02&&near&&h<5){if(emit>.11/full){emit=0;const hi=Math.random()<.5;U2.put(hi?1.9:-1.4,hi?43.6:28.5,hi?.9:1.7,1.6+Math.random(),-.7,.5,.45,1.5,2.4,.5,1,.5);if(Math.random()<.6)U2.put(-1.5,-1.4,2,1.2,-.5,1.4,.6,1.4,2.6,.4,1,.5)}}
-  else if(near&&P>.05&&h<420){const e=.016/full,kq=Math.exp(-h/150);while(emit>e){emit-=e;const s=Math.random()<.5?-1:1,z=s*(16+Math.random()*9),f=(46+Math.random()*50)*(.35+.65*kq);if(Math.random()<.72*kq+.05)U2.put((Math.random()-.5)*7,-h-1.8,z,(Math.random()-.5)*34,4+Math.random()*16,s*f,3+Math.random()*3,13+Math.random()*8,3.4+Math.random()*3,.86,1,1.0,1.7);
+  else if(near&&P>.05&&h<420){const e=.016/full,kq=Math.exp(-h/150);while(emit>e){emit-=e;const s=Math.random()<.86?-1:.6,z=s*(16+Math.random()*9),f=(46+Math.random()*50)*(.35+.65*kq);if(Math.random()<.72*kq+.05)U2.put((Math.random()-.5)*7,-h-1.8,z,(Math.random()-.5)*34,4+Math.random()*16,s*f,3+Math.random()*3,13+Math.random()*8,3.4+Math.random()*3,.86,1,1.0,1.7);
      else if(h<240){const a=Math.random()*TAU,q=8+Math.random()*16;U2.put(Math.cos(a)*3,-h-2,Math.sin(a)*3,Math.cos(a)*q*1.6,1+Math.random()*3,Math.sin(a)*q*1.6,2,7,2.6,.6,.95,1.1,1.2)}}
    // ice shaken off the cold tank
    if(h<120&&Math.random()<.6*full){const a=Math.random()*TAU;U2.put(Math.cos(a)*2.3,14+Math.random()*14,Math.sin(a)*2.3,Math.cos(a)*1.4,-9,Math.sin(a)*1.4,.10+Math.random()*.12,.5,1.1,.9,1.1,.1,-14)}}
