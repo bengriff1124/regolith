@@ -23,6 +23,7 @@ three.js r160 comes from a CDN. There is nothing to install for the game itself.
     node tools/bot.cjs                 # flies a full mission to every site
     node tools/taps.cjs phone          # real taps through a whole mission
     node tools/taps.cjs keys           # the same with mouse and keyboard
+    python3 tools/shader_test.py              # phones refuse some shaders that laptops accept
     tools/site.sh && node tools/offline.cjs   # the public page: offline and updates
     node tools/shot.cjs OUT 390x844 map='d.goMap()'   # pictures
 
