@@ -39,7 +39,7 @@ def dish(m, x, y, z, D=.62, aim=(.35, .8, .5), depth=.34):
     for a in ring(10): m.add(tube([(np.cos(a) * r, h(r) - .012, np.sin(a) * r) for r in np.linspace(.04, D / 2, 6)], .005, 4, 0), 'alu', *c, R=R, detail=1)
     for a in ring(3, .4): m.add(tube([(np.cos(a) * D * .4, h(D * .4), np.sin(a) * D * .4), (np.cos(a) * .02, f, np.sin(a) * .02)], .005, 5), 'plas', *c, R=R)
     m.add(lathe([(0, f - .035), (.03, f - .03), (.022, f), (.028, f + .03), (0, f + .035)], 12), 'dark', *c, R=R)
-    m.add(cyl(.05, .035, .09, 14), 'dark', *(c - R @ A([0, .05, 0])), R=R); m.add(cyl(.032, .032, .13, 12), 'alu', *(c - R @ A([0, .1, 0])), rz=PI / 2)
+    m.add(cyl(.05, .035, .09, 14), 'dark', *(c - R @ A([0, .05, 0])), R=R); e = c - R @ A([0, .1, 0]); m.add(cyl(.032, .032, .13, 12), 'alu', *e, rz=PI / 2); m.add(tube([e, (e + [x, y - .19, z]) / 2 + [0, .01, 0], (x, y - .19, z)], .018, 8, .03), 'dark')
 def camera(m, x, y, z, ry=0, s=1):
     """two eyes on a turning head, wrapped in foil, with sun hoods"""
     R = rot(-.06, ry); f = lambda *p: tuple(R @ (A(p) * s) + [x, y, z])
@@ -299,7 +299,7 @@ def lander():
     m.add(lathe([(0, 1.52), (1.98, 1.52), (2.04, 1.56), (2.04, 1.62), (1.96, 1.66), (0, 1.66)], 8, crease=20), 'alu', ry=PI / 8); m.add(lathe([(0, 2.72), (2.1, 2.72), (2.14, 2.76), (2.14, 2.84), (2.08, 2.88), (0, 2.88)], 8, crease=20), 'grey', ry=PI / 8)
     for i, a in enumerate(O):
         ap = 1.9; w = 1.42; c, s = np.sin(a), np.cos(a); ry = a
-        blanket(m, w, 1.0, .16, 'foil' if i % 2 else ['silver', 'foil', 'black', 'foil'][i // 2], c * 1.82, 2.19, s * 1.82, 0, ry, 0, .045, 40 + i, .13)
+        blanket(m, w, 1.0, .16, 'foil' if i % 2 else ['silver', 'foil', 'black', 'foil'][i // 2], c * 1.82, 2.19, s * 1.82, 0, ry, 0, .045, 40 + i, .16)
         e = a + PI / 8; m.add(tube([(np.sin(e) * 2.0, 1.6, np.cos(e) * 2.0), (np.sin(e) * 2.05, 2.78, np.cos(e) * 2.05)], .045, 8), 'alu')
         if i % 2 == 0 and i: # tanks hang outside in four bays... two big, one pair small
             R = rot(0, a); f = lambda *p: tuple(R @ A(p) + [0, 0, 0])
@@ -319,8 +319,8 @@ def lander():
     for s in (-1, 1): m.add(tube([(s * .2, 1.44, 0), (s * .45, 1.4, .1), (s * .6, 1.52, .12)], .04, 8), 'steel')
     # cabin: a white upright pressure hull with a dome, seams, windows looking down and out
     hull = [(1.2, 2.88), (1.5, 2.95), (1.56, 3.05), (1.56, 4.55)] + [(1.56 * np.cos(t), 4.55 + .92 * np.sin(t)) for t in np.linspace(.12, 1.28, 9)] + [(.44, 5.44)]
-    pr = []; [pr.extend([(p[0], p[1])] if j == 0 or np.linalg.norm(A(p) - hull[j - 1]) < .3 else [tuple(lerp(A(hull[j - 1]), A(p), k / 6)) for k in range(1, 7)]) for j, p in enumerate(hull)]
-    m.add(lathe(pr, 44, crease=30), 'white')
+    pr = []; [pr.extend([(p[0], p[1])] if j == 0 or np.linalg.norm(A(p) - hull[j - 1]) < .3 else [tuple(lerp(A(hull[j - 1]), A(p), k / 3)) for k in range(1, 4)]) for j, p in enumerate(hull)]
+    m.add(lathe(pr, 36, crease=30), 'white')
     for y in (3.05, 3.8, 4.55): m.add(lathe([(1.555, y - .03), (1.585, y - .025), (1.585, y + .025), (1.555, y + .03)], 44), 'alu')
     m.add(lathe([(1.575, 3.42), (1.58, 3.425), (1.58, 3.56), (1.575, 3.565)], 44), 'orange')
     for k in range(10):
@@ -376,10 +376,10 @@ def rotor():
 def robot():
     """a small lab on four splayed legs with wheels; its fan of solar panels is half fallen, its neck has dropped"""
     m = Model(); m.add(lathe([(0, .62), (.4, .62), (.47, .67), (.47, .92), (.42, .98), (0, 1.0)], 10, crease=25), 'white'); 
-    for i in range(10): a = (i + .5) * PI / 5 ; blanket(m, .27, .24, .06, 'quilt' if i % 3 else 'foil', np.sin(a) * .455, .79, np.cos(a) * .455, 0, a, 0, .012, 60 + i, .06)
+    for i in range(10): a = (i + .5) * PI / 5 ; blanket(m, .27, .24, .06, 'quilt' if i % 3 else 'foil', np.sin(a) * .455, .79, np.cos(a) * .455, 0, a, 0, .012, 60 + i, .1)
     for i, (x, z) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
         m.add(cyl(.05, .05, .09, 12), 'dark', x * .36, .72, z * .33); m.add(tube([(x * .36, .74, z * .33), (x * .68, .62, z * .55), (x * .78, .24, z * .66)], .028, 9, .08), 'alu'); cable(m, [(x * .36, .78, z * .33), (x * .69, .66, z * .56), (x * .8, .28, z * .68)], 'cableb', .008)
-        c = (x * .86, .2, z * .66); m.add(lathe([(.19, -.06), (.17, -.08), (.21, -.075), (.215, 0), (.21, .075), (.17, .08), (.19, .06), (.19, -.06)], 22), 'gun', *c, rz=PI / 2); [m.add(box(.16, .014, .02, .003), 'ti', c[0], c[1] + np.cos(a) * .216, c[2] + np.sin(a) * .216, a) for a in ring(18)]
+        c = (x * .86, .2, z * .66); m.add(lathe([(.19, -.06), (.17, -.08), (.21, -.075), (.215, 0), (.21, .075), (.17, .08), (.19, .06), (.19, -.06)], 22), 'gun', *c, rz=PI / 2); [m.add(box(.16, .014, .02, .003), 'ti', c[0], c[1] + np.cos(a) * .216, c[2] + np.sin(a) * .216, a) for a in ring(14)]
         m.add(cyl(.05, .05, .13, 14), 'alu', *c, rz=PI / 2); [m.add(tube([(c[0], c[1], c[2]), (c[0], c[1] + np.cos(a) * .19, c[2] + np.sin(a) * .19)], .01, 5), 'steel') for a in ring(6)]
     for i in range(6):                                                                                       # solar fan
         a = i * PI / 3 + .2; fall = -.1 if i not in (1, 2) else [-1.05, -.55][i - 1]; R = rot(0, a) @ rot(-fall); f = lambda *p: tuple(R @ A(p, float) + rot(0, a) @ A([0, 1.0, .4])); 

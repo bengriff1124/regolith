@@ -39,6 +39,17 @@ A = np.zeros((n * 3, n * 4, 3)); B = np.zeros((n * 3, n * 4))
 for i, (a, b) in enumerate(P): y, x = i // 4 * n, i % 4 * n; A[y:y + n, x:x + n] = a; B[y:y + n, x:x + n] = b
 def uri(a, q):
     f = io.BytesIO(); Image.fromarray(np.uint8(np.clip(a * 255 + .5, 0, 255))).save(f, 'WEBP', quality=q, method=6, use_sharp_yuv=True); print('picture', len(f.getvalue()) // 1024, 'KB'); Image.fromarray(np.uint8(np.clip(a * 255, 0, 255))).save(f'{W}/sheet{a.ndim}.png'); return 'data:image/webp;base64,' + base64.b64encode(f.getvalue()).decode()
-o = {k: [h, base64.b64encode(z).decode()] for k, (h, z) in L.items()}
-js = '// Baked by tools/art/make.py. All shapes and textures are original.\nvar DATA_MODELS=' + json.dumps(dict(m=o, a=uri(A, int(os.environ.get('QA', 62))), b=uri(B, int(os.environ.get('QB', 45)))), separators=(',', ':')) + ';\n'
+ABC = ''.join(chr(c) for c in range(33, 127) if chr(c) not in '"\\<')
+def text(z):                 # base 91: 13 or 14 bits in two letters, 8 percent shorter than base 64
+    b = n = 0; o = []
+    for c in z:
+        b |= c << n; n += 8
+        if n > 13:
+            v = b & 8191; k = 13
+            if v <= 88: v = b & 16383; k = 14
+            b >>= k; n -= k; o.append(ABC[v % 91] + ABC[v // 91])
+    if n: o.append(ABC[b % 91] + ABC[b // 91])
+    return ''.join(o)
+o = {k: [h, text(z)] for k, (h, z) in L.items()}
+js = '// Baked by tools/art/make.py. All shapes and textures are original.\nvar DATA_MODELS=' + json.dumps(dict(m=o, a=uri(A, int(os.environ.get('QA', 62))), b=uri(B, int(os.environ.get('QB', 40)))), separators=(',', ':')) + ';\n'
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/data_models.js'), 'w').write(js); print('total', len(js) // 1024, 'KB')

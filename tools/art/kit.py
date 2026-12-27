@@ -79,7 +79,7 @@ def grid(nu, nv, wrap=False):
 def box(w, h, d, b=.015, seg=1, sub=.22, puff=0, freq=9, seed=0):
     """rounded box; puff blows the faces up like a padded blanket"""
     H = np.array([w, h, d]) / 2; b = min(b, H.min() * .95); ax = []
-    if seg == 1 and not puff and H.max() < .2: return chamfer(H, b)
+    if seg == 1 and not puff and (H.max() < .2 or np.sort(H)[1] < .035): return chamfer(H, b)
     for q in H:
         e = [b * (1 - np.tan(np.pi / 4 * k / seg)) for k in range(seg + 1)][::-1]; n = max(1, int(np.ceil(2 * (q - b) / sub)))
         lo = [-q + x for x in e]; ax.append(np.array(lo[:-1] + list(np.linspace(-q + b, q - b, n + 1)) + [-x for x in lo[:-1]][::-1]))
@@ -174,7 +174,7 @@ class Model:
         v = (part.V[part.F[:, 0]] * part.fn()).sum()          # turn parts that came out inside out
         if v < -1e-9: part.flip()
         part.at(*a, **k); part.m = M[mat] if isinstance(mat, str) else mat; e = np.ptp(part.V, axis=0)
-        if part.m.layer in (0, 3, 5) and (e.max() < .11 or np.sort(e)[1] < .035): part.U = np.zeros_like(part.U) + np.random.rand(2) * 3      # too small to show a texture: one point of it saves many seams
+        if part.m.layer == 5 or part.m.layer == 0 and part.m.slot == 0 or part.m.layer in (0, 3) and (e.max() < .11 or np.sort(e)[1] < .035): part.U = np.zeros_like(part.U) + np.random.rand(2) * 3      # too small to show a texture: one point of it saves many seams
         part.own = uv == 'own' or part.m.layer in (6, 8, 9, 10, 11); part.d = s.detail if detail is None else detail; s.P.append(part); return part
     def build(s):
         out = []
@@ -221,13 +221,13 @@ class Model:
             b = a < .06; a = np.where(b & (w > 0), q / np.maximum(w, 1) * .55, a)
         s.A = a; return s
     def pack(s, meta=None):
-        V, n = s.V, len(s.V); lo = V[:, :3].min(0); hi = V[:, :3].max(0); sc = max((hi - lo).max() / 65535, .0004)
+        V, n = s.V, len(s.V); lo = V[:, :3].min(0); hi = V[:, :3].max(0); sc = max((hi - lo).max() / 65535, .0008)
         dif = lambda a: np.diff(np.concatenate([np.zeros((1, a.shape[1]), np.int64), a.astype(np.int64)]), axis=0).T      # differences, one column after the other
         d8 = lambda a: (dif(a) & 255).astype(np.uint8).tobytes()
         split = lambda x: (x & 255).astype(np.uint8).tobytes() + (x >> 8 & 255).astype(np.uint8).tobytes()
-        P = np.round((V[:, :3] - lo) / sc); N = np.round(V[:, 3:6] * 60); U = np.round(V[:, 6:8] * 1024); q = np.isin(V[:, 12], (0, 1, 2, 3, 5, 7)); U[q] = np.round(U[q] / 6) * 6
+        P = np.round((V[:, :3] - lo) / sc); N = np.round(V[:, 3:6] * 42); U = np.round(V[:, 6:8] * 1024); q = np.isin(V[:, 12], (0, 1, 2, 3, 5, 7)); U[q] = np.round(U[q] / 10) * 10
         if np.abs(U).max() > 32767: print('  texture coordinates too large', np.abs(U).max() / 1024); U = np.clip(U, -32767, 32767)
-        C = np.concatenate([V[:, 9:12], np.round(s.A[:, None] * 63) * 4], 1); Q = np.concatenate([V[:, 12:16], np.round(V[:, 8:9] * 255)], 1)
+        C = np.concatenate([V[:, 9:12], np.round(s.A[:, None] * 42) * 6], 1); Q = np.concatenate([V[:, 12:16], np.round(V[:, 8:9] * 255)], 1)
         T = np.vstack(s.T).ravel(); mx = np.maximum.accumulate(np.concatenate([[-1], T]))[:-1] + 1          # each corner: distance back from the newest point
         body = split(dif(P)) + (N.T.astype(np.int64) & 255).astype(np.uint8).tobytes() + split(dif(U)) + d8(C) + d8(Q) + split((mx - T)[None])
         head = dict(n=n, i=[len(s.T[0]) * 3, len(s.T[1]) * 3], o=[round(float(v), 5) for v in lo], s=float('%.6g' % sc), **(meta or {}))

@@ -33,11 +33,14 @@ const Kit=(()=>{const D=typeof DATA_MODELS==='undefined'?null:DATA_MODELS,made={
     for(let i=0;i<nl+nd;){const s=sym(hc);if(s<16)l[i++]=s;else{const v=s===16?l[i-1]:0;let n=s===16?3+bits(2):s===17?3+bits(3):11+bits(7);while(n--)l[i++]=v}}hl=tree(l.subarray(0,nl));hd=tree(l.subarray(nl))}
    for(;;){const s=sym(hl);if(s<256){out[op++]=s;continue}if(s===256)break;const n=LB[s-257]+bits(LX[s-257]),ds=sym(hd),d=DB[ds]+bits(ds<4?0:(ds>>1)-1);for(let i=0;i<n;i++,op++)out[op]=out[op-d]}}
   return out}
+ // letters back to bytes: two letters hold 13 or 14 bits (base 91)
+ const untext=s=>{const o=new Uint8Array(s.length*.875+2|0),T=new Uint8Array(128);let k=0,b=0,n=0;for(let c=33,i=0;c<127;c++)if(c!==34&&c!==92&&c!==60)T[c]=i++;
+  for(let i=0;i+1<s.length;i+=2){const v=T[s.charCodeAt(i)]+T[s.charCodeAt(i+1)]*91;b|=v<<n;n+=(v&8191)>88?13:14;while(n>7){o[k++]=b&255;b>>>=8;n-=8}}return o};
  // one model as two meshes' worth of geometry: the main shape, and the fine details that far or slow views leave out
- function geo(name){if(made[name])return made[name];const e=D&&D.m[name];if(!e)return null;const[h,b64]=e,s=atob(b64),src=new Uint8Array(s.length);for(let i=0;i<s.length;i++)src[i]=s.charCodeAt(i);
+ function geo(name){if(made[name])return made[name];const e=D&&D.m[name];if(!e)return null;const[h,s]=e,src=untext(s);
   const n=h.n,ni=h.i[0]+h.i[1],raw=inflate(src,n*22+ni*2),mir=h.mir||[0,0],N=n+mir[0],P=new Float32Array(N*3),Nr=new Int8Array(N*4),T=new Float32Array(N*2),C=new Uint8Array(N*4),M=new Uint8Array(N*4);let o=0;
   const wide=(k,f)=>{for(let c=0;c<k;c++){let v=0;const hi=o+n*(k-c)+n*c;for(let i=0;i<n;i++){v=v+(raw[o+i]|raw[o+i+n*k]<<8)&65535;f(i,c,v)}o+=n}o+=n*k};
-  wide(3,(i,c,v)=>{P[i*3+c]=h.o[c]+v*h.s});for(let c=0;c<3;c++,o+=n)for(let i=0;i<n;i++)Nr[i*4+c]=(raw[o+i]<<24>>24)*2.1;
+  wide(3,(i,c,v)=>{P[i*3+c]=h.o[c]+v*h.s});for(let c=0;c<3;c++,o+=n)for(let i=0;i<n;i++)Nr[i*4+c]=(raw[o+i]<<24>>24)*3;
   wide(2,(i,c,v)=>{T[i*2+c]=(v<<16>>16)/1024});const thin=(A,k,at)=>{for(let c=0;c<k;c++,o+=n){let v=0;for(let i=0;i<n;i++)A[i*4+c]=v=v+raw[o+i]&255}};thin(C,4);
   const q=new Uint8Array(n*5);for(let c=0;c<5;c++,o+=n){let v=0;for(let i=0;i<n;i++)q[i*5+c]=v=v+raw[o+i]&255}
   for(let i=0;i<n;i++){M[i*4]=q[i*5]*8+q[i*5+3];M[i*4+1]=q[i*5+1];M[i*4+2]=q[i*5+2];M[i*4+3]=q[i*5+4]}
@@ -62,11 +65,11 @@ const Kit=(()=>{const D=typeof DATA_MODELS==='undefined'?null:DATA_MODELS,made={
    s.fragmentShader='varying vec4 kC,kM;varying vec3 kP;varying vec2 kU;uniform mediump sampler2DArray uKit;uniform vec3 uPaint,uTrim,uDustC;uniform vec4 uDirt;vec4 kT;vec3 kE;float kDust,kBare;\n'+s.fragmentShader
    .replace('#include <color_fragment>',`float kv=floor(kM.x*255.+.5),lay=floor(kv/8.),slot=kv-lay*8.;kT=texture(uKit,vec3(kU,lay));
 if(lay==4.){float al=(kT.a-.5)/max(fwidth(kT.a),.02)+.5;if(al<.4)discard;}
-vec3 kb=slot==1.?uPaint*kC.rgb:slot==2.?uTrim*kC.rgb:kC.rgb*kC.rgb*(kC.rgb*.3+.7);kE=vec3(0.);kBare=0.;
+vec3 kb=slot==1.?uPaint*kC.rgb*.88:slot==2.?uTrim*kC.rgb*.88:kC.rgb*kC.rgb*(kC.rgb*.3+.7);kE=vec3(0.);kBare=0.;
 if(slot>2.5&&slot<5.5){kE=slot==3.?vec3(7.,6.3,5.):slot==4.?vec3(2.6,.12,.03):kb*kT.a*2.2;kb=slot==5.?vec3(.01):kb*.4;}
 if(lay<.5&&slot<3.){float w=kT.a+kM.w*.3*smoothstep(.2,.4,kT.a)+uDirt.z*.2;kBare=smoothstep(.83,.93,w)*step(.5,slot);kb=mix(kb*(.93+.12*kT.b),vec3(.20,.195,.185),kBare);}else if(lay!=4.&&slot!=5.)kb*=kT.a*1.12;
 vec3 kN=inverseTransformDirection(normalize(vNormal),viewMatrix);float kn=texture(uKit,vec3(kP.xz*.9+kP.y*.7,0.)).b*2.-1.,kn2=texture(uKit,vec3(kP.zy*.37+.3,5.)).a;
-kDust=uDirt.x*(.30+.75*smoothstep(.1,.95,kN.y))+uDirt.y*smoothstep(.15,-.75,kP.y);kDust=clamp(kDust*(1.+kn*1.6)+(kn2-.88)*1.5*uDirt.x+(1.-kC.a)*uDirt.x*.35,0.,.93)*uDirt.w;if(slot>2.5)kDust*=.25;
+kDust=uDirt.x*(.30+.75*smoothstep(.1,.95,kN.y))+uDirt.y*smoothstep(.15,-.75,kP.y);kDust=clamp(kDust*(1.+kn*1.6)+(kn2-.88)*1.5*uDirt.x+(1.-kC.a)*uDirt.x*.35,0.,.93)*uDirt.w;if(slot>2.5&&slot<5.5)kDust=0.;else if(slot>5.5)kDust*=.3;
 diffuseColor.rgb=mix(kb,uDustC,kDust);`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(clamp(kM.y+(kT.b-.5)*.55-kBare*.1,.05,1.),.95,kDust);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(kM.z,.7,kBare)*(1.-kDust);')
@@ -129,12 +132,13 @@ if(a<0.||a>life)return;float k=a/life,r=dB.w;
 if(dAir>0.){float K=3.2;p+=v*(1.-exp(-K*a))/K+dW*(a-(1.-exp(-K*a))/K);p.y+=.12*a*(1.-k);r*=1.+4.2*(1.-exp(-1.6*a))+a*.35;vO=dC.x*min(1.,a*9.)*pow(1.-k,1.6);}
 else{p+=v*a;p.y-=.5*dG*a*a;r*=1.+a*1.1;vO=dC.x*min(1.,a*14.)/(1.+a*1.6)*smoothstep(1.,.86,k);}
 vec4 q=viewMatrix*vec4(p,1.);float d=-q.z;if(d<.3)return;vO*=smoothstep(.4,2.2,d);
-float mu=dot(normalize(p-cameraPosition),dSun),sh=texture2D(dN,p.xz/4096.+.5/1024.).b,ph=dAir>0.?.55+1.5*pow(max(mu,0.),6.)+.25*mu*mu:.8+.45*mu*mu;vL=dL*ph*(.12+.88*sh);
+float mu=dot(normalize(p-cameraPosition),dSun),sh=texture2D(dN,p.xz/4096.+.5/1024.).b,ph=dAir>0.?.55+1.5*pow(max(mu,0.),6.)+.25*mu*mu:.8+.45*mu*mu;vL=dL*ph*(.12+.88*sh)*(dAir>0.?1.75:1.2); // fine dust in the air is paler than the ground it came from
 vS=vec2(dC.y,dC.y*7.3+a*.12);gl_PointSize=min(400.,max(1.2,r*dP/d));gl_Position=projectionMatrix*q;}`,
   fragmentShader:`uniform vec3 dC1;uniform mediump float dF;varying vec3 vL;varying float vO;varying vec2 vS;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
 void main(){vec2 c=gl_PointCoord-.5;float d=length(c)*2.;if(d>1.||vO<=0.)discard;float o;
-if(dF>0.){vec2 q=c*3.+vS*9.;float s=n2(q)*.6+n2(q*2.3)*.4;o=smoothstep(1.,.0,d+(s-.5)*.9)*(.6+.6*s);}else{vec2 q=c*11.+vS*31.;o=smoothstep(1.,.25,d)*(.35+1.3*smoothstep(.5,.85,h2(floor(q))));}
+if(dF>0.){vec2 q=c*3.+vS*9.;float s=n2(q)*.55+n2(q*2.3)*.45;o=smoothstep(1.,.1,d+(s-.5)*1.3)*smoothstep(.2,.75,s);}else{vec2 q=c*9.+vS*31.,i=floor(q),f=fract(q)-.5;float g=h2(i),w=fwidth(q.x);f-=(vec2(h2(i+3.),h2(i+7.))-.5)*.5;
+ o=smoothstep(1.,.2,d)*mix(.3+1.5*step(.45,g)*smoothstep(.1+.22*g,.05,length(f)),.62,clamp(w*2.2-.3,0.,1.));}
 gl_FragColor=vec4(dC1*vL,min(1.,vO*o));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -143,7 +147,7 @@ gl_FragColor=vec4(dC1*vL,min(1.,vO*o));
  const one=(x,y,z,vx,vy,vz,s,o,life)=>{A.set([x,y,z,t],i*4);B.set([vx,vy,vz,s],i*4);C.set([o,Math.random(),life],i*3);i=(i+1)%n;put0++};
  return{M,col(c){u.dC1.value.set(c)},put(x,y,z,vx,vy,vz,s=.3,o=.5){const T=Q.tier,r=()=>Math.random()-.5,V=Math.hypot(vx,vz),k=[1,2,4][T];
    if(air){for(let j=0;j<(T>1?2:1);j++)one(x+r()*.25,y+r()*.1,z+r()*.25,vx+r()*.8,vy*.7+r()*.5,vz+r()*.8,s*1.5,o*.62,1.6+Math.random()*2.2)}
-   else for(let j=0;j<k;j++){const q=.55+Math.random()*.75,y1=Math.max(.15,vy*q+r()*.4);one(x+r()*.2,y+r()*.06,z+r()*.2,vx*q+r()*(.5+V*.07),y1,vz*q+r()*(.5+V*.07),s*.55,o*.9,Math.min(9,(y1+Math.sqrt(y1*y1+2*grav*.12))/grav))}},
+   else for(let j=0;j<k;j++){const q=.55+Math.random()*.75,y1=Math.max(.15,vy*q+r()*.4);one(x+r()*.2,y+r()*.06,z+r()*.2,vx*q+r()*(.5+V*.07),y1,vz*q+r()*(.5+V*.07),s*(V>6?1.1:.55),o*(V>6?1.3:.9),Math.min(9,(y1+Math.sqrt(y1*y1+2*grav*.12))/grav))}},
   clear(){for(let k=0;k<n;k++)A[k*4+3]=-1e3;bA.needsUpdate=true;put0=0},
   step(d,gr,isAir){t+=d;if(t>3e3){for(let k=0;k<n;k++)A[k*4+3]-=t;t=0;bA.needsUpdate=true}air=!!isAir;grav=gr;u.dT.value=t;u.dG.value=gr;u.dAir.value=m.uniforms.dF.value=air?1:0;u.dN.value=U.uN.value;u.dP.value=innerHeight*R.getPixelRatio()/Math.tan(cam.fov*DEG/2);
    const w=G.w?Math.min(2.2,G.w.id==='mars'?1.6:.5):0;u.dW.value.set(w,0,w*.4);
@@ -157,13 +161,13 @@ const Tracks=(()=>{const n=1100,g=new THREE.BufferGeometry(),p=new Float32Array(
   vertexShader:'attribute vec3 tU;varying vec3 vT,vW;varying vec2 vD;void main(){vT=tU;vW=position;vec4 q=viewMatrix*vec4(position,1.);vD=vec2(-q.z,0.);gl_Position=projectionMatrix*q;}',
   fragmentShader:`uniform highp sampler2D tN;uniform vec3 tS;uniform float tA,tK;varying vec3 vT,vW;varying vec2 vD;
 float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
-float H(vec2 q,float fine){float w=abs(q.x)+(ns(q*vec2(9.,5.)+vec2(7.,0.))-.5)*.035,in1=smoothstep(.185,.145,w);float h=-.034*in1+.022*exp(-pow((w-.205)/.03,2.));
+float H(vec2 q,float fine){float w=abs(q.x)+(ns(q*vec2(9.,5.)+vec2(7.,0.))-.5)*.035,in1=smoothstep(.185,.145,w);float h=-.034*in1+.013*exp(-pow((w-.205)/.035,2.));
  float v=q.y/.111+abs(q.x)*2.4,f=fract(v);h-=fine*in1*.016*smoothstep(.0,.12,f)*smoothstep(.42,.26,f);h+=(ns(q*38.)-.5)*.006*smoothstep(.27,.17,w)*fine;return h;}
 void main(){vec2 q=vT.xy;float fine=smoothstep(26.,7.,vD.x),e=.006+vD.x*.0009,h=H(q,fine),hx=H(q+vec2(e,0.),fine)-h,hy=H(q+vec2(0.,e),fine)-h;vec2 fw=normalize(vec2(dFdx(vT.y),dFdy(vT.y))+1e-9);
  vec3 px=dFdx(vW),py=dFdy(vW);float a=dFdx(vT.x),b=dFdy(vT.x),c=dFdx(vT.y),d=dFdy(vT.y),D=a*d-b*c;if(abs(D)<1e-12)discard;vec3 X=normalize((px*d-py*c)/D),Y=normalize((py*a-px*b)/D);
  vec4 t=texture2D(tN,vW.xz/4096.+.5/1024.);vec3 N;N.xz=t.rg*2.-1.;N.y=sqrt(max(.05,1.-dot(N.xz,N.xz)));vec3 M=normalize(N-(X*hx+Y*hy)/e);
  float l0=max(dot(N,tS),0.)*t.b,l1=max(dot(M,tS),0.)*t.b,in1=smoothstep(.2,.14,abs(q.x));l1*=1.-in1*.25*(1.-smoothstep(.2,.7,tS.y));
- float r=(l1+tA)/(l0+tA)*mix(1.,.80,in1),o=tK*vT.z*smoothstep(.27,.22,abs(q.x))*smoothstep(160.,90.,vD.x);gl_FragColor=vec4(vec3(clamp(mix(1.,r,o),0.,2.)*.5),1.);}`});
+ float r=(l1+tA)/(l0+tA)*mix(1.,.80,in1),o=tK*vT.z*smoothstep(.268,.19,abs(q.x)+(ns(q*7.)-.5)*.05)*smoothstep(160.,90.,vD.x);gl_FragColor=vec4(vec3(mix(1.,clamp(r,.25,1.45),o)*.5),1.);}`});
  const M=new THREE.Mesh(g,m);M.frustumCulled=false;M.renderOrder=1;scene.add(M);let i=0,run=[0,0],last=[null,null];const hw=.27;
  return{M,clear(){p.fill(0);last=[null,null];pa.needsUpdate=true},put(s,x,z,yaw,on){const L=last[s];if(!on){last[s]=null;return}const wx=Math.cos(yaw)*hw,wz=Math.sin(yaw)*hw;if(!L){last[s]=[x,z,x-wx,z-wz,x+wx,z+wz,0];return}const d=Math.hypot(x-L[0],z-L[1]);if(d<.4)return;if(d>3){last[s]=null;return}
    const k=i++%(n*2),b=k*12,q=[[L[2],L[3]],[L[4],L[5]],[x-wx,z-wz],[x+wx,z+wz]],v0=run[s]%111,v1=v0+d;q.forEach(([a,c],j)=>{p.set([a,Land.h(a,c)+.03,c],b+j*3);uv.set([j&1?hw:-hw,j<2?v0:v1,j<2?L[6]:1],b+j*3)});run[s]=v1;
