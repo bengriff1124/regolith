@@ -76,9 +76,12 @@ const Rig=(()=>{
    for(let i=0;i<3;i++){const a=i*TAU/3;g.add(box(.02,.05,.018,.004),'alu',Math.sin(a)*.045,-.235,Math.cos(a)*.045,0,a,0)}
    const q=Parts();q.add(box(.016,.075,.012,.003),'alu',0,-.035,.012,-.32,0,0).add(box(.015,.06,.010,.003),'steel',0,-.095,.016,.35,0,0).add(box(.017,.022,.012,.004),'black',0,-.122,.004,.5,0,0).add(cyl(.009,.024,14,.002),'gun',0,0,0,0,0,PI2);
    return{body:g.geo(),part:q.geo(),len:.37,at:V(0,-.245,0)}}};
+ // tweezers for things of a few millimetres: two thin steel legs, 10 cm long
+ HEAD.tweeze=()=>{const g=Parts();g.add(cyl(.036,.07,26,.006),'white',0,-.18,0).add(cyl(.038,.014,26,.004),'paint',0,-.16,0).add(cyl(.018,.05,22,.005),'dark',0,-.235,0);
+  const q=Parts();q.add(box(.0050,.062,.0022,.0006),'alu',0,-.031,.0040,.03,0,0).add(box(.0026,.046,.0013,.0003),'steel',0,-.080,.0024,.075,0,0).add(box(.0022,.006,.0010,.0002),'steel',0,-.1025,.0007,.02,0,0);return{body:g.geo(),part:q.geo(),len:.36,at:V(0,-.2545,0)}};
  const heads={};
  function head(k){if(heads[k])return heads[k];parts();const h=HEAD[k](),g=new THREE.Group();g.add(mesh(h.body));g.userData={len:h.len,at:h.at,parts:[]};
-  const n=k==='pick'?3:1;for(let i=0;i<n;i++){const p=new THREE.Object3D();p.position.copy(h.at);if(n>1){p.rotation.y=i*TAU/3;const a=new THREE.Object3D();a.position.z=.045;a.add(mesh(h.part));p.add(a);g.userData.parts.push(a)}else{p.add(mesh(h.part));g.userData.parts.push(p)}g.add(p)}
+  const n=k==='pick'?3:k==='tweeze'?2:1;for(let i=0;i<n;i++){const p=new THREE.Object3D();p.position.copy(h.at);if(n>1){p.rotation.y=i*TAU/n;const a=new THREE.Object3D();a.position.z=n>2?.045:.0012;a.add(mesh(h.part));p.add(a);g.userData.parts.push(a)}else{p.add(mesh(h.part));g.userData.parts.push(p)}g.add(p)}
   if(k==='bottle'){const gl=onLand(new THREE.MeshStandardMaterial({color:'#dfeef2',roughness:.04,metalness:0,transparent:true,opacity:.2,depthWrite:false,envMapIntensity:2.2})),T=new THREE.CylinderGeometry(.029,.029,.104,24,1,true);
    g.userData.fill=[];g.userData.led=[];for(let i=-1;i<2;i++){const f=new THREE.Mesh(new THREE.CylinderGeometry(.0268,.0268,.1,20).translate(0,.05,0),onLand(new THREE.MeshStandardMaterial({transparent:true,roughness:.15,depthWrite:false,envMapIntensity:1})));f.position.set(i*.082,-.333,0);f.renderOrder=5;g.add(f);g.userData.fill.push(f);
     const t=new THREE.Mesh(T,gl);t.position.set(i*.082,-.283,0);t.renderOrder=6;g.add(t);const l=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.004,14).rotateX(PI2),new THREE.MeshBasicMaterial({color:'#222'}));l.position.set(i*.082,-.166,.046);g.add(l);g.userData.led.push(l)}}
