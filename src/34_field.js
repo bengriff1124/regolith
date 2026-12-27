@@ -18,7 +18,7 @@ const Marks=(()=>{let grp=new THREE.Group();scene.add(grp);
   const rare=pick(w.samples.filter(q=>!s.s.includes(q.id)),r);{const[x,z]=spot(380,800);G.pois.push({k:rare,x,z,done:0,rare:1,hidden:1,q:1})}
   for(const p of G.pois){p.m=makeSample(p.k,p.x,p.z);grp.add(p.m)}
   G.marks=L;Colony.build(grp,w)}
- function tick(d){for(const m of G.marks||[])if(m.k==='devil'){m.a+=d*.05;m.x=m.cx[0]+Math.sin(m.a)*70;m.z=m.cx[1]+Math.cos(m.a*1.3)*70;m.y=Land.h(m.x,m.z)+30;m.mesh.position.set(m.x,m.y-31,m.z)}
+ function tick(d){for(const m of G.marks||[])if(m.k==='devil'){m.a+=d*.05;m.x=m.cx[0]+Math.sin(m.a)*(m.r0||70);m.z=m.cx[1]+Math.cos(m.a*1.3)*(m.r0||70);m.y=Land.h(m.x,m.z)+30;m.mesh.position.set(m.x,m.y-31,m.z)}
   const t=G.target,on=t&&(G.mode==='drive'||G.mode==='drone')&&!t.dir;beam.visible=!!on;if(on)beam.position.set(t.x,Land.h(t.x,t.z),t.z)}
  return{build,tick,grp,show(v){grp.visible=v;if(!v)beam.visible=false}}})();
 

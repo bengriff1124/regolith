@@ -23,11 +23,14 @@ Plain scripts, no bundler. `tools/build.sh` joins `src/*.html` and `src/*.js` in
 | 18_light.js, 21_sky.js, 44_view.js | renderer, `Post` (HDR, bloom, film curve), shadows, haze; sky and `LOOK` per world, quality `Q`; cameras and what is drawn |
 | 19_soil.js, 20_land.js, 24_ground.js | close-up soil; terrain, rocks, lakes; boulders, samples, dust devils, plumes |
 | 22_models.js, 23_rocket.js | rovers, suit, lander, drones, dust, tracks; rocket, plumes, capsule, parachutes |
+| 26_pic.js | `Pic`: the film pictures, two for each sample (`MAP`), drawn in code |
+| 33_events.js, 35_tools.js | what happens on the drive (`CAN` per world); the tools for collecting (`KIND` per sample) |
 | 30_flight.js | climb, entry, lander |
 | 32_rover.js, 34_field.js | rover and its way around water; samples, photos, drone |
 | 31_space.js | launch site and planets from orbit |
 | 36_colony.js, 38_galaxy.js | settlements and genes; flying in a galaxy |
 | 40_career.js, 42_learn.js | money, gear, rivals; lesson cards |
+| 46_films.js | `Lab`: the hands-on tests, the film player, reading aloud |
 | 48_howto.js, 49_story.js | help and versions; opening story |
 | 50_app.js | screens, mission flow, cameras, input, loop |
 
@@ -44,5 +47,7 @@ People: portraits are `FACES[id]`, faces inside helmets are `HEADS[id]` (`tools/
 
 Screens: a tap builds the screen again, and `show(id, view)` puts the scroll position and the keyboard focus back. Always end with `show`, and give `view` when two pages share one screen. `tools/scroll_test.cjs` checks it.
 
+A new sample needs two pictures in `Pic.MAP`, and a list in `GAS` or `EL` when its test uses one. `tools/films_sheet.cjs` makes contact sheets, `tools/lab_test.cjs` plays every tool, test and film. Films are split into sentences, so keep `find`, `why` and the idea in short sentences.
+
 ## Before you finish
-Run `tools/build.sh`, `node tools/physics_test.cjs`, `node tools/entry_test.cjs`, `python3 tools/shader_test.py` (after any shader change), `tools/bot.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.
+Run `tools/build.sh`, `node tools/physics_test.cjs`, `node tools/entry_test.cjs`, `python3 tools/shader_test.py` (after any shader change), `tools/bot.cjs`, `tools/lab_test.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.

@@ -117,3 +117,17 @@ Bent on purpose:
 - Kua'kua's star is 16° wide. Its shadows are drawn a little sharper than such a star would give.
 - In flight, stars show next to a sunlit planet. A real camera would not catch both.
 - The air of TRAPPIST-1 e is a guess, so its sky is one too.
+
+## What happens on the drive
+| Event | What is true | Source |
+|---|---|---|
+| Fresh crater | In 2013 a camera on Earth saw a flash on the Moon; a new crater 18 m wide was found there | [NASA](https://svs.gsfc.nasa.gov/11806) |
+| Quakes | Measured on the Moon and Mars (general knowledge). Expected on Europa, never measured there; the game says so, and also for Venus and other stars | [Europa study](https://arxiv.org/abs/1705.03424), [landslides on icy moons](https://www.jpl.nasa.gov/news/icy-moonquakes-surface-shaking-could-trigger-landslides/) |
+| Dust devil cleans the panels | Spirit, March 2005: power up by about half in a day, very likely a dust devil | [Astronomy](https://www.astronomy.com/space-exploration/mars-dust-devil-whisks-spirit-clean/), [NASA](https://science.nasa.gov/photojournal/solar-panel-dust-accumulation-and-cleanings/) |
+| Rain on Titan | drops of up to about 1 cm, falling at about 1.6 m/s | [Lorenz](https://kar.kent.ac.uk/19865/) |
+| Radar echo | rovers on the Moon and Mars carry ground radar | general knowledge |
+
+Bent for fun: these things happen every half minute instead of once in years, and always near you. Rolling rocks only give the rover a bump.
+
+## The lab
+The films show ideas, not measurements: sizes, times and the number of particles are drawn to be seen. The lines in the spectrum test for hydrogen sit at their true places; the others are simplified. The gas analyzer lists only the main gases, evenly spaced, and what comes out of planets of other stars is an idea that fits the data.
