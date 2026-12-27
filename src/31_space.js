@@ -154,7 +154,10 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
  const day=new THREE.Color(),blk=new THREE.Color(0),lit=new THREE.DataTexture(new Uint8Array([128,255,255,255]),1,1);lit.needsUpdate=true;
  const sunT=V3(),v=V3(),v2=V3(),rot=new THREE.Matrix4();
  // small surroundings for reflections: sky above, world below
- function around(k,top,hor,gnd){if(env[k])return env[k];const s=new THREE.Scene(),m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{a:{value:new THREE.Color(top)},b:{value:new THREE.Color(hor)},c:{value:new THREE.Color(gnd)}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ const envA={};
+ // after the graphics were lost: make the reflections again
+ function redo(){for(const k in env){const o=env[k];delete env[k];const t=around(k,...envA[k]);if(fg.environment===o)fg.environment=t}}
+ function around(k,top,hor,gnd){if(env[k])return env[k];envA[k]=[top,hor,gnd];const s=new THREE.Scene(),m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{a:{value:new THREE.Color(top)},b:{value:new THREE.Color(hor)},c:{value:new THREE.Color(gnd)}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:'varying vec3 d;uniform vec3 a,b,c;void main(){float y=normalize(d).y;gl_FragColor=vec4(y>0.?mix(b,a,pow(y,.5)):mix(b,c,smoothstep(0.,-.25,y)),1.);}'});const e=new THREE.Mesh(new THREE.SphereGeometry(5,32,24),m);s.add(e);const p=new THREE.PMREMGenerator(R),t=p.fromScene(s,.02,.1,20);p.dispose();return env[k]=t.texture}
  // smoke trail behind the first stage while the air is thick
  function makeTrail(){const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:U.uT,uA:{value:0},uNo:{value:SpaceTex.noise},uSv:{value:V3()}},
@@ -164,7 +167,8 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }`});const M=new THREE.Mesh(new THREE.CylinderGeometry(1.7,16,330,40,1,true).translate(0,-165-20,0),m);M.renderOrder=5;M.frustumCulled=false;return M}
- function setup(w,obj,flames){const E=!w,launch=E&&!!obj.userData.a;w0=w;const id=E?'earth':w.id,star=w&&w.star,st=(AT[E?(launch?'earth':'home'):id]||[[0,0,90,34]]),[la,lo,az,el]=st[launch||E?0:G.site%st.length];mode=launch?'launch':E?'home':'climb';
+ function setup(w,obj,flames){const sn=Q.tier>1?2048:1024;if(L.shadow.mapSize.x!==sn){L.shadow.mapSize.set(sn,sn);if(L.shadow.map){L.shadow.map.dispose();L.shadow.map=null}}
+ const E=!w,launch=E&&!!obj.userData.a;w0=w;const id=E?'earth':w.id,star=w&&w.star,st=(AT[E?(launch?'earth':'home'):id]||[[0,0,90,34]]),[la,lo,az,el]=st[launch||E?0:G.site%st.length];mode=launch?'launch':E?'home':'climb';
   air=AIR[id]||null;const kind=E?5:star?6:w.kind,mp={earth:2048,moon:2048,mars:1440,europa:1440}[id]||0;quad.material=material(kind,!!air,mp);
   u.uMap.k=mp?id:0;if(mp)map(id);if(E)map('cloud');if(kind<2)u.uT1.value=SpaceTex.relief;u.uT2.value=SpaceTex.noise;u.uR.value=E?6371:w.R;
   if(air){u.uB.value.set(...air.b);u.uMi.value.set(...air.m);u.uAl.value.set(...(air.al||[1,1,1]));u.uA.value.set(air.H,air.Hm,air.g,air.ms*4);u.uAt.value=air.top}
@@ -204,7 +208,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
  function draw(h,Rk,H,skyTop,skyHor,move){const cp=cam.position,gy=mode==='launch'?4:0,hc=Math.max(1e-3,(h+cp.y+gy)/1000);
   // the site frame turns under the ship as it flies on; the Sun stays where it is
   rot.makeRotationZ(-move);u.uM.value.setFromMatrix4(new THREE.Matrix4().multiplyMatrices(M0,rot));u.uS.value.copy(S0).applyAxisAngle(v.set(0,0,1),move);
-  u.uV.value.setFromMatrix4(cam.matrixWorld);cam.updateMatrixWorld();u.uV.value.setFromMatrix4(cam.matrixWorld);const f=Math.tan(cam.fov*DEG/2);u.uF.value.set(f*cam.aspect,f);const sk=[.5,.66,1][Q.tier];u.uPx.value=2*f/Math.max(300,R.domElement.height*sk);
+  u.uV.value.setFromMatrix4(cam.matrixWorld);cam.updateMatrixWorld();u.uV.value.setFromMatrix4(cam.matrixWorld);const f=Math.tan(cam.fov*DEG/2);u.uF.value.set(f*cam.aspect,f);const sk=[.5,.6,.75][Q.tier];u.uPx.value=2*f/Math.max(300,R.domElement.height*sk);
   u.uH.value=hc;const X0=move*u.uR.value;u.uX.value=(X0+cp.x/1000)%16384;const near=mode==='launch'?1-smooth(25,60,Math.abs(X0)):0;u.uQ.value.set(X0+cp.x/1000,cp.z/1000,near,mode==='launch'?1-smooth(25,190,Math.abs(X0)+hc):0);
   if(u.uMap.k){const t=tex[u.uMap.k];u.uMap.value=t.ok?t.t:lit;u.uMp.value=t.ok}if(tex.cloud){u.uCl.value=tex.cloud.ok?tex.cloud.t:lit;u.uCp.value=tex.cloud.ok}
   const a=H?Math.exp(-h/(H*1.25)):0;u.uSt.value=.30*(1-Math.min(1,a*3))*(w0&&(w0.kind===2||w0.kind===4)?smooth(.4,.8,h/1000/air.top):1);
@@ -217,6 +221,8 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   live(h,move);const n0=U.uN.value;U.uN.value=lit;
   // on slower machines the ground and sky are drawn smaller and stretched; the ship stays sharp
   let lo=false;if(sk<1&&HDR){R.getDrawingBufferSize(vs);const x=Math.ceil(vs.x*sk),y=Math.ceil(vs.y*sk);if(!low)low=new THREE.WebGLRenderTarget(x,y,{type:THREE.HalfFloatType,depthBuffer:false});else if(low.width!==x||low.height!==y)low.setSize(x,y);R.setRenderTarget(low);R.render(bg,flat);R.setRenderTarget(null);lo=true}
-  Post.begin();if(lo){up.uniforms.t.value=low.texture;R.render(upS,flat)}else R.render(bg,flat);R.clearDepth();R.render(fg,cam);Post.end();U.uN.value=n0}
- const v2c=new THREE.Color(),E5=()=>!w0,vs=new THREE.Vector2(),upS=new THREE.Scene(),up=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null}},vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});let low=null;{const m=new THREE.Mesh(quad.geometry,up);m.frustumCulled=false;upS.add(m)}
- return{setup,draw,fg,L,map:k=>map(k),get ship(){return ship},get fl(){return fl}}})();
+  up.uniforms.t.value=lo?low.texture:null;back.material=lo?up:quad.material;Post.begin();R.render(fg,cam);Post.end();U.uN.value=n0}
+ const v2c=new THREE.Color(),E5=()=>!w0,vs=new THREE.Vector2(),up=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null}},vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});let low=null;
+ // the backdrop goes first in the same pass as the ship, so the smooth edges are worked out once
+ const back=new THREE.Mesh(quad.geometry,up);back.frustumCulled=false;back.renderOrder=-100;fg.add(back);
+ return{setup,draw,redo,fg,L,map:k=>map(k),get ship(){return ship},get fl(){return fl}}})();
