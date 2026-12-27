@@ -34,4 +34,4 @@ Plain scripts, no bundler. `tools/build.sh` joins `src/*.html` and `src/*.js` in
 `tools/site.sh` adds `site/` (icon, install, offline copy) and makes `_site/`. A push to `main` puts that on GitHub Pages, so `main` must always work.
 
 ## Before you finish
-Run `tools/build.sh`, `tools/bot.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.
+Run `tools/build.sh`, `node tools/physics_test.cjs`, `tools/bot.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.
