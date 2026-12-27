@@ -48,6 +48,7 @@ Gravity, radius and orbits are standard values (general knowledge). Looked up in
 | Gale: iron-rich lumps | [paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC7818385/) |
 | Spirit stuck in soft soil, 2009 | [NASA](https://www.nasa.gov/image-article/spirit-embedded-soft-soil-mars-as-engineers-devise-methods-free-spirit/) |
 | Shackleton: the Sun never climbs above about 1.5° | [NASA](https://svs.gsfc.nasa.gov/4944) |
+| Earth's height in the Moon's sky (worked out: it stands overhead at the middle of the near side and lower toward the edge): about 66° at Tranquility, 32° at the Marius Hills, close to the horizon at the south pole, where it slowly rises and sets | general knowledge, from each site's place on the Moon |
 | Moon pits near 17°C | [NASA](https://www.nasa.gov/solar-system/moon/nasas-lro-finds-lunar-pits-harbor-comfortable-temperatures/) |
 | Plants in Moon soil | [NASA](https://www.nasa.gov/humans-in-space/scientists-grow-plants-in-lunar-soil/) |
 | Electric dust shield, Moon, 2025 | [NASA](https://www.nasa.gov/image-article/nasas-dust-shield-successfully-repels-lunar-regolith-on-moon/) |
@@ -83,7 +84,7 @@ Looked up among them: [98% of the water used again on the space station](https:/
 - **Estimates, not measurements:** how well wheels grip on every world, most of all on ice at -170°C, on Titan and on planets of other stars; how deep wheels sink; the 4 m/s wind on TRAPPIST-1 e.
 
 ## Bent on purpose
-- At Shackleton the Sun stands 9° high, not 1.5°, so that players can see the ground.
+- At Shackleton the Sun stands at its true height, about 1.5°, but shadows are drawn lighter than they would be, so that players can see the ground.
 - Wheels grip better than the Moon cars' did, and the motors are stronger. In Beginner, wheels hold still better on steep ground, and more again when the rover is stuck.
 - On worlds with weak gravity the battery lasts up to a quarter longer.
 - On Europa a plume is drawn although nobody is sure that plumes exist.

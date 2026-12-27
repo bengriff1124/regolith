@@ -10,7 +10,7 @@ const WORLDS=[
  clock:'Battery',why:'Without air, sunlight can heat metal past 120°C while the shade is far below freezing. The battery works hard to keep the rover at a safe temperature.',
  fit:{water:2,air:0,warm:1,shelter:2,energy:4,chem:3},line:'Close to home and full of useful rock, but with no air and no weather.',
  sky:{top:'#000000',hor:'#000000',fog:0,sun:'#fff6e8',sunI:4.6,amb:.1,stars:1,planet:1,pdir:[.10,.40,-1]},sunEl:16,
- sites:[{n:'Shackleton rim',d:'The south pole. The Sun only skims the horizon, and some crater floors never see it.',rate:{water:3,shelter:1,energy:3},s:['ice','soil','seed'],seed:11,craters:260,amp:46,sunEl:9,up:4},
+ sites:[{n:'Shackleton rim',d:'The south pole. The Sun only skims the horizon, and some crater floors never see it.',rate:{water:3,shelter:1,energy:3},s:['ice','soil','seed'],seed:11,craters:260,amp:46,sunEl:1.5,up:4},
   {n:'Sea of Tranquility',d:'A flat plain of old lava, near where people first landed.',rate:{chem:3,energy:2,water:0},s:['soil','basalt','seed'],seed:23,craters:200,amp:16,sunEl:16,up:66},
   {n:'Marius Hills',d:'Low volcanoes, and a deep pit that may open into a lava tunnel.',rate:{shelter:3,chem:2,water:0},s:['tube','basalt','soil'],seed:37,craters:150,amp:34,pit:1,sunEl:16,up:32}],
  marks:['earth','boulder','robot','lander','pit','ridge'],
