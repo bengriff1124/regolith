@@ -145,7 +145,7 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
    T.op=(T.op??1)+(open-(T.op??1))*(1-Math.exp(-d*22));for(const a of u0.parts)a.rotation.x=-.20-.42*T.op;T.gy=(T.gy??y)+(y-(T.gy??y))*(1-Math.exp(-d*30));C.copy(T.hp);C.y=Land.h(C.x,C.z)+T.gy+u0.len;reach(T,C,UP,.5)}};
  const f0=v(),f1=v(),w={sway:0},w9=()=>G.w.g;
 
- function end(){const T=W0;if(!T)return;W0=null;flash.visible=lens.visible=false;if(T.g)T.g.aim.w=0;if(T.fake)scene.remove(T.m);if(T.mu)T.mu.cF.value.w=0;Rover.m.position.copy(T.p1);Rover.m.quaternion.copy(T.q1);SHB[0]=18;zoom(18);stow=T.kd==='laser'?0:1;cd=1;cy=Rover.yaw();back.copy(Rig.now)}
+ function end(){const T=W0;if(!T)return;W0=null;flash.visible=lens.visible=false;if(T.g)T.g.aim.w=0;if(T.fake)scene.remove(T.m);if(T.mu)T.mu.cF.value.w=0;/* back to where the player had stopped, so that nobody has to reverse away from the stone */Rover.p.copy(T.p0);Rover.q.copy(T.q0);Rover.v.set(0,0,0);Rover.m.position.copy(T.p0);Rover.m.quaternion.copy(T.q0);SHB[0]=18;zoom(18);stow=T.kd==='laser'?0:1;cd=1;cy=Rover.yaw();back.copy(Rig.now)}
  const back=v();
  // the camera at the work place. Returns the angle of view
  function look(){const T=W0;if(!T)return 56;const por=innerHeight>innerWidth;const e=1-smooth(0,1,zoomT/zoomN);cam.position.copy(T.cp);if(!por)cam.position.lerp(T.look,T.kd==='drill'||T.kd==='laser'?.1:.24);
