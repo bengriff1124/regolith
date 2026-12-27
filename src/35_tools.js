@@ -98,7 +98,7 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
  // a sharper shadow map around the sample while you work there
  const zoom=n=>{const c=sun.shadow.camera;c.left=c.bottom=-n;c.right=c.top=n;c.updateProjectionMatrix();sun.shadow.normalBias=n<10?.006:.025};
  const spot=(k,lv,used)=>{const L=W0?W0.L:[];let b=null,bd=-1;for(let i=0;i<7;i++){const q=L[hash2(k*7+i,lv,1)*L.length|0];if(!q)continue;let d=9;for(const e of used)d=Math.min(d,e.p.distanceTo(q.p));if(d>bd){bd=d;b=q}}return b};
- const screen=p=>{C.copy(p).project(cam);return[clamp((C.x*.5+.5)*100,9,91),clamp((.5-C.y*.5)*100,16,80)]};
+ const screen=p=>{cam.updateMatrixWorld();C.copy(p).project(cam);return[clamp((C.x*.5+.5)*100,9,91),clamp((.5-C.y*.5)*100,16,80)]};
  const local=(p,o)=>o.copy(p).applyMatrix4(M4.copy(Rover.m.matrixWorld).invert());
  const R1=Math.random,rnd=()=>R1()-.5;
  // powder thrown from one place: in air a small cloud, without air only grains on clean arcs
