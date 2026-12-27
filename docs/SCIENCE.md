@@ -5,11 +5,13 @@ Checked in December 2026. "General knowledge" marks what was not looked up again
 ## Planets of other stars
 | Planet | Used in the game | Source |
 |---|---|---|
-| Proxima b | 11.18 days; at least about 1.1 Earth masses (published values run from about 1.06 to 1.29); about -39°C (234 K) without air. Size and air unknown. The gravity of 10 m/s² assumes a rocky world like Earth | [ESPRESSO 2020](https://arxiv.org/abs/2005.12114), [overview](https://en.wikipedia.org/wiki/Proxima_Centauri_b) |
+| Proxima b | 11.18 days; at least 1.055 ± 0.055 Earth masses (older values run up to 1.29); about -39°C (234 K) without air. Size and air unknown. The gravity of 10 m/s² assumes a rocky world like Earth | [NIRPS 2025](https://www.aanda.org/articles/aa/abs/2025/08/aa53728-25/aa53728-25.html), [ESPRESSO 2020](https://arxiv.org/abs/2005.12114), [overview](https://en.wikipedia.org/wiki/Proxima_Centauri_b) |
 | Its flare in 2019 | more than 14,000 times brighter in far ultraviolet, 7 seconds | [paper](https://arxiv.org/abs/2104.09519), [NRAO](https://public.nrao.edu/news/record-breaking-stellar-flare-from-nearby-star-recorded-in-multiple-wavelengths-for-the-first-time/) |
+| Its other flares | small ones more than once a day | [paper](https://arxiv.org/abs/1907.12580) |
+| Its magnetic field | only a weak hint; the wind of the star could explain it too | [overview](https://earthsky.org/space/closest-rocky-exoplanets-magnetic-fields-proxima-centauri/) |
 | TRAPPIST-1 e | 0.70 Earth masses, 0.92 Earth radii, 8.01 m/s² | [TEPCat](https://www.astro.keele.ac.uk/jkt/tepcat/planets/TRAPPIST-1e.html) |
 | Its air | open question: Webb fits bare rock or a nitrogen-rich air; thick carbon dioxide air is disfavored | [NASA](https://science.nasa.gov/missions/webb/nasa-webb-looks-at-earth-sized-habitable-zone-exoplanet-trappist-1-e), [paper](https://arxiv.org/abs/2509.05407), [MIT](https://eaps.mit.edu/?p=15250) |
-| Kua'kua (LHS 3844 b) | 1.29 Earth radii, 2.37 Earth masses, 11 hour year, day side about 1,000 to 1,040 K | [overview](https://en.wikipedia.org/wiki/LHS_3844_b), [mass 2026](https://arxiv.org/abs/2603.28238) |
+| Kua'kua (LHS 3844 b) | 1.29 Earth radii, 2.37 Earth masses, 11 hour year, day side about 985 to 1,012 K; for the night side there is only an upper limit (at most about 710 K) | [overview](https://en.wikipedia.org/wiki/LHS_3844_b), [mass 2026](https://arxiv.org/abs/2603.28238), [second mass, 2.27](https://arxiv.org/abs/2603.28237), [day side](https://www.mpia.de/news/science/2026-03-lhs3844b), [night side](https://arxiv.org/abs/1908.06834) |
 | Its ground | dark, low-silica rock such as basalt; not like granite; no air, no volcanic gas | [Webb 2026](https://arxiv.org/abs/2605.00100), [Max Planck](https://www.mpg.de/26189037/a-barren-rocky-exoplanet-with-no-protection-from-cosmic-radiation) |
 
 Star sizes in the sky follow from star radius and orbit: Kua'kua's star is about 16° wide, Proxima 1.7°, TRAPPIST-1 2.2°. The orbit sizes and Proxima's radius are general knowledge.
@@ -18,6 +20,7 @@ Star sizes in the sky follow from star radius and orbit: Kua'kua's star is about
 | Topic | Source |
 |---|---|
 | Andromeda, 2.5 million light-years; 50% chance of merging in 10 billion years | [ESA 2025](https://www.esa.int/Science_Exploration/Space_Science/Hubble_and_Gaia_revisit_fate_of_our_galaxy) |
+| Its width, about 152,000 light-years across the bright disk | [overview](https://en.wikipedia.org/wiki/Andromeda_Galaxy) |
 | The star V1, 31.4 days | [NASA](https://science.nasa.gov/missions/hubble/hubble-views-the-star-that-changed-the-universe/) |
 | Its black hole, estimates from 0.6 to 2.3 times 100 million Suns | [Hubble study](https://arxiv.org/abs/astro-ph/0509839) |
 | Ice with ethanol and acetic acid in the Large Magellanic Cloud | [paper 2025](https://arxiv.org/abs/2510.17138) |
@@ -31,14 +34,65 @@ Star sizes in the sky follow from star radius and orbit: Kua'kua's star is about
 ## Fusion and the fold drive
 - True: in December 2022 a fusion experiment gave 3.15 MJ from 2.05 MJ of laser light ([AIP](https://www.aip.org/fyi/2022/national-ignition-facility-achieves-long-sought-fusion-goal)). The whole building used far more, so it was not a power plant.
 - True: a "warp bubble" was published in 1994 as a solution of Einstein's equations. It needs negative energy, and nobody knows how to make that ([overview](https://en.wikipedia.org/wiki/Alcubierre_drive)).
+- True: Voyager 1 would need more than 70,000 years to go as far as the nearest star ([NASA](https://www.nasa.gov/image-article/reaching-stars)).
+- Story: the 9,000 m/s exhaust of the star ships, about twice what the best chemical engines reach.
 - Story: fusion cities in 2061 and the fold drive in 2088.
 
 ## Solar system
-Gravity, pressure, temperature, radius and orbits are standard values (general knowledge). Looked up: MOXIE's 122 g of oxygen, Bennu's amino acids, the "potential biosignature" in Jezero (2025), Europa's plumes still unconfirmed, Venus and phosphine still disputed.
+Gravity, radius and orbits are standard values (general knowledge). Looked up in this round:
+
+| Topic | Source |
+|---|---|
+| Mars: air pressure, air density, mean 214 K, extremes -153 to 20°C. The game uses 0.02 kg/m³, the upper part of the range, because its sites lie low | [fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html), [NASA](https://science.nasa.gov/mars/facts/) |
+| Jezero: the small round grains are volcanic, not the iron "berries" found by Opportunity; perchlorate is there | [NASA](https://science.nasa.gov/blog/spheres-in-the-sand/), [paper](https://ui.adsabs.harvard.edu/abs/2022Sci...378.1105S/abstract) |
+| Gale: iron-rich lumps | [paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC7818385/) |
+| Spirit stuck in soft soil, 2009 | [NASA](https://www.nasa.gov/image-article/spirit-embedded-soft-soil-mars-as-engineers-devise-methods-free-spirit/) |
+| Shackleton: the Sun never climbs above about 1.5° | [NASA](https://svs.gsfc.nasa.gov/4944) |
+| Earth's height in the Moon's sky (worked out: it stands overhead at the middle of the near side and lower toward the edge): about 66° at Tranquility, 32° at the Marius Hills, close to the horizon at the south pole, where it slowly rises and sets | general knowledge, from each site's place on the Moon |
+| Moon pits near 17°C | [NASA](https://www.nasa.gov/solar-system/moon/nasas-lro-finds-lunar-pits-harbor-comfortable-temperatures/) |
+| Plants in Moon soil | [NASA](https://www.nasa.gov/humans-in-space/scientists-grow-plants-in-lunar-soil/) |
+| Electric dust shield, Moon, 2025 | [NASA](https://www.nasa.gov/image-article/nasas-dust-shield-successfully-repels-lunar-regolith-on-moon/) |
+| Titan: wind near 0.3 m/s; perhaps no ocean under the whole surface | [NASA](https://science.nasa.gov/solar-system/the-way-the-wind-blows-on-titan/), [JPL](https://www.jpl.nasa.gov/news/nasa-study-suggests-saturns-moon-titan-may-not-have-global-ocean/) |
+| Huygens landed at 5 to 6 m/s | [ESA](https://www.esa.int/Enabling_Support/Operations/Huygens_lands_in_Titanian_mud) |
+| Selk: models say melted ice could stay liquid for thousands of years | [model](https://arxiv.org/abs/2302.11330) |
+| Europa: the plumes are less certain than once thought | [SwRI 2026](https://www.swri.org/newsroom/press-releases/swri-findings-reconsider-the-existence-of-europa-s-vapor-plumes) |
+| Europa: radiation reaches about 10 to 20 cm down in the worst places | [paper](https://www.nature.com/articles/s41550-018-0499-8) |
+| Conamara and Thera, positions. Jupiter is below the horizon at Thera | [USGS](https://planetarynames.wr.usgs.gov/Feature/1282) |
+| Venus: wind near the ground, below 1 m/s | [paper](https://arxiv.org/abs/1704.05113) |
+| Venera 13 worked for 127 minutes | [overview](https://en.wikipedia.org/wiki/Venera_13) |
+| Venus: 55 km up about 27°C and half of Earth's pressure | [overview](https://en.wikipedia.org/wiki/Atmosphere_of_Venus) |
+| Venus: volcanic change at Maat Mons | [JPL](https://www.jpl.nasa.gov/news/nasas-magellan-data-reveals-volcanic-activity-on-venus/) |
+| Venus: phosphine still disputed | [review](https://arxiv.org/abs/2401.04708) |
+| Venus: the old highlands may be granite-like; not proven | [review](https://arxiv.org/abs/2404.07669) |
+| Bennu's amino acids | [NASA](https://www.nasa.gov/news-release/nasas-asteroid-bennu-sample-reveals-mix-of-lifes-ingredients/) |
+| Microbes grew under light like that of a small red star | [paper](https://arxiv.org/abs/2302.09396) |
+| Moss spores: nine months outside the space station | [Science News](https://www.sciencenews.org/article/moss-spores-survive-nine-months-space) |
+
+Looked up in the round before: MOXIE's 122 g of oxygen, the "potential biosignature" in Jezero (2025).
 
 "Ideas for Earth" are short summaries of real technology or research. Most are general knowledge and worth a second look before use in a classroom.
 
+Looked up among them: [98% of the water used again on the space station](https://www.nasa.gov/missions/station/iss-research/nasa-achieves-water-recovery-milestone-on-international-space-station), [carbon dioxide turned to stone in Iceland](https://ui.adsabs.harvard.edu/abs/2016Sci...352.1312M), [lasers that find methane leaks](https://nist.gov/blogs/taking-measure/detecting-methane-gas-leaks-and-other-pollutants-using-frequency-combs-qa), [Wi-Fi and radio astronomy](https://nma.gov.au/defining-moments/resources/wi-fi), [enzymes from hot springs in the sea](https://en.wikipedia.org/wiki/Vent_DNA_polymerase).
+
+## How things move
+`node tools/physics_test.cjs` compares the game with worked-out answers: orbit speed, free fall, top falling speed, hop time, stopping distance, springs, slopes. `-v` shows every check. No browser is needed.
+
+- Launch: two stages and the rocket equation. The engines ease off when the air pushes hardest and hold the push to 4 g.
+- Coming home: air drag and a little lift, on a capsule with a round nose. The heat number comes from a standard formula (Sutton and Graves).
+- Landing: the lander gets lighter as it burns fuel. In thick air it also floats a little.
+- Driving: weight, grip, slipping, sinking, springs, air drag and wind. The Moon cars were tested on slopes of about 20° ([NASA](https://ntrs.nasa.gov/citations/19730008090), [notes](https://nasa.gov/wp-content/uploads/static/history/alsj/WOTM/WOTM-LRVPerformance.html)).
+- **Estimates, not measurements:** how well wheels grip on every world, most of all on ice at -170°C, on Titan and on planets of other stars; how deep wheels sink; the 4 m/s wind on TRAPPIST-1 e.
+
 ## Bent on purpose
+- Hills, dunes and Europa's double ridges are lower and closer together than the real ones, so a rover can cross them. Ground detail smaller than spacecraft have seen on Europa is a guess.
+- The launch coast is simplified and its clouds are made up.
+- Venus and Titan show cloud from orbit, because that is what an eye would see.
+- The engines hold for 0.6 seconds before liftoff. Real rockets hold for longer.
+- At Shackleton the Sun stands at its true height, about 1.5°, but shadows are drawn lighter than they would be, so that players can see the ground.
+- Wheels grip better than the Moon cars' did, and the motors are stronger. In Beginner, wheels hold still better on steep ground, and more again when the rover is stuck.
+- On worlds with weak gravity the battery lasts up to a quarter longer.
+- On Europa a plume is drawn although nobody is sure that plumes exist.
+- The title picture shows Earth low in the sky. At the landing sites it stands where it should.
 - The ground on planets of other stars is made up. No picture of it exists.
 - Sunlight on those planets is drawn whiter and shadows softer than they would be, so that players can see.
 - On TRAPPIST-1 e the game tries nitrogen air and a sea. On Proxima b it tries bare rock.
@@ -46,3 +100,20 @@ Gravity, pressure, temperature, radius and orbits are standard values (general k
 - The rover drives about three times faster than real ones. Landmarks stand close together.
 - Titan's orbit is 400 km. A real craft would stay above about 1,000 km because of the thick air.
 - Settlements get five years older with every mission. Real gardens on other worlds would take far longer.
+
+## Light, sky and air
+Checked against general knowledge of mission photos and measurements; the numbers sit in `LOOK` in `src/21_sky.js`.
+
+- **Worlds without air:** black sky, one hard sun, and shadows lit only by the ground around them, a few percent as bright as sunlit ground. No stars in the daytime sky: a camera set for sunlit ground cannot see them, as in the Apollo photos.
+- **Shadow edges** follow the width of the sun or star on the sky: 0.53° on the Moon, 0.36° on Mars, 0.1° at Europa, 1.7° at Proxima b, 2.2° at TRAPPIST-1 e.
+- **Mars:** dust makes the sky butterscotch. The same dust scatters blue light forward, so the sky close to the sun looks bluish. The haze matches a dusty day.
+- **Titan:** light comes from the whole orange sky, more from above than from the horizon. No sun disc. Haze and gas hide far hills slowly.
+- **Venus:** so much carbon dioxide that the gas alone scatters blue light away within a few hundred metres and red light within one or two kilometres.
+- **Earth from the Moon** is drawn at its true width of 1.9°, **Jupiter from Europa** at 12°, each with the phase that the sun gives it. Coastlines and Jupiter's belts are at their real latitudes; clouds are made up.
+
+Bent on purpose:
+- Every world is exposed like a photo, so dim Titan and bright Europa both look well lit. The camera opens up in the shade.
+- On Titan and Venus the sky is drawn about half as bright, compared to the ground, as it should be.
+- Kua'kua's star is 16° wide. Its shadows are drawn a little sharper than such a star would give.
+- In flight, stars show next to a sunlit planet. A real camera would not catch both.
+- The air of TRAPPIST-1 e is a guess, so its sky is one too.

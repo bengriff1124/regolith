@@ -20,16 +20,23 @@ Plain scripts, no bundler. `tools/build.sh` joins `src/*.html` and `src/*.js` in
 | 00_page.html | markup, styles, HUD |
 | 10_core.js | helpers, save, sound |
 | 12_worlds.js, 14_stars.js | solar system; other stars and galaxies |
-| 20_land.js, 22_models.js | terrain, sky, rocks; models and dust |
-| 30_flight.js | climb, entry, space view, lander |
+| 18_light.js, 21_sky.js, 44_view.js | renderer, `Post` (HDR, bloom, film curve), shadows, haze; sky and `LOOK` per world, quality `Q`; cameras and what is drawn |
+| 19_soil.js, 20_land.js, 24_ground.js | close-up soil; terrain, rocks, lakes; boulders, samples, dust devils, plumes |
+| 22_models.js, 23_rocket.js | rovers, suit, lander, drones, dust, tracks; rocket, plumes, capsule, parachutes |
+| 30_flight.js | climb, entry, lander |
 | 32_rover.js, 34_field.js | rover and its way around water; samples, photos, drone |
+| 31_space.js | launch site and planets from orbit |
 | 36_colony.js, 38_galaxy.js | settlements and genes; flying in a galaxy |
 | 40_career.js, 42_learn.js | money, gear, rivals; lesson cards |
 | 48_howto.js, 49_story.js | help and versions; opening story |
 | 50_app.js | screens, mission flow, cameras, input, loop |
 
+`data/` holds baked models and maps, made by `tools/art/` (credits in `data/CREDITS.md`). `BRIEF.md` is the brief of the realism team, with the drawing contract and the budgets.
+
 `WORLDS` are places to land. `GALS` are galaxies. `ALL` is both. `G.inGal` is true while flying in a galaxy.
 `window.rego` exposes the game to tests. `regoStop` stops the loop, `regoSkip=N` draws one frame in N.
 
+`tools/site.sh` adds `site/` (icon, install, offline copy) and makes `_site/`. A push to `main` puts that on GitHub Pages, so `main` must always work.
+
 ## Before you finish
-Run `tools/build.sh`, `tools/bot.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.
+Run `tools/build.sh`, `node tools/physics_test.cjs`, `python3 tools/shader_test.py` (after any shader change), `tools/bot.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.

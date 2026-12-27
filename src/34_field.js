@@ -6,17 +6,17 @@ const Marks=(()=>{let grp=new THREE.Group();scene.add(grp);
   const add=(k,x,z,y,rad,o={})=>L.push(Object.assign({k,x,z,y,r:rad},o));
   for(const f of sd.feat)add(f.k,f.x,f.z,Land.h(f.x,f.z)+(f.k==='pit'?20:f.y*.3),f.r);
   add('lander',0,0,Land.h(0,0)+3,4);
-  if(w.sky.planet)add(w.sky.planet===1?'earth':'jupiter',0,0,0,0,{dir:new THREE.Vector3(...w.sky.pdir).normalize(),ang:w.sky.planet===1?.0227:.104});
+  if(w.sky.planet)add(w.sky.planet===1?'earth':'jupiter',0,0,0,0,{dir:new THREE.Vector3(...w.sky.pdir).normalize(),ang:w.sky.planet===1?.0166:.104});
   if(w.sky.rad)add('star',0,0,0,0,{dir:U.uSun.value.clone(),ang:Math.max(w.sky.rad,.02)});
   if(w.marks.includes('boulder')){const[x,z]=spot(180,420),S0=6+r()*4,m=makeBoulder(S0,r()*9|0,GC[w.id][0]);m.position.set(x,Land.h(x,z)+S0*.35,z);grp.add(m);add('boulder',x,z,Land.h(x,z)+S0*.5,S0,{solid:S0*.9})}
   if(w.marks.includes('iceblock'))for(let i=0;i<(s.blocks?9:3);i++){const[x,z]=spot(150,620),S0=6+r()*9,m=makeBoulder(S0,i%3,w.id==='europa'?'#cfe0ea':'#b08a55');m.position.set(x,Land.h(x,z)+S0*.2,z);m.rotation.set(r()*.6,r()*6,r()*.6);m.scale.set(S0*1.3,S0*.8,S0);grp.add(m);add('iceblock',x,z,Land.h(x,z)+S0*.4,S0*1.1,{solid:S0*.95})}
   if(s.plume){const a=.35,x=Math.sin(a)*760,z=-Math.cos(a)*760,m=makeColumn(9,90,420,'#dfeaf4',.12,.55);m.position.set(x,Land.h(x,z)-2,z);grp.add(m);add('plume',x,z,Land.h(x,z)+110,95,{tall:1})}
-  if(w.id==='mars'){const m=makeColumn(3,16,120,'#9a5630',1,1);grp.add(m);add('devil',0,0,0,24,{mesh:m,a:r()*TAU,cx:spot(200,300)})}
+  if(w.id==='mars'){const m=makeColumn(3,16,120,'#f0e6da',1,1);grp.add(m);add('devil',0,0,0,24,{mesh:m,a:r()*TAU,cx:spot(200,300)})}
   {const[x,z]=spot(260,560),m=makeRobot();m.position.set(...at(x,z));m.rotation.y=r()*6;const nn=Land.nor(x,z,new THREE.Vector3());m.rotation.z=-nn.x;m.rotation.x=nn.z;grp.add(m);add('robot',x,z,Land.h(x,z)+1.1,1.6,{solid:.9});G.robot={x,z,done:0,name:'Old robot'}}
   // samples: three kinds at this site, plus one rare find from somewhere else on this world
   G.pois=[];const kinds=s.s.map(id=>w.samples.find(q=>q.id===id));for(let i=0;i<9;i++){const k=kinds[i%3],[x,z]=spot(110+i*22,230+i*70);G.pois.push({k,x,z,done:0,known:Career.on&&hired('geo')||i<3,q:.75+r()*.25})}
   const rare=pick(w.samples.filter(q=>!s.s.includes(q.id)),r);{const[x,z]=spot(380,800);G.pois.push({k:rare,x,z,done:0,rare:1,hidden:1,q:1})}
-  for(const p of G.pois){const m=makeBoulder(p.k.hard>.4?.75:.55,(p.x|0)&1,p.k.c);m.position.set(p.x,Land.h(p.x,p.z)+.12,p.z);m.scale.y*=p.k.hard>.4?.9:.42;const nm=m;for(let i=0;i<4;i++){const c=m.clone(),a=i*1.7;c.scale.multiplyScalar(.3+.1*i);c.position.set(p.x+Math.sin(a)*1.4,0,p.z+Math.cos(a)*1.3);c.position.y=Land.h(c.position.x,c.position.z)+.05;grp.add(c)}grp.add(nm);p.m=nm}
+  for(const p of G.pois){p.m=makeSample(p.k,p.x,p.z);grp.add(p.m)}
   G.marks=L;Colony.build(grp,w)}
  function tick(d){for(const m of G.marks||[])if(m.k==='devil'){m.a+=d*.05;m.x=m.cx[0]+Math.sin(m.a)*70;m.z=m.cx[1]+Math.cos(m.a*1.3)*70;m.y=Land.h(m.x,m.z)+30;m.mesh.position.set(m.x,m.y-31,m.z)}
   const t=G.target,on=t&&(G.mode==='drive'||G.mode==='drone')&&!t.dir;beam.visible=!!on;if(on)beam.position.set(t.x,Land.h(t.x,t.z),t.z)}

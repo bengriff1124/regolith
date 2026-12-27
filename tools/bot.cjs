@@ -1,4 +1,5 @@
 // An automatic player flies whole missions, without drawing. node tools/bot.cjs [world:site ...]   Exits with 1 when something goes wrong.
+// needs a while; see tools/turn.sh when others share the machine
 const {chromium}=require('playwright'),path=require('path'),root=path.join(__dirname,'..');
 (async()=>{let list=process.argv.slice(2);if(!list.length)list=['prox:0','prox:1','prox:2','trap:0','trap:1','trap:2','lhs:0','lhs:1','lhs:2','and:0','lmc:0','m51:0','m87:0','moon:0','moon:1','moon:2','mars:0','mars:1','mars:2','titan:0','titan:1','titan:2','europa:0','europa:1','europa:2','venus:0','venus:1','venus:2'];let bad=0;
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});

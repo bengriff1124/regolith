@@ -7,6 +7,8 @@ A 3D browser game for phones and laptops. You fly for Homeward, a space agency: 
 - **Galaxies:** Andromeda, the Large Magellanic Cloud, the Whirlpool and Messier 87. No planet is confirmed there, so you collect light instead of landing.
 - **Career:** funding, upgrades, crew, rival agencies, a bio lab, and settlements that grow into societies.
 
+**Play it: https://bengriff1124.github.io/regolith/**
+
 ## Build and run
 
     tools/build.sh            # joins src/ into dist/index.html
@@ -14,11 +16,15 @@ A 3D browser game for phones and laptops. You fly for Homeward, a space agency: 
 
 three.js r160 comes from a CDN. There is nothing to install for the game itself.
 
+`tools/site.sh` makes the public site in `_site/`, with an offline copy. A push to `main` puts it on GitHub Pages.
+
 ## Checks (need Playwright)
 
     node tools/bot.cjs                 # flies a full mission to every site
     node tools/taps.cjs phone          # real taps through a whole mission
     node tools/taps.cjs keys           # the same with mouse and keyboard
+    python3 tools/shader_test.py              # phones refuse some shaders that laptops accept
+    tools/site.sh && node tools/offline.cjs   # the public page: offline and updates
     node tools/shot.cjs OUT 390x844 map='d.goMap()'   # pictures
 
 The science, its sources and what is bent on purpose: [docs/SCIENCE.md](docs/SCIENCE.md).

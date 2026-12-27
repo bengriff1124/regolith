@@ -1,0 +1,3 @@
+#!/bin/bash
+# Waits for a free seat, so that at most 3 heavy jobs run at once on a shared machine. tools/turn.sh node tools/shot.cjs ...
+while :; do for i in 1 2 3; do exec 9>/tmp/rego-seat$i; if flock -n 9; then timeout "${T:-170}" "$@"; exit $?; fi; done; sleep 1; done
