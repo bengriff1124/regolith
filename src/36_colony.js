@@ -27,7 +27,7 @@ const Colony=(()=>{const get=id=>(SAVE.career&&SAVE.career.col||{})[id],all=()=>
  const low=c=>Object.keys(NEEDS).reduce((a,k)=>cap(c,k)<cap(c,a)?k:a,'hab');
  const stage=c=>STAGE.filter(s=>c.pop>=s[0]).length-1;
  // five years pass
- function season(){let pay=0;for(const id in all()){const c=all()[id];c.yr+=5;const C=cap(c,low(c)),s0=stage(c),r=.35+.5*c.mood/100;c.pop=Math.max(4,Math.round(c.pop+r*c.pop*(1-c.pop/C)));c.mood=clamp(c.mood+(c.pop>C*.92?-6:2)+(c.b.shield<c.b.hab?-4:1),5,100);
+ function season(){let pay=0;for(const id in all()){const c=all()[id];c.yr+=5;const C=cap(c,low(c)),s0=stage(c),r=.35+.5*c.mood/100;c.pop=Math.max(4,Math.round(c.pop+r*c.pop*(1-c.pop/C)));c.mood=clamp(c.mood+(c.pop>C*.92&&c.b[low(c)]<4?-6:2)+(c.b.shield<c.b.hab?-4:1),5,100);
    if(c.org&&c.org.out)c.green=Math.min(100,c.green+c.org.p*(id==='mars'?6:4));if(!c.ev){const L=EVENTS.map((e,i)=>i).filter(i=>!c.seen.includes(i)&&(!EVENTS[i].at||EVENTS[i].at(W(id))));if(L.length)c.ev=L[(c.yr/5)%L.length]+1}
    const s1=stage(c);if(s1>s0)c.log.unshift(`Year ${c.yr}: it grew into a ${STAGE[s1][1].toLowerCase()}.`);pay+=c.pop*.12+c.trade*3+c.know*2}return Math.round(pay)}
  function choose(id,i){const c=get(id),e=EVENTS[c.ev-1],x=e.o[i][1];c.mood=clamp(c.mood+(x.mood||0),5,100);c.pop+=x.pop||0;c.know+=x.know||0;c.trade+=x.trade||0;if(x.food)c.mood=clamp(c.mood+x.food*.3,5,100);if(x.cul)c.cul.push(x.cul);c.seen.push(c.ev-1);c.ev=null;c.log.unshift(`Year ${c.yr}: ${e.o[i][0].toLowerCase()}.`);c.log.length=Math.min(c.log.length,8);save()}
