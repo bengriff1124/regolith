@@ -45,11 +45,11 @@ const Land=(()=>{
  const walls=(F,t,r0=1450,r1=2050)=>each((k,u,v)=>{const d=far(u,v);if(d>r0)H[k]+=t*smooth(r0,r1,d+F[k]*260)*(.75+.7*F[k])});
  // layered rock: ledges and slopes in turn, with a skirt of fallen stones
  const ledges=(t,n)=>{t=clamp(t);const s=t*n,f=s-Math.floor(s);return t<.3?t*.9:lerp(t,(Math.floor(s)+smooth(.5,1,f))/n,.8)};
- function butte(a,d,R0,t,sd,feat){const[x,z]=place(d,a);stamp(x,z,R0*1.25,(q,e,i,j,k)=>{const w=e*1.25+gn(i/34,j/34,1e4,5+sd)*.2+gn(i/13,j/13,1e4,6)*.06,s=clamp((.98-w)/.55);if(s>.02)put(k,2,Math.max(A[k*4+2],smooth(.1,.4,s)*255));
+ function butte(a,d,R0,t,sd,feat){const[x,z]=place(d,a);stamp(x,z,R0*1.25,(q,e,i,j,k)=>{const w=e*1.25+gn(i/38,j/38,1e4,5+sd)*.15+gn(i/14,j/14,1e4,6)*.05,s=clamp((.98-w)/.42);if(s>.02)put(k,2,Math.max(A[k*4+2],smooth(.1,.4,s)*255));
    if(s>.02&&s<.5)put(k,3,190);return q+t*ledges(s,5)});feat.push({k:'butte',x,z,r:R0*.7,y:t*.5})}
  // long ridges in pairs, as on Europa: two crests with a groove between them. Low places let a rover through
  function pair(a,b,ht,gap,sd,stain){for(let j=0;j<N;j++){const v=j/N,cx=a*v+b+Math.sin(v*TAU*2+sd)*.014+Math.sin(v*TAU*3+sd*2)*.007,g=ht*(.45+.75*smooth(-.35,.35,gn(v*9,sd,9,sd))),wd=gap*Math.sqrt(1+a*a);
-   for(let q=-52;q<=52;q++){const i=Math.floor(cx*N)+q,d=Math.abs((i/N-cx)*P)/wd;if(d>3.4)continue;const k=j*N+(i&M),n=1+.16*gn(i/7,j/7,1e4,sd);
+   for(let q=-52;q<=52;q++){const i=Math.floor(cx*N)+q,d=Math.abs((i/N-cx)*P)/wd;if(d>3.4)continue;const k=j*N+(i&M),n=1+.10*gn(i/11,j/11,1e4,sd)+.12*gn(i/31,j/31,1e4,sd+1);
     H[k]+=g*n*(Math.exp(-((d-1)**2)*2.6)*1.05-.22*Math.exp(-d*d*7));const s=Math.max(Math.exp(-d*d*5)*.9,Math.exp(-((d-2.1)**2)*2)*.75)*stain*255;if(s>A[k*4+2])put(k,2,s);if(d>1.2&&d<2.6)put(k,3,Math.max(A[k*4+3],120))}}}
  // fine parallel ridges in patches, older ones cut by younger ones
  function grooves(F,sets){each((k,u,v)=>{let s=0;for(const[a,b,t,o]of sets){const m=smooth(.02,.3,F[(k+o)&(N*N-1)]);if(m>0){const f=Math.abs(Math.sin((a*u+b*v)*Math.PI+F[k]*3));s=lerp(s,t*(1-f*f*.0-f)*1,m)}}H[k]+=s})}
@@ -57,11 +57,11 @@ const Land=(()=>{
 
  const SITE={
   moon:[
-   (r,F,f)=>{each((k,u,v)=>{H[k]+=F[k]*58;put(k,0,128+F[k]*22)});const[x,z]=place(1120,-.95);crater(x,z,520,.45,.44);hill(1650,.5,620,150,.25);hill(1900,-.2,560,120,.3);craters(r,900,{max:210,steep:.62})},
+   (r,F,f)=>{each((k,u,v)=>{H[k]+=F[k]*58;put(k,0,128+F[k]*22)});const[x,z]=place(1120,-.95);crater(x,z,520,.45,.44);hill(1650,.5,620,150,.25);hill(1900,-.2,560,120,.3);craters(r,3600,{max:210,steep:.62,pow:.5})},
    (r,F,f)=>{each((k,u,v)=>{const q=wrapD(u-.17-.03*Math.sin(v*TAU*2)-.012*Math.sin(v*TAU*5+1))*P;H[k]+=F[k]*13+(q>-150&&q<60?11*smooth(-150,0,q)*(1-smooth(0,60,q))*(.6+F[k]):0);put(k,0,122+F[k]*20)});
-     hill(1950,.2,700,85,.2);craters(r,950,{max:150,steep:.6,fresh:.13})},
+     hill(1950,.2,700,85,.2);craters(r,3000,{max:150,steep:.6,fresh:.09,pow:.5})},
    (r,F,f)=>{each((k,u,v)=>{const q=Math.abs(wrapD(u-.31-.035*Math.sin(v*TAU*2+.6)-.016*Math.sin(v*TAU*5+2))*P);H[k]+=F[k]*20-(q<105?24*(1-smooth(12,105,q))*(.75+F[k]*.5):0);if(q>60&&q<105)put(k,3,130);put(k,0,120+F[k]*24)});
-     for(const[d,a,q,t]of[[640,-.5,300,46],[900,1.4,380,58],[1050,-1.9,340,50],[1300,.3,420,80],[1500,2.8,450,70]])hill(d,a,q,t,.35,1);craters(r,620,{max:120,steep:.6})}],
+     for(const[d,a,q,t]of[[640,-.5,300,46],[900,1.4,380,58],[1050,-1.9,340,50],[1300,.3,420,80],[1500,2.8,450,70]])hill(d,a,q,t,.35,1);craters(r,2200,{max:120,steep:.6,pow:.5})}],
   mars:[
    (r,F,f)=>{const E=field(10,91,4,.55);each((k,u,v)=>{H[k]+=F[k]*11+E[k]*2;put(k,1,(E[k]*.9+.08)*400);put(k,0,128+F[k]*26);
       // the old river delta: a tongue of layered mud with a worn, stepped edge
@@ -100,18 +100,18 @@ const Land=(()=>{
    (r,F,f)=>{const E=field(12,95,4,.5);each((k,u,v)=>{const a=Math.sin((u*11+v*5+F[k]*1.1)*Math.PI),b=Math.sin((u*-6+v*13+F[k]*.9+.3)*Math.PI);
       H[k]+=F[k]*26+30*(1-Math.abs(a))*(.6+F[k]*.7)+15*(1-Math.abs(b))+E[k]*4;const low=smooth(.6,.95,Math.abs(a))*smooth(.5,.9,Math.abs(b));put(k,1,low*200);put(k,0,150-low*50+E[k]*24);put(k,2,(1-Math.abs(a))*110);put(k,3,140*(1-low))});butte(-.45,560,120,40,1,f);butte(.9,840,170,54,2,f)}],
   prox:[
-   (r,F,f)=>{const E=field(9,95,4,.5);each(k=>{H[k]+=F[k]*26+E[k]*3;put(k,1,E[k]*330);put(k,0,126+F[k]*30)});hill(1800,.3,600,120,.35);craters(r,430,{max:140,steep:.42})},
-   (r,F,f)=>{const E=field(9,95,4,.5);each(k=>{H[k]+=F[k]*54+E[k]*4;put(k,1,E[k]*360);put(k,0,126+F[k]*30)});craters(r,330,{max:120,steep:.42});butte(-.45,560,120,42,1,f);butte(.9,840,170,56,2,f)},
-   (r,F,f)=>{const E=field(9,95,4,.5);each(k=>{H[k]+=F[k]*42+E[k]*4;put(k,1,E[k]*330);put(k,0,126+F[k]*30)});craters(r,400,{max:150,steep:.42})}],
+   (r,F,f)=>{const E=field(9,95,4,.5);each(k=>{H[k]+=F[k]*26+E[k]*3;put(k,1,E[k]*330);put(k,0,126+F[k]*30)});hill(1800,.3,600,120,.35);craters(r,1500,{pow:.5,max:140,steep:.42})},
+   (r,F,f)=>{const E=field(9,95,4,.5);each(k=>{H[k]+=F[k]*54+E[k]*4;put(k,1,E[k]*360);put(k,0,126+F[k]*30)});craters(r,1100,{pow:.5,max:120,steep:.42});butte(-.45,560,120,42,1,f);butte(.9,840,170,56,2,f)},
+   (r,F,f)=>{const E=field(9,95,4,.5);each(k=>{H[k]+=F[k]*42+E[k]*4;put(k,1,E[k]*330);put(k,0,126+F[k]*30)});craters(r,1300,{pow:.5,max:150,steep:.42})}],
   trap:[
    (r,F,f)=>{const E=field(9,95,4,.5);each(k=>{H[k]+=F[k]*26+E[k]*5;put(k,1,(E[k]+.05)*340);put(k,0,128+F[k]*30)});craters(r,24,{min:9,max:80,steep:.35,fresh:.02})},
    (r,F,f)=>{const E=field(7,95,5,.5,1);each(k=>{H[k]+=F[k]*52-E[k]*9;put(k,1,-E[k]*300);put(k,0,128+F[k]*30);put(k,3,E[k]>.3?150:0)});craters(r,36,{min:9,max:90,steep:.35,fresh:.02});butte(-.45,560,120,42,1,f);butte(.9,840,170,56,2,f)},
    (r,F,f)=>{const E=field(9,95,4,.5);each(k=>{H[k]+=F[k]*40+E[k]*5;put(k,1,E[k]*340);put(k,0,128+F[k]*30);put(k,2,(F[k]*-1.3-.25)*300)});craters(r,30,{min:9,max:90,steep:.35,fresh:.02})}],
   lhs:[
-   (r,F,f)=>{const E=field(9,95,4,.5);each(k=>{H[k]+=F[k]*32+E[k]*3;put(k,1,E[k]*340);put(k,0,126+F[k]*34)});craters(r,470,{max:150,steep:.36})},
-   (r,F,f)=>{const E=field(9,95,4,.5);each(k=>{H[k]+=F[k]*12+E[k]*2;put(k,1,E[k]*340);put(k,0,122+F[k]*30)});wrinkle(F);craters(r,560,{max:120,steep:.36})},
+   (r,F,f)=>{const E=field(9,95,4,.5);each(k=>{H[k]+=F[k]*32+E[k]*3;put(k,1,E[k]*340);put(k,0,126+F[k]*34)});craters(r,1800,{pow:.5,max:150,steep:.36})},
+   (r,F,f)=>{const E=field(9,95,4,.5);each(k=>{H[k]+=F[k]*12+E[k]*2;put(k,1,E[k]*340);put(k,0,122+F[k]*30)});wrinkle(F);craters(r,2000,{pow:.5,max:120,steep:.36})},
    (r,F,f)=>{const E=field(8,95,5,.5);each(k=>{const q=(F[k]*.8+E[k]*.4+1)*5,n=Math.floor(q),g=q-n,y=hash2(n,3,7);H[k]+=F[k]*50+4*smooth(0,.12,g)-4*g;put(k,0,96+y*60);put(k,1,g<.25||y<.4?230:0);put(k,3,g<.14?230:0)});
-     for(const[d,a,q,t]of[[640,-1.2,260,48],[1500,.2,600,150]])shield(d,a,q,t);craters(r,260,{max:90,steep:.36});butte(-.45,560,120,40,1,f);butte(.9,840,170,54,2,f)}]};
+     for(const[d,a,q,t]of[[640,-1.2,260,48],[1500,.2,600,150]])shield(d,a,q,t);craters(r,900,{pow:.5,max:90,steep:.36});butte(-.45,560,120,40,1,f);butte(.9,840,170,54,2,f)}]};
  // low, long wrinkles where a lava plain was squeezed
  function wrinkle(F){each((k,u,v)=>{for(const[o,s,t]of[[.23,2,7],[.71,3,9]]){const q=wrapD(v-o-.05*Math.sin(u*TAU*s)-.02*Math.sin(u*TAU*(s+3)+o*9))*P;if(q>-140&&q<50)H[k]+=t*smooth(-140,0,q)*(1-smooth(0,50,q))*(.7+F[k])}})}
  // a small, low volcano with a pit on top
@@ -158,15 +158,15 @@ U.uMat=U.uMat||{value:null};
 // Colors of the ground as eyes would see them in white light. Main soil dark and bright, second soil dark and bright, steep faces dark and bright, stain.
 const GROUND={
  moon:['#45433f','#aaa69e','#3f3d3a','#b0aca4','#5a5753','#a5a199','#6b6864'],
- mars:['#4f443a','#ad8965','#40382f','#967555','#635041','#b2906e','#b49679'],
- titan:['#2a1f13','#a98a5f','#1f1509','#5f4424','#4a3820','#97784d','#a08a62'],
+ mars:['#49423b','#a68d75','#3b3631','#8d7764','#5b4d42','#ab9179','#b19a83'],
+ titan:['#2b2825','#a59e93','#1f1c19','#5d544a','#484039','#928879','#a39b8e'],
  europa:['#93a3ad','#f1f3f2','#84746a','#dad4cb','#8fa3b0','#dfe8ec','#9a7860'],
- venus:['#2b2621','#8d7c69','#221e1a','#6b5d50','#3d352d','#8d7b68','#9c8c79'],
+ venus:['#2b2a28','#8d8a85','#242321','#6f6b66','#3d3b38','#8d8983','#9e9a93'],
  prox:['#3a302a','#8d7768','#2c2521','#77665a','#453a33','#8a7566','#94806f'],
  trap:['#332f2b','#90867b','#38322c','#867a6c','#423c36','#8b8075','#c3ced3'],
  lhs:['#1c1a18','#544d47','#181614','#4b443f','#24211e','#5a534c','#5e564f']};
 // One color that stands for each world: thrown dust, the map
-const GC={moon:['#8d8a84','#6d6a66','#a39f98'],mars:['#9b7c5e','#6a584a','#b3936f'],titan:['#6f5535','#4a3820','#a48a62'],europa:['#dbe1e3','#b3bfc7','#8d6248'],venus:['#7d6c5a','#4d4439','#93816d'],prox:['#7b6153','#574339','#947b69'],trap:['#8b8078','#665c56','#a59b92'],lhs:['#4a4643','#302d2b','#645c56']};
+const GC={moon:['#8d8a84','#6d6a66','#a39f98'],mars:['#95806c','#665a4f','#ad9780'],titan:['#6b6257','#474039','#a0978a'],europa:['#dbe1e3','#b3bfc7','#8d6248'],venus:['#77736d','#4b4845','#918c85'],prox:['#7b6153','#574339','#947b69'],trap:['#8b8078','#665c56','#a59b92'],lhs:['#4a4643','#302d2b','#645c56']};
 
 // GLSL shared by the ground and the rocks. If the light specialist's haze exists it is used, otherwise three.js fog stays.
 const LANDFX={
@@ -211,7 +211,7 @@ vec2 wp=vWP.xz;vec3 vv=cameraPosition-vWP;float dst=length(vv);vv/=dst;
 vec4 nt=texture2D(uN,wp/4096.+.5/1024.),mt=texture2D(uMat,wp/4096.+.5/1024.);vec3 gn;gn.xz=nt.rg*2.-1.;gn.y=sqrt(max(.05,1.-dot(gn.xz,gn.xz)));
 vec4 z1=texture2D(uNZ,wp/697.),z2=texture2D(uNZ,wp/83.+.37),z3=texture2D(uNZ,wp/3911.+.6);
 // which soil lies here, and how steep it is
-float kb=smoothstep(.30,.70,mt.g+(z2.x-.5)*.8+(z2.z-.5)*.6),cw=smoothstep(.13,.30,1.-gn.y+(z2.y-.5)*.12);
+float kb=smoothstep(.30,.70,mt.g+(z2.x-.5)*.75+(z2.z-.5)*.3),cw=smoothstep(.13,.30,1.-gn.y+(z2.y-.5)*.12);
 vec2 dx=dFdx(wp),dy=dFdy(wp);float k=z1.a;vec2 wt=wp+uOf;
 vec4 a=kb<.99?tap(uTA,wt/40.,dx/40.,dy/40.,k):vec4(.5),b=kb>.01?tap(uTB,wt/40.+.4,dx/40.,dy/40.,k):vec4(.5);
 vec4 t=mix(a,b,kb);vec2 sl=(t.xy-.5)*2.5;float sh=t.z,tn=t.w;
@@ -221,9 +221,9 @@ float nr=1.-smoothstep(14.,46.,dst);if(nr>0.){vec4 e=uQl>.5?tap(uTM,wp/2.6,dx/2.
 // steep faces are looked at from the side, so nothing is stretched. Layers show there
 vec3 cn=vec3(0);if(cw>.01){bool sx=abs(gn.x)>abs(gn.z);vec2 sp=sx?wp.yx:wp;sp=vec2(sx?wp.y:wp.x,vWP.y*1.6);vec2 ex=dFdx(sp),ey=dFdy(sp);
  vec4 s=textureGrad(uTA,sp/31.,ex/31.,ey/31.);vec2 s2=(s.xy-.5)*2.5;
- float ly=texture2D(uNZ,vec2(sp.x*.0016+.2,vWP.y*.021)).y*.6+texture2D(uNZ,vec2(sp.x*.004+.7,vWP.y*.083)).z*.4;ly=smoothstep(.36,.64,ly);
- vec3 cc=mix(uPal[4],uPal[5],clamp(mix(s.w,ly*.75+s.w*.35,uLy),0.,1.));c=mix(c,cc,cw*.85);sl=mix(sl,vec2(0),cw*.8);
- cn=(sx?vec3(0,s2.y,s2.x):vec3(s2.x,s2.y,0))*cw*.8;cn.y+=(ly-.5)*uLy*cw*.5;sh=mix(sh,sqrt(s.z),cw);}
+ float ly=texture2D(uNZ,vec2(sp.x*.0016+.2,vWP.y*.021)).y*.6+texture2D(uNZ,vec2(sp.x*.004+.7,vWP.y*.083)).z*.4;ly=smoothstep(.40,.58,ly);
+ vec3 cc=mix(uPal[4],uPal[5],clamp(mix(s.w,ly*.85+s.w*.5-.18,uLy),0.,1.));c=mix(c,cc,cw*.85);sl=mix(sl,vec2(0),cw*.8);
+ cn=(sx?vec3(0,s2.y,s2.x):vec3(s2.x,s2.y,0))*cw*.8;cn.y+=(ly-.45)*uLy*cw*.9;sh=mix(sh,sqrt(s.z),cw);}
 // stain, bright rays, slow changes from place to place
 c=mix(c,uPal[6]*(.55+.9*tn),clamp(mt.b*(.25+1.4*z2.y)-.3*(1.-tn),0.,.9));
 c*=mt.r*2.*(.74+.52*z1.x)*(.86+.28*z3.y)*(.9+.2*z2.x);
@@ -246,8 +246,8 @@ c*=mix(1.,nt.a,.55)*(.55+.55*nt.a);diffuseColor.rgb=max(c,vec3(.004));gSpc=mix(.
   show(v){vis=v;L.forEach((l,i)=>l.M.visible=v&&i>=first)}}})();
 
 // Stone colors per world: three rocks and the dust that settles on top
-const STONE={moon:['#8f8b84','#77736d','#a5a098','#7d7a74'],mars:['#6b5a4e','#54473e','#7d6654','#a5835f'],titan:['#a48b66','#8b7350','#b9a27c','#4a371f'],europa:['#e3eaed','#c9d6de','#cdbfb0','#eef0ee'],
- venus:['#7a6a59','#5a4d42','#8c7a67','#5a4c3f'],prox:['#6f5d50','#574840','#85705f','#6d5a4c'],trap:['#7d746b','#5d554d','#948a7f','#80776a'],lhs:['#3c3733','#2b2725','#4c4640','#37322e']};
+const STONE={moon:['#8f8b84','#77736d','#a5a098','#7d7a74'],mars:['#655c54','#504a44','#776759','#9f8770'],titan:['#a59e92','#8c8478','#bab2a5','#494139'],europa:['#e3eaed','#c9d6de','#cdbfb0','#eef0ee'],
+ venus:['#7b7873','#5a5855','#8d8983','#5b5854'],prox:['#6f5d50','#574840','#85705f','#6d5a4c'],trap:['#7d746b','#5d554d','#948a7f','#80776a'],lhs:['#3c3733','#2b2725','#4c4640','#37322e']};
 // How the stones of a world look: sharp, slab, round or ice; how many; and the steepness of the size law (few big, many small)
 const STONES={moon:['sharp',1,.60],mars:['worn',1.5,.60],titan:['round',1.1,.44],europa:['ice',1,.62],venus:['slab',.9,.52],prox:['sharp',1.2,.6],trap:['worn',1.1,.55],lhs:['sharp',1.2,.6]};
 
@@ -262,7 +262,7 @@ om=modelMatrix*instanceMatrix;
 vOP=transformed*vec3(length(om[0].xyz),length(om[1].xyz),length(om[2].xyz));vUp=(om*vec4(transformed,1.)).y;vUp-=hh((om*vec4(transformed,1.)).xz);
 #include <project_vertex>`);
    s.fragmentShader=s.fragmentShader.replace('uniform sampler2D uN;','uniform sampler2D uN;\nuniform highp sampler2D uTM,uTA;uniform highp vec3 uDu,uSo,uSun;uniform float uDa,uPh,uFr;varying vec3 vOP;varying float vUp;\n'+LANDFX.haze()+LANDFX.ph);
-   s.fragmentShader=s.fragmentShader.replace(/float gSun=texture2D\(uN[^;]*;/,`$&
+   s.fragmentShader=s.fragmentShader.replace('float gSun=1.;',`$&
 vec3 q0=normalize(cross(dFdx(vOP),dFdy(vOP))),q1=abs(q0);vec2 ru=q1.y>q1.x&&q1.y>q1.z?vOP.xz:q1.x>q1.z?vOP.zy:vOP.xy;
 vec4 r1=texture2D(uTM,ru/2.1),r2=texture2D(uTM,ru/.55+.3);`)
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>

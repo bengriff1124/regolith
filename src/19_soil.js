@@ -57,19 +57,20 @@ vec2 surf(vec2 u){float h=0.,t=.5,m;vec3 id;
   float a=ripple(u,vec2(9.,19.),1.5,18),b=ripple(u,vec2(61.,128.),4.,19);m=.55+.45*gn(u,4.,22);h=a*.15*m+b*.012+.05*fbm(u,3.,3,.5,23);
   t=.34+.26*a*m+.07*b+.05*fbm(u,30.,4,.6,25);float s1=.5;m=stones(u,150.,.12*(1.-a),.012,.05,.3,43,s1);if(m>.004){h+=m;t=.1+.3*s1;}}
  else if(uK==4){ // Venus: broken flat plates of lava, thin layers, dark soil in the gaps
-  vec2 w=warp(u,11.,.010,5);w+=.0016*vec2(fbm(u,90.,3,.6,71),fbm(u,90.,3,.6,75));float e=plates(w,17.,.95,13,id);vec3 b;float e2=plates(w*1.+.4,43.,.9,14,b);
-  float q=fbm(w,7.,5,.5,15),ly=floor(q*5.)+smoothstep(.0,.16,fract(q*5.));m=smoothstep(-.42,.1,fbm(u,5.,4,.5,16));
-  float sl=.026*id.x+.014*ly+.012*b.x*smoothstep(.45,.6,id.y);sl-=.05*(1.-smoothstep(.006,.045,e))+.02*(1.-smoothstep(.004,.03,e2))*step(.42,id.z);
-  sl=mix(-.03,sl,m)+.004*fbm(u,160.,3,.6,17);float so=-.012+.014*fbm(u,14.,5,.55,18);
-  t=sl>so?.56+.16*(id.y-.5)+.07*(b.y-.5)+.09*fbm(u,30.,5,.6,19):.16+.06*fbm(u,60.,3,.6,20);h=max(sl,so);
-  float s1=.5;e=max(stones(u,64.,.16,.03,.16,.0,44,s1),stones(u,190.,.34*(1.3-m),.012,.05,.05,54,s1));if(e>.004){h+=e;t=.28+.35*s1;}}
+  // the plates split along layers, so their edges are low, ragged steps. Real cracks are few, narrow and broken off
+  vec2 w=warp(u,9.,.016,5);w+=.0022*vec2(fbm(u,80.,4,.65,71),fbm(u,80.,4,.65,75));vec3 b;float e=plates(w,15.,1.,13,id),e2=plates(w*1.+.4,41.,1.,14,b);
+  float q=(fbm(w,6.,6,.55,15)*.55+.42*(id.y-.5)+.16*(b.y-.5)+.75)*5.,f=fract(q),ly=floor(q)+smoothstep(.0,.05,f)*.9+.1*f;
+  float c1=(1.-smoothstep(.0,.004+.022*max(0.,gn(u,11.,81)+.25),e))*smoothstep(-.25,.15,gn(u,13.,82)),c2=(1.-smoothstep(.0,.02,e2))*smoothstep(.05,.35,gn(u,17.,83));
+  float sl=.030*ly-.045*c1-.018*c2+.006*fbm(u,120.,4,.6,17)+.010*fbm(u,30.,4,.5,85),so=.030*(2.1+1.5*fbm(u,5.,6,.55,18))+.008*fbm(u,90.,3,.6,86);
+  t=sl>so?.52+.10*(id.z-.5)+.05*(b.z-.5)+.12*fbm(u,26.,6,.65,19)+.07*(f-.5)-.10*c1:.24+.09*fbm(u,60.,4,.65,20);h=max(sl,so)-.09;
+  float s1=.5;e=max(max(stones(u,30.,.13,.06,.34,.0,46,s1),stones(u,64.,.22,.03,.16,.0,44,s1)),stones(u,190.,.42,.012,.055,.05,54,s1));if(e>.004){h+=e*.7;t=.30+.45*s1;}}
  else if(uK==5){ // rubble and flows: angular pieces of lava on dark soil
   vec2 w=warp(u,9.,.02,6);float r=ridge(w,14.,5,.5,31);h=.05*fbm(u,6.,5,.5,8)+.035*r;t=.27+.12*r+.08*fbm(u,50.,4,.6,26);
   float s1=.5,q=max(max(stones(u,24.,.45,.10,.55,.0,45,s1),stones(u,62.,.5,.05,.24,.05,55,s1)),stones(u,170.,.55,.015,.08,.1,65,s1));if(q>.004){h+=q*1.15;t=.44+.7*(s1-.42);}}
  else if(uK==6){ // Europa: hard ice with fine ridges, narrow cracks and broken pieces
-  vec2 w=warp(u,5.,.02,5);float a=ripple(w,vec2(7.,3.),.5,27),b=ripple(w,vec2(-9.,16.),.6,28),c=ripple(w,vec2(31.,12.),1.1,33);
-  h=.20*pow(a,1.6)+.12*pow(b,1.8)*smoothstep(-.2,.3,gn(u,4.,29))+.035*pow(c,1.5)*smoothstep(-.3,.3,gn(u,5.,30))+.035*ridge(u,14.,6,.55,8);
-  float e=plates(warp(u,20.,.007,9),5.,1.,13,id),cr=(1.-smoothstep(.0,.010,e))*step(.55,id.x);h-=.16*cr;t=.60+.13*fbm(u,12.,7,.65,17)-.22*cr-.12*(1.-a)+.08*c;
+  vec2 w=warp(u,5.,.02,5);float a=ripple(w,vec2(5.,2.),1.1,27)*smoothstep(-.5,.3,gn(u,3.,31)),b=ripple(w,vec2(-7.,11.),1.6,28),c=ripple(w,vec2(31.,12.),2.6,33);
+  h=.17*pow(a,1.6)+.10*pow(b,1.8)*smoothstep(-.1,.4,gn(u,4.,29))+.05*fbm(u,7.,5,.5,34)+.035*pow(c,1.5)*smoothstep(-.3,.3,gn(u,5.,30))+.035*ridge(u,14.,6,.55,8);
+  float e=plates(warp(u,20.,.007,9),5.,1.,13,id),cr=(1.-smoothstep(.001,.003+.007*max(0.,gn(u,11.,84)+.3),e))*smoothstep(-.1,.2,gn(u,7.,83));h-=.10*cr;t=.60+.13*fbm(u,12.,7,.65,17)-.10*cr-.12*(1.-a)+.08*c;
   float s1=.5,q=max(max(stones(u,22.,.22,.08,.6,.0,46,s1),stones(u,56.,.4,.04,.26,.05,56,s1)),stones(u,150.,.45,.015,.08,.1,66,s1));if(q>.004){h+=q;t=.6+.4*s1;}}
  else if(uK==7){ // salt-stained rough ice: knobs, frost and grit
   h=.12*ridge(u,10.,6,.5,9)*.6+.05*fbm(u,30.,4,.55,8);t=.45+.2*fbm(u,9.,6,.6,18);
@@ -99,18 +100,18 @@ vec2 grain(vec2 u){float h=.012*fbm(u,5.,8,.52,1),t=.5+.10*fbm(u,8.,7,.7,11),s1=
  const F1=LIB+FORM+`uniform int uFine;void main(){vec2 r=uFine>0?grain(vUv):surf(vUv);float h=clamp(r.x/uRg+.5,0.,.99998),a=floor(h*255.);
  gl_FragColor=vec4(a/255.,fract(h*255.),clamp(r.y,0.,1.),h);}`;
  // pass 2: slopes, the shadows inside the tile, and hollows
- const F2=LIB+`uniform sampler2D uA;uniform vec3 uS;uniform float uSoft;uniform int uN0;
+ const F2=LIB+`uniform sampler2D uA;uniform vec3 uS;uniform float uSoft,uAx;uniform int uN0;
 float H(vec2 p){vec4 v=texelFetch(uA,ivec2(mod(p,float(uN0))),0);return(v.x+v.y/255.-.5)*uRg;}
 void main(){vec2 p=floor(gl_FragCoord.xy);float n=float(uN0),px=uSz/n,h=H(p);
  vec2 s=vec2(H(p-vec2(1,0))-H(p+vec2(1,0)),H(p-vec2(0,1))-H(p+vec2(0,1)))/(2.*px);
  float el=uS.y/length(uS.xz),lt=1.,d=1.4,j=h3(p,4096.,5).x;vec2 a=normalize(uS.xz);
  for(int i=0;i<36;i++){float q=d*(.9+.2*j);lt=min(lt,(h+q*px*el-H(p+a*q+.5))/(q*px*uSoft+px*.35)+.6);d=d*1.12+.55;}lt=clamp(lt,0.,1.);
  float o=0.;for(int i=0;i<16;i++){float b=float(i)*2.4+j*6.283,r=1.5+float(i)*float(i)*.16;o+=clamp((H(p+vec2(cos(b),sin(b))*r+.5)-h)/(r*px)-.05,0.,1.2);}
- o=1.06/(1.+o*.34);float t=texelFetch(uA,ivec2(p),0).z;gl_FragColor=vec4(clamp(s*.4+.5,0.,1.),lt,clamp(t*o,0.,1.));}`;
+ o=pow(1.06/(1.+o*.34),uAx);float t=texelFetch(uA,ivec2(p),0).z;gl_FragColor=vec4(clamp(s*.4+.5,0.,1.),lt,clamp(t*o,0.,1.));}`;
  const FN=LIB+`void main(){gl_FragColor=clamp(vec4(fbm(vUv,4.,5,.55,1),fbm(vUv,8.,5,.55,11),fbm(vUv,20.,4,.6,21),1.5*gn(vUv,8.,31))*.55+.5,0.,1.);}`;
  const sc=new THREE.Scene(),oc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),me=new THREE.Mesh(new THREE.PlaneGeometry(2,2));me.frustumCulled=false;sc.add(me);
  const mk=(f,u)=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:f,uniforms:u,depthTest:false,depthWrite:false});
- const u1={uSz:{value:1},uRg:{value:1},uK:{value:0},uFine:{value:0}},u2={uSz:u1.uSz,uRg:u1.uRg,uK:u1.uK,uA:{value:null},uS:{value:new THREE.Vector3()},uSoft:{value:.02},uN0:{value:1}};
+ const u1={uSz:{value:1},uRg:{value:1},uK:{value:0},uFine:{value:0}},u2={uSz:u1.uSz,uRg:u1.uRg,uK:u1.uK,uA:{value:null},uS:{value:new THREE.Vector3()},uSoft:{value:.02},uN0:{value:1},uAx:{value:1}};
  const m1=mk(F1,u1),m2=mk(F2,u2),mn=mk(FN,u1);
  const RT=(n,mip,ty)=>new THREE.WebGLRenderTarget(n,n,{wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,depthBuffer:false,generateMipmaps:mip,
   minFilter:mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,anisotropy:ty||1});
@@ -122,7 +123,7 @@ void main(){vec2 p=floor(gl_FragCoord.xy);float n=float(uN0),px=uSz/n,h=H(p);
  // which grounds a world has: [main, second, soft edge of shadows]
  function make(ka,kb,sunRad,lost){const s=U.uSun.value,n=typeof Q!=='undefined'&&Q.tier<1?1024:2048,id=[ka,kb,s.x.toFixed(3),s.y.toFixed(3),n].join();if(id===key&&!lost)return;key=id;st=[ka,kb,sunRad];
   if(!T.nz||lost){T.nz=RT(256,true,4);run(mn,T.nz);U.uNZ.value=T.nz.texture}
-  u2.uS.value.copy(s);u2.uSoft.value=Math.max(.05,sunRad*2.5);
+  u2.uS.value.copy(s);u2.uSoft.value=Math.max(.05,sunRad*2.5);u2.uAx.value=ka===4||ka===8&&kb===9?2.3:1; // under a hazy sky only hollows show the shape
   U.uTA.value=tile('a',n,ka,SA,1.6,0,'h');U.uTH.value=T.h.texture;U.uTB.value=tile('b',1024,kb,SA,1.6,0);U.uTM.value=tile('m',1024,ka,SM,.12,1)}
  for(const k of['uTA','uTB','uTM','uTH','uNZ'])U[k]={value:null};
  return{make,SA,SM,run,mk,RT,redo(){if(st)make(...st,true)}}})();
