@@ -32,8 +32,8 @@ const SpaceTex=(()=>{let relief,noise,puff;
 const GAS_VERT=`varying vec3 vP;varying vec3 vO;uniform vec4 uHull;void main(){vec3 p=position;float l=-p.y;p.xz*=mix(uHull.x,uHull.y,pow(l,uHull.w));p.y*=uHull.z;
  vP=p;vO=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
 const gasMat=(body,u,steps)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,defines:{STEPS:steps},
- uniforms:Object.assign({uT:U.uT,uP:{value:0},uW:{value:0},uNo:{value:SpaceTex.noise},uHull:{value:new THREE.Vector4(1,1,1,1)}},u),vertexShader:GAS_VERT,
- fragmentShader:`varying vec3 vP;varying vec3 vO;uniform float uT,uP,uW,uRad;uniform sampler2D uNo;uniform vec4 uHull;
+ uniforms:Object.assign({uT:U.uT,uP:{value:0},uW:{value:0},uK:{value:1},uNo:{value:SpaceTex.noise},uHull:{value:new THREE.Vector4(1,1,1,1)}},u),vertexShader:GAS_VERT,
+ fragmentShader:`varying vec3 vP;varying vec3 vO;uniform float uT,uP,uW,uRad,uK;uniform sampler2D uNo;uniform vec4 uHull;
 ${body}
 void main(){vec3 rd=normalize(vP-vO);
  // enter and leave the straight cylinder around the hull
@@ -43,7 +43,12 @@ void main(){vec3 rd=normalize(vP-vO);
  bool inside=length(vO.xz)<R&&vO.y<HI&&vO.y>-uHull.z;if(gl_FrontFacing==inside)discard;
  float dt=(t1-t0)/float(STEPS),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 s=vec3(0.);
  for(int i=0;i<STEPS;i++)s+=gas(vO+rd*(t0+dt*(float(i)+j)));
- gl_FragColor=vec4(s*dt,1.);
+ s*=dt*uK;
+#ifdef OCC
+ gl_FragColor=vec4(s,1.-exp(-OCC*dot(s,vec3(.4))/uK));
+#else
+ gl_FragColor=vec4(s,1.);
+#endif
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`});
@@ -60,12 +65,12 @@ vec3 gas(vec3 p){float l=-p.y/uRad,w=uW*uW,L=uHull.z/uRad,q=length(p.xz)/uRad;
  float sp=mix(2.3,5.5,uW),ph=fract(l/sp+.12)-.5,dia=exp(-ph*ph*46.)*exp(-pow(q/.34,2.))*exp(-l*.10)*(1.-smoothstep(.0,.55,uW));
  float cone=exp(-pow(e*1.9,2.))*exp(-l*mix(.10,.55,w)),jac=exp(-pow(e*1.25,4.))*(.35+.95*n2)*fade;
  float skin=exp(-pow((e-.86)*4.2,2.))*fade*w; // the edge of a vacuum plume is a little brighter
- vec3 c=vec3(1.,.80,.62)*cone*mix(4.2,1.5,w)+vec3(1.,.93,1.)*dia*16.;
- c+=mix(vec3(1.,.40,.12),vec3(.95,.52,.36),exp(-l*.12))*jac*2.6*(1.-w);
+ vec3 c=vec3(1.,.80,.62)*cone*mix(6.5,1.7,w)+vec3(1.,.93,1.)*dia*16.;
+ c+=mix(vec3(1.,.40,.12),vec3(.95,.52,.36),exp(-l*.12))*jac*3.6*(1.-w);
  c+=vec3(.34,.44,.85)*(jac*.20+skin*.42)*w/(1.+l*l*.02);
  return c*uP/uRad/(1.+w*(.6+wide*wide*.16));}`,{uRad:{value:r}},[8,12,18][Q.tier]);
  const M=new THREE.Mesh(gasHull(),m),u=m.uniforms;M.frustumCulled=false;M.renderOrder=8;
- M.onBeforeRender=()=>{const w=u.uW.value,L=h*(1.25+w*.5);u.uHull.value.set(r*(1.25+w*.3),r*(1.3+L/r*.03+w*w*(3.2+L/r*.36)),L,.55);u.uHull.value.x=Math.min(u.uHull.value.x,u.uHull.value.y)};GAS.push(m);return M}
+ M.onBeforeRender=()=>{u.uK.value=HDR&&Q.tier?1:.42;const w=u.uW.value,L=h*(1.25+w*.5);u.uHull.value.set(r*(1.25+w*.3),r*(1.3+L/r*.03+w*w*(3.2+L/r*.36)),L,.55);u.uHull.value.x=Math.min(u.uHull.value.x,u.uHull.value.y)};GAS.push(m);return M}
 // Glowing air in front of and behind a capsule. The shield points down (-y). uP: heating.
 // A strong shock stands in front of the shield. The hot gas flows around the edge, closes behind, and leaves a trail.
 function makePlasma(r=1.95){const m=gasMat(`#define HI 26.
@@ -77,11 +82,11 @@ vec3 gas(vec3 p){float y=p.y,q=length(p.xz),R=uRad,hot=clamp(uP,0.,1.6);
  float e=q/(body*(.86+.3*n)),sheath=smoothstep(R*2.2,R*1.6,q)*exp(-pow((e-.9)*4.,2.))*smoothstep(-.5,.7,y)*exp(-max(y,0.)*.17);
  float wake=exp(-e*e*2.6)*smoothstep(R*2.2,R*1.5,q)*smoothstep(1.8,5.,y)*pow(1.-clamp(y/26.,0.,1.),1.4)*(.45+.9*n2);
  vec3 cool=vec3(1.,.20,.04),warm=vec3(1.,.38,.15),white=vec3(1.,.52,.38),c=mix(cool,warm,smoothstep(.1,.6,hot));
- vec3 s=mix(c,white,smoothstep(.5,1.4,hot))*cap*5.;s+=mix(c,vec3(1.,.42,.40),.35)*sheath*1.5;s+=mix(c,vec3(.92,.40,.62),.45)*wake*.85;
+ vec3 s=mix(c,white,smoothstep(.5,1.4,hot))*cap*7.;s+=mix(c,vec3(1.,.30,.16),.4)*sheath*.75;s+=mix(c,vec3(.95,.26,.30),.4)*wake*1.5;
  return s*hot*.24;}`,{uRad:{value:r}},[10,16,24][Q.tier]);
  const M=new THREE.Mesh(gasHull(),m);M.frustumCulled=false;M.renderOrder=8;
  // hull from 26 m behind the shield to 1.4 m in front of it
- m.vertexShader=m.vertexShader.replace('p.y*=uHull.z;','p.y=mix(26.,-uHull.z,l);');m.uniforms.uHull.value.set(r*2.3,r*2.3,1.4,1);GAS.push(m);return M}
+ m.vertexShader=m.vertexShader.replace('p.y*=uHull.z;','p.y=mix(26.,-uHull.z,l);');m.uniforms.uHull.value.set(r*2.3,r*2.3,1.4,1);m.defines.OCC='.55';m.blending=THREE.CustomBlending;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor;M.onBeforeRender=()=>{m.uniforms.uK.value=HDR&&Q.tier?1:.42};GAS.push(m);return M}
 
 // ----- parts shared by the rocket and the launch site -----
 const SM=(()=>{const M={},f=(k,o)=>M[k]||(M[k]=new THREE.MeshStandardMaterial(o));return{

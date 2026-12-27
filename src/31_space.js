@@ -6,7 +6,7 @@ const Space=(()=>{const fg=new THREE.Scene(),bg=new THREE.Scene(),flat=new THREE
  // light that air scatters (per km, at the ground) , how fast it thins out, dust, extra
  const AIR={
   earth:{b:[5.8e-3,13.5e-3,33.1e-3],H:8,m:[3.4e-3,3.4e-3,3.4e-3],Hm:1.5,g:.78,ms:.17,top:95},
-  mars:{b:[2e-4,2e-4,2e-4],H:11,m:[.021,.019,.016],Hm:11,g:.66,ms:.20,al:[.97,.80,.58],top:110},
+  mars:{b:[2e-4,2e-4,2e-4],H:11,m:[.014,.013,.0115],Hm:11,g:.66,ms:.30,al:[.97,.83,.64],top:110},
   venus:{b:[0,0,0],H:4,m:[.75,.75,.75],Hm:4,g:.72,ms:.50,al:[.985,.90,.70],top:98},
   titan:{b:[0,0,0],H:40,m:[.030,.036,.046],Hm:44,g:.55,ms:.42,al:[.97,.62,.22],top:620},
   trap:{b:[4.6e-3,10.7e-3,26e-3],H:9.3,m:[.003,.003,.003],Hm:2,g:.7,ms:.2,top:105}};
@@ -76,7 +76,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
  if(hit){vec3 P=rd*t,N=vec3(P.x,ro+P.y,P.z)/uR,Xt=normalize(vec3(N.y,-N.x,0.)),Zt=normalize(cross(Xt,N));N=normalize(N);float g=max(.05,-dot(rd,N)),fp=max(t*uPx/sqrt(g),2e-6);vec2 p=vec2(uX+uR*atan(N.x,N.y),uR*asin(clamp(N.z,-1.,1.)));vec3 al=uG,Ns=N;float m0=mu0(N);gX=dFdx(P.xz);gY=dFdy(P.xz);float gm=fp*14.;gX*=min(1.,gm/max(1e-9,length(gX)));gY*=min(1.,gm/max(1e-9,length(gY)));
 #if KIND==0
   vec4 d=detail(uT1,p,fp,512.);vec3 m=mapAt(N,fp).rgb;al=mix(uG,m,uMp);float old=smoothstep(.02,.22,al.g);vec2 s=(d.rg-1.)*(.9+.7*old);al*=(.84+.16*d.a)*(1.+d.b*.22);Ns=normalize(N-Xt*s.x-Zt*s.y);
-  float ms=mu0(Ns);col=al*1.35*uE*(2.2*ms/(ms+g+.05))/PI*smoothstep(0.,.02,m0+.01);
+  float ms=mu0(Ns);al=pow(max(al,1e-4),vec3(.72))*1.05;col=al*uE*(2.9*ms/(ms+g+.45))/PI*smoothstep(0.,.02,m0+.01);
 #elif KIND==1
   vec4 d=detail(uT1,p,fp,512.),w=detail(uT2,p+7.,fp,256.);al=mix(uG,mapAt(N,fp).rgb,uMp);al*=.55+1.5*al.g;vec2 s=(d.rg-1.)*.62+vec2(w.b-1.,w.a-1.)*.16;al*=.72+.28*w.r;Ns=normalize(N-Xt*s.x-Zt*s.y);col=al*uE*(sunAt(0.,m0)*mu0(Ns)+vec3(.16,.12,.085)*smoothstep(-.1,.4,m0))/PI;
 #elif KIND==3
@@ -166,7 +166,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
     }`});const M=new THREE.Mesh(new THREE.CylinderGeometry(1.7,16,330,40,1,true).translate(0,-165-20,0),m);M.renderOrder=5;M.frustumCulled=false;return M}
  function setup(w,obj,flames){const E=!w,launch=E&&!!obj.userData.a;w0=w;const id=E?'earth':w.id,star=w&&w.star,st=(AT[E?(launch?'earth':'home'):id]||[[0,0,90,34]]),[la,lo,az,el]=st[launch||E?0:G.site%st.length];mode=launch?'launch':E?'home':'climb';
   air=AIR[id]||null;const kind=E?5:star?6:w.kind,mp={earth:2048,moon:2048,mars:1440,europa:1440}[id]||0;quad.material=material(kind,!!air,mp);
-  u.uMap.k=mp?id:0;if(mp)map(id);if(E)map('cloud');u.uT1.value=SpaceTex.relief;u.uT2.value=SpaceTex.noise;u.uR.value=E?6371:w.R;
+  u.uMap.k=mp?id:0;if(mp)map(id);if(E)map('cloud');if(kind<2)u.uT1.value=SpaceTex.relief;u.uT2.value=SpaceTex.noise;u.uR.value=E?6371:w.R;
   if(air){u.uB.value.set(...air.b);u.uMi.value.set(...air.m);u.uAl.value.set(...(air.al||[1,1,1]));u.uA.value.set(air.H,air.Hm,air.g,air.ms*4);u.uAt.value=air.top}
   u.uG.value.set(E?'#22384a':star?GND[id][0]:({moon:'#7c7a75',mars:'#a5764f',europa:'#cfccc4',venus:'#8a6a48',titan:'#7a5a30'})[id]);
   // the frame of the site: x along the flight, y up, z to the right of it
