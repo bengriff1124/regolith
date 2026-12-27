@@ -50,7 +50,7 @@ Gravity, pressure, temperature, radius and orbits are standard values (general k
 ## Light, sky and air
 Checked against general knowledge of mission photos and measurements; the numbers sit in `LOOK` in `src/21_sky.js`.
 
-- **Worlds without air:** black sky, one hard sun, and shadows lit only by the ground around them, about 2% as bright as sunlit ground. No stars in the daytime sky: a camera set for sunlit ground cannot see them, as in the Apollo photos.
+- **Worlds without air:** black sky, one hard sun, and shadows lit only by the ground around them, a few percent as bright as sunlit ground. No stars in the daytime sky: a camera set for sunlit ground cannot see them, as in the Apollo photos.
 - **Shadow edges** follow the width of the sun or star on the sky: 0.53° on the Moon, 0.36° on Mars, 0.1° at Europa, 1.7° at Proxima b, 2.2° at TRAPPIST-1 e.
 - **Mars:** dust makes the sky butterscotch. The same dust scatters blue light forward, so the sky close to the sun looks bluish. The haze matches a dusty day.
 - **Titan:** light comes from the whole orange sky, more from above than from the horizon. No sun disc. Haze and gas hide far hills slowly.

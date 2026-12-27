@@ -76,12 +76,12 @@ const SUNVIS=`
 uniform float uShS;uniform int uShN;
 float shNoise(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));}
 vec2 shSpiral(int i,float n,float a){float r=sqrt((float(i)+.5)/n),t=float(i)*2.3999632+a;return r*vec2(cos(t),sin(t));}
-float sunMap(sampler2D m,vec3 c,float half_,float bias){float px=1./float(textureSize(m,0).x),a=shNoise()*6.2831853,wide=uShS*320./(2.*half_),rad=px*1.3;
+float sunMap(sampler2D m,vec3 c,float half_,float bias){float px=1./float(textureSize(m,0).x),a=shNoise()*6.2831853,wide=uShS*320./(2.*half_),rad=px*1.7;
  c.z-=bias;float tilt=2.*half_/639.; // a surface that leans 45 degrees must not shade itself
  if(uShN>8){float z=0.,n=0.,s=max(px*3.,min(.05,uShS*2.5/half_));for(int i=0;i<6;i++){vec2 o=shSpiral(i,6.,a)*s;float d=unpackRGBAToDepth(texture2D(m,c.xy+o));if(d<c.z-length(o)*tilt){z+=d;n+=1.;}}
   // neighbors in a block of 2 x 2 pixels pool what they found
   vec2 k=mod(floor(gl_FragCoord.xy),2.)-.5,f=vec2(z,n);f-=dFdx(f)*k.x;f-=dFdy(f)*k.y;z=f.x;n=f.y;
-  if(n<.1)return 1.;rad=clamp((c.z-z/n)*wide,px*1.1,.09);}
+  if(n<.1)return 1.;rad=clamp((c.z-z/n)*wide,px*1.6,.09);}
  float s=0.,N=float(uShN);for(int i=0;i<16;i++){if(i>=uShN)break;vec2 o=shSpiral(i,N,a)*rad;s+=step(c.z-length(o)*tilt,unpackRGBAToDepth(texture2D(m,c.xy+o)));}
  return s/N;}
 #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS==2
