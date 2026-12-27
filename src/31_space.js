@@ -5,7 +5,7 @@
 const Space=(()=>{const fg=new THREE.Scene(),bg=new THREE.Scene(),flat=new THREE.OrthographicCamera(-1,1,1,-1,0,1),V3=(...a)=>new THREE.Vector3(...a);
  // light that air scatters (per km, at the ground) , how fast it thins out, dust, extra
  const AIR={
-  earth:{b:[5.8e-3,13.5e-3,33.1e-3],H:8,m:[4.2e-3,4.2e-3,4.2e-3],Hm:1.5,g:.78,ms:.13,top:95},
+  earth:{b:[5.8e-3,13.5e-3,33.1e-3],H:8,m:[3.4e-3,3.4e-3,3.4e-3],Hm:1.5,g:.78,ms:.17,top:95},
   mars:{b:[2e-4,2e-4,2e-4],H:11,m:[.036,.030,.021],Hm:11,g:.66,ms:.62,al:[1,.83,.58],top:110},
   venus:{b:[0,0,0],H:4,m:[.75,.75,.75],Hm:4,g:.72,ms:1.45,al:[.99,.90,.66],top:98},
   titan:{b:[0,0,0],H:40,m:[.030,.036,.046],Hm:44,g:.55,ms:1.25,al:[.98,.68,.28],top:620},
@@ -56,14 +56,14 @@ vec4 detail(sampler2D t,vec2 p,float fp,float n){float k=log2(fp*n*.8)*.5,f=frac
  return texture2DLodEXT(t,p/S,max(l,0.))*(1.-f)+texture2DLodEXT(t,p/S*.25,max(l-2.,0.))+texture2DLodEXT(t,p/S*.0625,max(l-4.,0.))*f;}
 #if KIND==5
 // thin clouds drawn at 2.5 km. The map gives the weather, the noise gives the shapes
-float cloud(vec2 p,vec3 N,float fp){float c=uCp*textureLod(uCl,geo(N),max(0.,log2(fp/19.5))).r;c=mix(c,.30,uQ.w);
+float cloud(vec2 p,vec3 N,float fp){p+=9.*(textureLod(uT2,p/173.,max(0.,log2(fp*1.5))).ra-.5)+2.2*(textureLod(uT2,p/31.,max(0.,log2(fp*8.3))).ra-.5);float c=uCp*textureLod(uCl,geo(N),max(0.,log2(fp/19.5))).r;c=mix(c,.30,uQ.w);
  float a=textureLod(uT2,p/310.+.3,max(0.,log2(fp*256./310.))).g,b=textureLod(uT2,p/67.+.1,max(0.,log2(fp*256./67.))).g,d=textureLod(uT2,p/12.3,max(0.,log2(fp*256./12.3))).g,e=textureLod(uT2,p/2.7,max(0.,log2(fp*256./2.7))).r;
- float n=a*.34+b*.30+d*.24+e*.12;return smoothstep(.50,.98,c*1.05+(n-.42)*1.15);}
+ float n=a*.27+b*.27+d*.26+e*.20;return smoothstep(.50,1.02,c*1.05+.06+(n-.42)*1.35);}
 // the coast around the launch site, in km. x is east. Returns color, and how much is water (a)
 vec4 site(vec2 q,float fp){float n=textureLod(uT2,q*.11+.2,max(0.,log2(fp*28.))).r,m=textureLod(uT2,q*.9,max(0.,log2(fp*230.))).r,f=textureLod(uT2,q*9.,max(0.,log2(fp*2300.))).b,g=textureLod(uT2,q*47.,max(0.,log2(fp*12000.))).b;
  float east=.42+.10*sin(q.y*.6+.4)+.05*(n-.5)-.02*q.y,sea=smoothstep(-.004,.004,q.x-east+(m-.5)*.012);
- float lag=smoothstep(.03,-.03,abs(q.x+3.4+1.1*sin(q.y*.35+1.))-1.15-1.1*(n-.5)),pond=smoothstep(.70,.74,n+.22*(m-.5))*step(q.x,-.5);
- vec3 c=mix(vec3(.052,.066,.026),vec3(.125,.118,.058),smoothstep(.3,.75,m*.6+f*.4));c*=.55+.75*mix(.5,g,smoothstep(.02,.001,fp));c=mix(c,vec3(.33,.29,.21),smoothstep(.66,.80,f*.6+m*.5)*.75);
+ float lag=smoothstep(.03,-.03,abs(q.x+3.4+1.1*sin(q.y*.35+1.))-1.15-1.1*(n-.5)),pond=smoothstep(.70,.74,n+.22*(m-.5))*smoothstep(-.45,-.8,q.x);
+ vec2 q3=mat2(.8,.6,-.6,.8)*q;float f2=textureLod(uT2,q3*3.7,max(0.,log2(fp*950.))).g;f=mix(f,f2,.45);vec3 c=mix(vec3(.048,.066,.024),vec3(.118,.112,.055),smoothstep(.3,.75,m*.6+f*.4));c*=.55+.75*mix(.5,g,smoothstep(.02,.001,fp));c=mix(c,vec3(.33,.29,.21),smoothstep(.62,.80,f*.55+m*.25+f2*.25)*.6);
  float bed=q.x-east;c=mix(c,vec3(.50,.45,.36),smoothstep(-.055,-.030,bed+(f-.5)*.02));
  float rd=min(abs(q.y-.0-.02*sin(q.x*3.))*step(q.x,-.07)*step(-1.62,q.x)+step(-.07,q.x)+step(q.x,-1.62),abs(q.x+.30+.01*sin(q.y*2.))+step(4.,abs(q.y)));c=mix(c,vec3(.24,.23,.21),smoothstep(.0085+fp,.0065,rd));
  float w=max(sea,max(lag,pond));float foam=smoothstep(.0,.006,bed)*smoothstep(.052,.008,bed+.018*sin(q.y*60.+f*7.+uT*.35))*smoothstep(.45,.62,f);
@@ -124,8 +124,11 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
    for(int i=0;i<STEPS;i++){float a=float(i)/float(STEPS),z=float(i+1)/float(STEPS),m=(float(i)+.25+.5*j)/float(STEPS);
     if(in0>.5){a*=a;z*=z;m*=m;}else if(hit){a=1.-(1.-a)*(1.-a);z=1.-(1.-z)*(1.-z);m=1.-(1.-m)*(1.-m);}
     float s=t0+L*m,ds=L*(z-a),r=sqrt(ro*ro+2.*b*s+s*s),h=max(0.,r-uR),ms=(uS.y*ro+mu*s)/r;vec2 d=dens(h);vec3 e=uB*d.x+uMi*d.y+1e-7,ts=sunAt(h,ms);
+#if KIND==5
+    e+=vec3(.65e-3,1.88e-3,.085e-3)*max(0.,1.-abs(h-25.)/15.);ts*=exp(-vec3(.012,.032,.0015)/max(.12,ms));
+#endif
     vec2 up=above(h);vec3 soft=exp(-(uB*up.x+uMi*up.y)*(1.-uAl*.86)*1.6)*smoothstep(-.12,.35,ms)*uA.w*.0795775;
-    vec3 J=uE*(uB*d.x*(pr*ts+soft)+uMi*d.y*uAl*(pm*ts+soft)),k=exp(-e*ds);
+    vec3 more=(1.-ts)*smoothstep(-.12,.3,ms)*uA.w*2.2*.0795775;vec3 J=uE*(uB*d.x*(pr*ts+soft+more)+uMi*d.y*uAl*(pm*ts+soft+more*uAl)),k=exp(-e*ds);
     if(!past&&s>tc){past=true;Tc=T;Sc=S;}
     S+=T*J*(1.-k)/e;T*=k;}
    if(!past){Tc=T;Sc=S;}col=mix(S+T*col,Sc+Tc*cc3,ca);ca=0.;}}
@@ -183,8 +186,8 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   // before launch: cold oxygen boils off and drifts from the vents. At ignition: the trench throws out steam on both sides
   const dy=h-lastH;lastH=h;for(const p of U2.P)p.y-=dy;const full=[.45,.75,1][Q.tier];emit+=d;
   if(P<.02&&near&&h<5){if(emit>.11/full){emit=0;const hi=Math.random()<.5;U2.put(hi?1.9:-1.4,hi?43.6:28.5,hi?.9:1.7,1.6+Math.random(),-.7,.5,.45,1.5,2.4,.5,1,.5);if(Math.random()<.6)U2.put(-1.5,-1.4,2,1.2,-.5,1.4,.6,1.4,2.6,.4,1,.5)}}
-  else if(near&&P>.05&&h<420){const e=.016/full,kq=Math.exp(-h/150);while(emit>e){emit-=e;const s=Math.random()<.5?-1:1,z=s*(16+Math.random()*9),f=(24+Math.random()*30)*(.35+.65*kq);if(Math.random()<.72*kq+.05)U2.put((Math.random()-.5)*7,-h-1.8,z,(Math.random()-.5)*14,2+Math.random()*6,s*f,3+Math.random()*3,9+Math.random()*5,3.4+Math.random()*3,.86,1,1.0,1.7);
-     else if(h<240){const a=Math.random()*TAU,q=8+Math.random()*16;U2.put(Math.cos(a)*3,Math.min(-3,-9-h*0)-h*.0>-h-3?-h-2:-h-2,Math.sin(a)*3,Math.cos(a)*q*1.6,1+Math.random()*3,Math.sin(a)*q*1.6,2,7,2.6,.6,.95,1.1,1.2)}}
+  else if(near&&P>.05&&h<420){const e=.016/full,kq=Math.exp(-h/150);while(emit>e){emit-=e;const s=Math.random()<.5?-1:1,z=s*(16+Math.random()*9),f=(46+Math.random()*50)*(.35+.65*kq);if(Math.random()<.72*kq+.05)U2.put((Math.random()-.5)*7,-h-1.8,z,(Math.random()-.5)*34,4+Math.random()*16,s*f,3+Math.random()*3,13+Math.random()*8,3.4+Math.random()*3,.86,1,1.0,1.7);
+     else if(h<240){const a=Math.random()*TAU,q=8+Math.random()*16;U2.put(Math.cos(a)*3,-h-2,Math.sin(a)*3,Math.cos(a)*q*1.6,1+Math.random()*3,Math.sin(a)*q*1.6,2,7,2.6,.6,.95,1.1,1.2)}}
    // ice shaken off the cold tank
    if(h<120&&Math.random()<.6*full){const a=Math.random()*TAU;U2.put(Math.cos(a)*2.3,14+Math.random()*14,Math.sin(a)*2.3,Math.cos(a)*1.4,-9,Math.sin(a)*1.4,.10+Math.random()*.12,.5,1.1,.9,1.1,.1,-14)}}
   else emit=0;

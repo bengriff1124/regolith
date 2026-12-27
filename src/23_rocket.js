@@ -60,9 +60,9 @@ vec3 gas(vec3 p){float l=-p.y/uRad,w=uW*uW,L=uHull.z/uRad,q=length(p.xz)/uRad;
  float sp=mix(2.3,5.5,uW),ph=fract(l/sp+.12)-.5,dia=exp(-ph*ph*46.)*exp(-pow(q/.34,2.))*exp(-l*.10)*(1.-smoothstep(.0,.55,uW));
  float cone=exp(-pow(e*1.9,2.))*exp(-l*mix(.10,.55,w)),jac=exp(-pow(e*1.25,4.))*(.35+.95*n2)*fade;
  float skin=exp(-pow((e-.86)*4.2,2.))*fade*w; // the edge of a vacuum plume is a little brighter
- vec3 c=vec3(1.,.90,.80)*cone*3.2+vec3(1.,.95,1.)*dia*7.;
- c+=mix(vec3(1.,.40,.12),vec3(.95,.52,.36),exp(-l*.12))*jac*1.35*(1.-w);
- c+=vec3(.34,.44,.85)*(jac*.35+skin*.5)*w/(1.+l*l*.02);
+ vec3 c=vec3(1.,.80,.62)*cone*mix(1.5,.8,w)+vec3(1.,.93,1.)*dia*7.;
+ c+=mix(vec3(1.,.40,.12),vec3(.95,.52,.36),exp(-l*.12))*jac*1.15*(1.-w);
+ c+=vec3(.34,.44,.85)*(jac*.20+skin*.42)*w/(1.+l*l*.02);
  return c*uP/uRad/(1.+w*(.6+wide*wide*.16));}`,{uRad:{value:r}},[8,12,18][Q.tier]);
  const M=new THREE.Mesh(gasHull(),m),u=m.uniforms;M.frustumCulled=false;M.renderOrder=8;
  M.onBeforeRender=()=>{const w=u.uW.value,L=h*(1.25+w*.5);u.uHull.value.set(r*(1.25+w*.3),r*(1.3+L/r*.03+w*w*(3.2+L/r*.36)),L,.55);u.uHull.value.x=Math.min(u.uHull.value.x,u.uHull.value.y)};GAS.push(m);return M}
@@ -188,8 +188,8 @@ function makeSite(){const g=new THREE.Group(),q=new THREE.Group(),{add,box,cyl,s
  const m=bake(q);m.children.forEach(o=>{if(o.material===C)o.castShadow=false});g.add(m);
  // low bushes and small trees: one lumpy shape, drawn many times
  const r=rng(44),n=[260,620,1100][Q.tier],bg=new THREE.IcosahedronGeometry(1,1),P0=bg.attributes.position,ca=new Float32Array(P0.count*3);for(let i=0;i<P0.count;i++){V.fromBufferAttribute(P0,i);const k=.72+.5*hash2(V.x*31+99,V.y*37+V.z*53+99);V.multiplyScalar(k);P0.setXYZ(i,V.x,V.y*.8+.35,V.z);const s=clamp(.45+V.y*.5)*(.8+.4*r());ca.set([s,s,s],i*3)}bg.setAttribute('color',new THREE.BufferAttribute(ca,3));bg.computeVertexNormals();
- const bush=new THREE.InstancedMesh(bg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:false}),n),M4=new THREE.Matrix4(),Qt=new THREE.Quaternion(),Sc=new THREE.Vector3(),Co=new THREE.Color(),E0=new THREE.Euler();
- for(let i=0,t=0;i<n&&t<n*8;t++){const a=r()*TAU,d=98+720*Math.pow(r(),1.5),x=Math.cos(a)*d,z=Math.sin(a)*d;if(x>330||Math.abs(z+x*.0)<11&&x<0||hash2(x/60,z/60,3)<.35||Math.abs(x+300)<9)continue;const s=1+2.1*r()*r()+(r()<.12?1.6:0);V.set(x,-4,z);Qt.setFromEuler(E0.set(0,r()*TAU,0));Sc.set(s*(1+.6*r()),s*(.7+.6*r()),s*(1+.6*r()));bush.setMatrixAt(i,M4.compose(V,Qt,Sc));bush.setColorAt(i,Co.setHSL(.19+.07*r(),.24+.16*r(),.13+.08*r()));i++}
+ const bush=new THREE.InstancedMesh(bg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,envMapIntensity:.25}),n),M4=new THREE.Matrix4(),Qt=new THREE.Quaternion(),Sc=new THREE.Vector3(),Co=new THREE.Color(),E0=new THREE.Euler();
+ for(let i=0,t=0;i<n&&t<n*8;t++){const a=r()*TAU,d=98+720*Math.pow(r(),1.5),x=Math.cos(a)*d,z=Math.sin(a)*d;if(x>330||Math.abs(z+x*.0)<11&&x<0||hash2(x/60,z/60,3)<.35||Math.abs(x+300)<9)continue;const s=.7+1.6*r()*r()+(r()<.12?1.6:0);V.set(x,-4,z);Qt.setFromEuler(E0.set(0,r()*TAU,0));Sc.set(s*(1+.6*r()),s*(.7+.6*r()),s*(1+.6*r()));bush.setMatrixAt(i,M4.compose(V,Qt,Sc));bush.setColorAt(i,Co.setHSL(.19+.07*r(),.24+.16*r(),.13+.08*r()));i++}
  g.add(bush);g.userData={arms};return g}
 
 // ----- capsule, the size of real ones: 3.9 m wide. The shield points down -----
