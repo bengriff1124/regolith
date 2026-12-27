@@ -82,7 +82,7 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
    if(!T.L.length)T.L.push({p:v(S.x,pw.y+.4,S.z),n:UP.clone()});mid.set(0,0,0);for(const e of T.L)mid.addScaledVector(e.p,1/T.L.length);place(mid,c[0],c[1]*DEG)}
   if(rock){const old=T.m.material;T.pw=pale(old.color,2.3,.4);T.m.material=T.mat=Cut.make(old,T.pw);T.mu=T.mat.userData.u}
   else{const col=trueColor(k.c),fresh=pale(col,1.0),spots=[];T.X=(x,y)=>v(pw.x+T.right.x*x-cd1.x*y,0,pw.z+T.right.z*x-cd1.z*y);
-   if(kd==='scoop')o.T0.forEach((q,i)=>{const p=T.X((q-.5)*.84,0);spots.push({x:p.x-pw.x,z:p.z-pw.z,r:.085,o:1})});
+   if(kd==='scoop')o.T0.forEach((q,i)=>{const p=T.X((q-.5)*.70,0);spots.push({x:p.x-pw.x,z:p.z-pw.z,r:.085,o:1})});
    if(kd!=='bottle'||pool){const g=GROUND[w.id]||GROUND.moon,gc=new THREE.Color(g[0]).lerp(new THREE.Color(g[1]),.5),lum=q=>q.r*.21+q.g*.72+q.b*.07,sp=pale(col,1,.62);sp.multiplyScalar(clamp(Math.max(lum(sp)*1.5,lum(gc)*2.3)/Math.max(.01,lum(sp)),1,30));const mx=Math.max(sp.r,sp.g,sp.b);if(mx>.9)sp.multiplyScalar(.9/mx);
     fresh.lerp(gc,.62).multiplyScalar(.8);if(pool)fresh.copy(gc).multiplyScalar(.35);T.g=Dent.make(pw.x,pw.z,{fresh,spot:sp,spots});T.fr=fresh;T.sp=sp;scene.add(T.g.M);done.push(T.rec={g:T.g,x:null,p:pw.clone()})}
    if(pool){const bx=T.right.x*.12,bz=T.right.z*.12;T.g.X.push({t:'basin',x:bx,z:bz,r:.52,d:.13});T.g.update();const l=new THREE.Mesh(new THREE.CircleGeometry(.62,48).rotateX(-Math.PI/2),onLand(new THREE.MeshStandardMaterial({color:'#1a0f05',roughness:.04,metalness:0,envMapIntensity:1.6,transparent:true,opacity:.86})));let low=1e9;for(let a=0;a<TAU;a+=.3)low=Math.min(low,Land.h(pw.x+Math.cos(a)*.5,pw.z+Math.sin(a)*.5));l.position.set(pw.x+bx,Math.min(low,pw.y)-.035,pw.z+bz);l.receiveShadow=true;scene.add(l);T.rec.x=l;T.lv=l.position.y}
@@ -120,7 +120,7 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
    const u=T.mu,lay=[1,.72,1.22][Math.min(2,o.i)];if(on&&T.dn<.02){u.cH.value.set(T.H.x-T.m.position.x,T.H.y-T.m.position.y,T.H.z-T.m.position.z,.021);u.cN.value.set(n.x,n.y,n.z,dep);u.cR.value=.028+.085*Math.sqrt(o.prog);u.cP.value.copy(T.pw).multiplyScalar(lerp(u.cP.value.g/T.pw.g,lay,Math.min(1,d*3)));
     T.em=(T.em||0)+d*(o.ok?70:o.p>o.zone?46:16)*(o.p>.12?1:0);if(T.em>=1){const c=T.em|0;T.em-=c;puff(T.H,c,u.cP.value,.34,.42)}
     if(R1()<d*(o.ok?7:3)){const a=R1()*TAU,s=.15+R1()*.45,H0=T.H,q=T.m.position;Grit.chip(H0.x+Math.cos(a)*.025,H0.y+.01,H0.z+Math.sin(a)*.025,Math.cos(a)*s,.35+R1()*.6,Math.sin(a)*s,.003+R1()*R1()*.007,T.pw.clone().multiplyScalar(.6+R1()*.5),(x,z)=>{const e=Math.hypot(x-H0.x,z-H0.z);return e<.30?H0.y-((x-H0.x)*n.x+(z-H0.z)*n.z)/n.y:Land.h(x,z)+.01})}}},
-  scoop(T,o,d,h,on){const u0=T.head.userData,p=u0.parts[0],g=T.g,dir=T.u;let y=.075,back=0,rx=.55;const x=(o.X-.5)*.84;
+  scoop(T,o,d,h,on){const u0=T.head.userData,p=u0.parts[0],g=T.g,dir=T.u;let y=.075,back=0,rx=.55;const x=(o.X-.5)*.70;
    if(o.dig>0||T.last>0){const e=clamp((.7-o.dig)/.7);if(!T.cut){const q=T.X(x,0);T.cut={t:'trench',x:q.x-g.at.x-dir.x*.10,z:q.z-g.at.y-dir.z*.10,dx:dir.x,dz:dir.z,l:.20,w:.066,d:.055,p:0,q};g.X.push(T.cut);T.good=o.hitI>=0;u0.soil.visible=false}
     const c=smooth(.26,.68,e);back=-.10*smooth(0,.2,e)+.2*c;y=lerp(.075,-.045,smooth(0,.26,e))+.16*smooth(.62,1,e);rx=lerp(lerp(.55,1.15,smooth(0,.24,e)),-.12,smooth(.42,.8,e));if(c>T.cut.p){T.cut.p=c;g.update();
      const f=A.copy(T.cut.q).addScaledVector(dir,back+.03);f.y=g.h(f.x,f.z)+.01;puff(f,2,T.fr,.16,.22);if(R1()<.5)Grit.chip(f.x+rnd()*.1,f.y+.01,f.z+rnd()*.1,rnd()*.4+dir.x*.15,.25+R1()*.35,rnd()*.4+dir.z*.15,.003+R1()*.008,T.fr.clone().multiplyScalar(.8+R1()*.5),(x,z)=>g.h(x,z))}
@@ -153,12 +153,16 @@ const Work=(()=>{const V3=THREE.Vector3,v=(x=0,y=0,z=0)=>new V3(x,y,z),UP=v(0,1,
   cam.position.lerp(T.look,-1.5*e);cam.position.y=Math.max(cam.position.y+e*.35,Land.h(cam.position.x,cam.position.z)+.3);cam.lookAt(T.look);
   // the work sits above the middle, clear of the button
   const f=por?58:46;cam.rotateX(-({drill:.05,laser:.05,bottle:.0,scoop:.03,pick:.03}[T.kd]));return f}
+ // Looking down, the far ground is out of the picture and need not be drawn. Whatever the top edge of the picture hits, everything below it hits nearer
+ const seen=()=>{cam.updateMatrixWorld();let m=0;for(let i=-4;i<=4;i++){B.set(i/4,1,.5).unproject(cam).sub(cam.position).normalize();let t=.3;for(;t<90;t+=.1+t*.04)if(cam.position.y+B.y*t<Land.h(cam.position.x+B.x*t,cam.position.z+B.z*t))break;if(t>=90)return 1e9;m=Math.max(m,t)}return m*1.25+2};
+ const cull=()=>{if(cut){const f=[3,1,0][Q.tier],L=Ground.L;L.forEach((l,i)=>{if(i>f&&L[i-1].st*60>cut)l.M.visible=false})}};
+ let cut=0,cutT=0;
  // Drawing programs take a moment to build. That happens while you land, not when you reach for the first sample
  let wm=null;const heat=()=>{if(wm){if(++warm>4){scene.remove(wm);wm=null}return}if(warm||G.mode!=='land')return;warm=1;wm=new THREE.Group();const c=new THREE.Color('#888'),g=Dent.make(0,0,{fresh:c}),q=new THREE.Mesh(new THREE.PlaneGeometry(.01,.01),Cut.make(new THREE.MeshStandardMaterial(),c));g.M.geometry.setDrawRange(0,0);q.receiveShadow=true;q.frustumCulled=false;q.geometry.setDrawRange(0,0);wm.add(g.M,q);
   for(const k of['drill','scoop','bottle','pick'])Rig.head(k);const b=Rig.head('bottle');b.position.y=-1e3;wm.add(b);Grit.chip(0,-1e3,0,0,0,0,0,c,()=>-1e3);scene.add(wm)};
  // the arm folds up, holes near you are shown. Called for every picture on the ground
- function after(d){zoomT+=d;heat();
+ function after(d){zoomT+=d;heat();if(W0&&zoomT>zoomN+.6){cutT-=d;if(cutT<=0){cutT=.3;cut=seen()}}else cut=cutT=0;
   if(stow>0){stow-=d*1.3;if(stow<=0){stow=0;Rig.stow()}else{const e=smooth(0,1,stow);E.lerpVectors(Rig.STOW,back,e);E.y+=Math.sin(e*Math.PI)*.15;Rig.pose(E,e,UP);if(stow<.35)Rig.tool(null)}}
   Grit.step(d);if(world!==G.pois&&done.length)clean();
   let b=null,bd=2500;for(const q of done){const e=(q.p.x-cam.position.x)**2+(q.p.z-cam.position.z)**2;q.g.M.visible=e<2500;if(q.x)q.x.visible=e<2500;if(e<bd){bd=e;b=q}}Dent.level();if(b)U.uDig.value.set(b.g.at.x,b.g.at.y,Dent.HOLE,0);else U.uDig.value.z=0}
- return{begin,step,end,look,after,spot,screen,get on(){return W0},at}})();
+ return{begin,step,end,look,after,cull,spot,screen,get on(){return W0},at}})();
