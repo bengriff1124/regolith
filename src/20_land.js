@@ -162,11 +162,11 @@ const GROUND={
  titan:['#2b2825','#a59e93','#1f1c19','#5d544a','#484039','#928879','#a39b8e'],
  europa:['#93a3ad','#f1f3f2','#84746a','#dad4cb','#8fa3b0','#dfe8ec','#9a7860'],
  venus:['#2b2a28','#8d8a85','#242321','#6f6b66','#3d3b38','#8d8983','#9e9a93'],
- prox:['#3a302a','#8d7768','#2c2521','#77665a','#453a33','#8a7566','#94806f'],
+ prox:['#34312f','#807a75','#282624','#6b6662','#3f3b39','#7d7772','#87817b'],
  trap:['#332f2b','#90867b','#38322c','#867a6c','#423c36','#8b8075','#c3ced3'],
- lhs:['#1c1a18','#544d47','#181614','#4b443f','#24211e','#5a534c','#5e564f']};
+ lhs:['#1b1a19','#504e4b','#171615','#474542','#232221','#56534f','#5a5753']};
 // One color that stands for each world: thrown dust, the map
-const GC={moon:['#8d8a84','#6d6a66','#a39f98'],mars:['#95806c','#665a4f','#ad9780'],titan:['#6b6257','#474039','#a0978a'],europa:['#dbe1e3','#b3bfc7','#8d6248'],venus:['#77736d','#4b4845','#918c85'],prox:['#7b6153','#574339','#947b69'],trap:['#8b8078','#665c56','#a59b92'],lhs:['#4a4643','#302d2b','#645c56']};
+const GC={moon:['#8d8a84','#6d6a66','#a39f98'],mars:['#95806c','#665a4f','#ad9780'],titan:['#6b6257','#474039','#a0978a'],europa:['#dbe1e3','#b3bfc7','#8d6248'],venus:['#77736d','#4b4845','#918c85'],prox:['#6b6561','#4a4643','#837c77'],trap:['#8b8078','#665c56','#a59b92'],lhs:['#4a4643','#302d2b','#645c56']};
 
 // GLSL shared by the ground and the rocks. If the light specialist's haze exists it is used, otherwise three.js fog stays.
 const LANDFX={
@@ -247,7 +247,7 @@ c*=mix(1.,nt.a,.55)*(.55+.55*nt.a);diffuseColor.rgb=max(c,vec3(.004));gSpc=mix(.
 
 // Stone colors per world: three rocks and the dust that settles on top
 const STONE={moon:['#8f8b84','#77736d','#a5a098','#7d7a74'],mars:['#655c54','#504a44','#776759','#9f8770'],titan:['#a59e92','#8c8478','#bab2a5','#494139'],europa:['#e3eaed','#c9d6de','#cdbfb0','#eef0ee'],
- venus:['#7b7873','#5a5855','#8d8983','#5b5854'],prox:['#6f5d50','#574840','#85705f','#6d5a4c'],trap:['#7d746b','#5d554d','#948a7f','#80776a'],lhs:['#3c3733','#2b2725','#4c4640','#37322e']};
+ venus:['#7b7873','#5a5855','#8d8983','#5b5854'],prox:['#66615d','#4e4a47','#7a746f','#635e5a'],trap:['#7d746b','#5d554d','#948a7f','#80776a'],lhs:['#3c3733','#2b2725','#4c4640','#37322e']};
 // How the stones of a world look: sharp, slab, round or ice; how many; and the steepness of the size law (few big, many small)
 const STONES={moon:['sharp',1,.60],mars:['worn',1.5,.60],titan:['round',1.1,.44],europa:['ice',1,.62],venus:['slab',.9,.52],prox:['sharp',1.2,.6],trap:['worn',1.1,.55],lhs:['sharp',1.2,.6]};
 
