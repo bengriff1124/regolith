@@ -129,7 +129,7 @@ const Land=(()=>{
   lake=-1e4;if(s.lake){const[x,z]=place(640,.25);lake=m-3.2;const u=gn;stamp(x,z,600,(q,d,i,j,k)=>{const e=d+.16*u(i/150,j/150,1e4,3)+.07*u(i/55,j/55,1e4,4)+.03*u(i/20,j/20,1e4,5);put(k,2,A[k*4+2]*smooth(.6,1,e));return lerp(m-14,q,smooth(.42,.86,e))});
    sd.feat.push({k:w.star?'sea':'shore',x,z:z+330,r:120,y:0})}
   sd.lake=lake;sun0(w);upload(w)}
- function sun0(w){const el=w.sunEl*DEG,ax=-.86,az=.42,L=Math.hypot(ax,az);U.uSun.value.set(ax/L*Math.cos(el),Math.sin(el),az/L*Math.cos(el))}
+ function sun0(w){const el=w.sunEl*DEG,A=w.sites[siteN].sunAz,ax=A===undefined?-.86:Math.sin(A*DEG),az=A===undefined?.42:-Math.cos(A*DEG),L=Math.hypot(ax,az);U.uSun.value.set(ax/L*Math.cos(el),Math.sin(el),az/L*Math.cos(el))}
 
  // Slope, long shadows and open sky for every step of the map, worked out on the graphics chip
  let tH,tA,rN,mN;const uN={uA:U.uH,uS:U.uSun,uSoft:{value:.02},uMin:{value:0}};
