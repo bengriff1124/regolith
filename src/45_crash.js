@@ -22,7 +22,7 @@ const Splash=(()=>{let foam=null,drops=null,jet=null,T=-1,on=null;
  function start(where,x,y,z,b,V){if(!foam)make();stop();on=where;T=0;const u=drops.material.uniforms;u.uB.value=b;u.uV.value=V;foam.position.set(x,y+.3,z);drops.position.set(x,y,z);jet.position.set(x,y,z);jet.material.uniforms.uS.value.copy(U.uSun?U.uSun.value:jet.material.uniforms.uS.value);on.add(foam,jet,drops);step(0)}
  function step(d){if(!on)return;T+=d;const u=drops.material.uniforms;u.uT.value=T;u.uH.value=R.domElement.height/(2*Math.tan(cam.fov*DEG/2))}
  function stop(){if(on)on.remove(foam,jet,drops);on=null}
- return{start,step,stop,get on(){return !!on}}})();
+ return{start,step,stop,get on(){return !!on},get at(){return on?{x:foam.position.x,z:foam.position.z,t:T,b:drops.material.uniforms.uB.value}:null}}})();
 
 // ===== A rocket that falls: the escape tower saves the crew, the rocket hits the ground and burns =====
 // Heights and distances in meters from the launch pad. The rocket itself always stands at 0,0,0 in the picture, and the ground moves (31_space.js).
