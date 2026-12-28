@@ -36,7 +36,8 @@ Plain scripts, no bundler. `tools/build.sh` joins `src/*.html` and `src/*.js` in
 | 40_career.js, 42_learn.js | money, gear, rivals; lesson cards |
 | 33_crew.js, 43_hangar.js | the four astronauts, CapCom and who flies (`Team`); hangar and test drive. `SETUP` (wheels, springs, gears, load) is in 40_career.js |
 | 46_films.js | `Lab`: the hands-on tests, the film player, reading aloud |
-| 48_howto.js, 49_story.js | help and versions; opening story |
+| 47_goal.js | `Goal`: the next step on the screen, two extras for each mission, the answer and next goal after it. `Train`: the first mission, where a hand shows the moves and buttons arrive one by one (`SAVE.trained`). Also the small drawings `IC` |
+| 48_howto.js, 49_story.js | help and versions; the story (in pieces between the first missions, `SAVE.tale`) |
 | 50_app.js | screens, mission flow, cameras, input, loop |
 
 `data/` holds baked models and maps, made by `tools/art/` (credits in `data/CREDITS.md`). `BRIEF.md` is the brief of the realism team, with the drawing contract and the budgets.
@@ -59,6 +60,7 @@ A new sample needs two pictures in `Pic.MAP`, and a list in `GAS` or `EL` when i
 Points go through `addSci` (`34_field.js`), which also fills the end report. `Course` pays for holding the course, `RINGS` is the landing target. `Streak` multiplies stones, dodged rocks and events (`Streak.pay`), and `GOLD`/`limits` set the medals of each world. After changing points, compare with `tools/bot.cjs` and `STONES=1 tools/bot.cjs`: the flight computer alone should not reach gold. New cards (`Learn.note`) wait in `SAVE.cards` until they are read.
 
 ## Before you finish
+- After changes to controls, messages or the order of a mission, run `node tools/guide_test.cjs`: a player who knows nothing follows only the hand, from Start career to the lab.
 - After changes to any screen, card or style, run `node tools/cover_test.cjs` (no button hidden under something else, in three sizes, and light collected in a galaxy by finger). The bot presses buttons through code, so it cannot see a covered one.
 - After changes to driving, also run `node tools/reverse_test.cjs` (backing up, and getting away from a rock) and `node tools/drive_test.cjs` (lakes, blocks, storms, leftovers). After changes to the climb, run `node tools/launch_test.cjs` (letting go, steering wrong, short taps). After changes to any flight, run `node tools/flight_test.cjs` (a badly flown lift-off, landing, galaxy and ride home). After changes to touch, keys or the back button, run `node tools/input_test.cjs`. After changes to screens or saving, run `node tools/screens_test.cjs`. After changes to anything that can crash, run `node tools/crash_test.cjs`.
 Run `tools/build.sh`, `node tools/physics_test.cjs`, `node tools/entry_test.cjs`, `python3 tools/shader_test.py` (after any shader change), `tools/bot.cjs`, `tools/lab_test.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.

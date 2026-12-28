@@ -42,7 +42,7 @@ const LESSONS={
 const Learn=(()=>{const has=k=>!!SAVE.guide[k];
  // A new card shows a message, and then waits behind the book button until it is read. SAVE.cards keeps the unread ones
  const un=()=>SAVE.cards=(SAVE.cards||[]).filter(k=>LESSONS[k]),badge=()=>{const n=un().length,b=$('bNote'),r=$('newC');if(r){r.hidden=!n;$('newN').textContent=n===1?'One card is':n+' cards are'}b.hidden=!n;$('noteN').textContent=n;b.setAttribute('aria-label',n===1?'Read 1 new card':`Read ${n} new cards`)};
- function note(k){if(has(k)||!LESSONS[k])return;SAVE.guide[k]=1;un().push(k);save();badge();G.newL=(G.newL||0)+1;Msg.push(`New card: ${LESSONS[k][0]}. Tap to read it now, or later with the book button.`,'learn',k)}
+ function note(k){if(has(k)||!LESSONS[k])return;SAVE.guide[k]=1;un().push(k);save();badge();G.newL=(G.newL||0)+1;if(!G.train)Msg.push(`New card: ${LESSONS[k][0]}. Tap to read it now, or later with the book button.`,'learn',k)}
  function open(k,back,more){const l=LESSONS[k];SAVE.cards=un().filter(q=>q!==k);save();badge();const n=un().length;card(`<h2>${l[0]}</h2><p>${l[1]}</p><p class="mut">${l[2]}</p>`,more&&n?[['Close',back],[`Next card (${n})`,()=>open(un()[0],back,1)]]:[['Got it',back]])}
  // reading stops the game, and goes on where it was
  function read(k=un()[0]){if(!k||!LESSONS[k])return;const m=G.mode,w=G.was;if(m==='pause'||m==='card')return;G.was=m;G.mode='pause';Snd.quiet();open(k,()=>{G.mode=m;G.was=w},1)}
