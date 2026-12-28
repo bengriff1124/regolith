@@ -9,7 +9,7 @@ const Goal=(()=>{const NEED=3;let flash=0,shown='';
  // which step comes next. It follows from where you are, so it can never be out of step with the game
  const at=()=>{const m=G.mode==='pause'||G.mode==='card'?G.was||'drive':G.mode;return m==='climb'?fly&&fly.E?0:3:m==='land'?1:m==='entry'?3:/^(lab|menu)$/.test(m)?4:G.samples.length>=NEED?3:2};
  function text(){const n=G.samples.length;switch(at()){case 0:return'Reach orbit';case 1:return'Land on the target';
-  case 2:return G.w.gal?`Collect light: ${n} of 3`:`Collect samples: ${n} of 3`;
+  case 2:return G.w.gal?`Collect light ${n}/3`:`Collect samples ${n}/3`;
   case 3:if(G.mode==='climb')return'Climb back to orbit';if(G.mode==='entry')return'Stay in the blue lane';if(G.w.gal)return'Fold home';return n>=G.rack||G.train?'Drive back and lift off':'Lift off, or find more'}return'Test your samples'}
  // two things to do on the side, different from mission to mission
  const PH={earth:'Photograph Earth in the sky',jupiter:'Photograph Jupiter',devil:'Photograph a dust devil',shore:'Photograph the methane sea',boulder:'Photograph a giant boulder',iceblock:'Photograph a big ice block',plume:'Photograph the vapor plume'};
