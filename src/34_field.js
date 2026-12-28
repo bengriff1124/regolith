@@ -55,7 +55,7 @@ const PART={climb:'Flying',entry:'Flying',land:'Landing',drill:'Samples',survey:
 function addSci(n,why){n=Math.round(n);const k=PART[G.mode]||'Exploring';G.tal=G.tal||{};G.tal[k]=(G.tal[k]||0)+n;G.sci+=n;if(why)pop(`${why}  +${n}`)}
 // Points for holding the course. The longer you hold it, the more each second is worth, up to five times. Advanced earns double
 const Course={t:0,off:0,lvl:0,acc:0,top:0,sum:0,reset(){this.t=this.off=this.lvl=this.acc=this.sum=0},
- step(d,on){if(on){this.off=0;this.t+=d;const l=1+Math.min(4,Math.floor(this.t/4));if(l>this.lvl&&l>1){Snd.tone(440*1.122**(l*2),.12,.07);pop(`On course ×${l}`)}this.lvl=l;this.top=Math.max(this.top,l);this.acc+=d*l*(SAVE.easy?.8:1.6);const n=Math.floor(this.acc);if(n){this.acc-=n;this.sum+=n;addSci(n)}}
+ step(d,on){if(on){this.off=0;this.t+=d;const l=1+Math.min(4,Math.floor(this.t/4));if(l>this.lvl&&l>1){Snd.tone(440*1.122**(l*2),.12,.07);pop(`On course ×${l}`)}this.lvl=l;this.top=Math.max(this.top,l);this.acc+=d*l*(SAVE.easy?.8:1.6)*(G.mode==='climb'&&fly&&!fly.E?Team.fly():1);const n=Math.floor(this.acc);if(n){this.acc-=n;this.sum+=n;addSci(n)}}
   else if((this.off+=d)>.6){if(this.lvl>1)pop('Off course');this.t=this.lvl=0}}};
 // The landing rings: name, metres from the middle, points. A soft touch doubles them
 // Good things in a row while you drive: a stone grabbed, a rolling rock dodged, an event done. Every five of them multiply what these bring, up to five times.

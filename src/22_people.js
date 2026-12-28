@@ -28,4 +28,28 @@ const Crew=(()=>{let cut=null;const faces={},PV=new THREE.Vector3(0,.74,0);
    if((next-=dt)<0){look=look?0:(Math.random()-.5)*(sp0<1?1.5:.6);next=look?1.2+Math.random()*1.6:3+Math.random()*5}
    const k=1-Math.exp(-dt*5);yaw+=(clamp(steer*1.2+look,-.85,.85)-yaw)*k;pit+=(clamp(-.05-at.z*1.6+at.y*3+(look?.06:0),-.2,.2)-pit)*k;pose()};
   function pose(){const b=Math.sin(t*1.7);L.set(at.x,at.y+b*.0016,at.z,b);H.set(yaw,pit);head.position.set(PV.x+L.x,PV.y+L.y,PV.z+L.z);head.rotation.set(pit,yaw,0)}pose();return g}
- return{make}})();
+ // ----- the same suit, standing up. The seated shape is bent straight once: thighs and shins turn at hip and knee, one arm hangs, the other can wave -----
+ let up=null;
+ function rise(){if(up)return up;const e=Kit.geo('astro');if(!e)return null;const g=e.main,P0=g.attributes.position.array,N0=g.attributes.normal.array,M=g.attributes.aM.array,n=P0.length/3,V=(a,b,c)=>new THREE.Vector3(a,b,c),S=t=>{t=clamp(t);return t*t*(3-2*t)};
+  // a limb: two bones that turn from their seated direction to a new one. The bend is spread over a hand's width
+  const limb=(a,b,c,d1,d2,flip)=>{a=V(...a);b=V(...b);c=V(...c);if(flip)for(const q of[a,b,c])q.x*=-1;const u1=b.clone().sub(a),l1=u1.length(),u2=c.clone().sub(b);u1.normalize();u2.normalize();d1=V(...d1).normalize();d2=V(...d2).normalize();if(flip){d1.x*=-1;d2.x*=-1}
+   const q1=new THREE.Quaternion().setFromUnitVectors(u1,d1),q2=new THREE.Quaternion().setFromUnitVectors(u2,d2),m=u1.clone().add(u2).normalize(),k=a.clone().addScaledVector(d1,l1),A=V(),B=V(),q=new THREE.Quaternion();
+   return{q1,a,at(p,v){const w=S((p.clone().sub(b).dot(m)+.08)/.16);A.copy(p).sub(a).applyQuaternion(q1).add(a);B.copy(p).sub(b).applyQuaternion(q2).add(k);p.lerpVectors(A,B,w);v.applyQuaternion(q.copy(q1).slerp(q2,w))}}};
+  const LEG=[[.105,.12,0],[.175,.2,-.45],[.165,-.15,-.56]],ARM=[[.215,.6,.03],[.325,.36,-.12],[.2,.405,-.345]],leg=[0,1].map(f=>limb(...LEG,[.055,-1,-.02],[.02,-1,.03],f)),arm=[limb(...ARM,[.30,-1,.02],[.06,-1,-.30],0),limb(...ARM,[.80,-.12,-.18],[.12,1,-.12],1)];
+  const P=new Float32Array(P0.length),N=new Int8Array(N0.length),kind=new Uint8Array(n),p=V(),v=V(),T=V(),TN=V(); // kind: 0 body, 1 waving arm, 2 head, 3 visor, 4 left out
+  for(let i=0;i<n;i++){p.fromArray(P0,i*3);v.set(N0[i*4],N0[i*4+1],N0[i*4+2]);const L=M[i*4]>>3,f=p.x<0?1:0;
+   if(L===9&&p.y<.75){arm[f].at(p,v);kind[i]=f}else if(L===10)leg[f].at(p,v);
+   else if(p.y>.752&&Math.hypot(p.x,p.z)<.215&&p.z<.176){kind[i]=M[i*4]===46?3:2}
+   else if(p.z<-.27&&p.y<.5)kind[i]=4; // the steering bar stays in the rover
+   else if(L===11){const w=S((-p.z-.0)/.16)*(1-S((p.y-.14)/.16));if(w>0){T.copy(p).sub(leg[f].a).applyQuaternion(leg[f].q1).add(leg[f].a);p.lerp(T,w);TN.copy(v).applyQuaternion(leg[f].q1);v.lerp(TN,w)}const sl=1-S((p.y-.10)/.22);p.x*=1-.13*sl;p.z=p.z*(1-.24*sl)+.01*sl}
+   v.normalize().multiplyScalar(127);p.toArray(P,i*3);N[i*4]=v.x;N[i*4+1]=v.y;N[i*4+2]=v.z}
+  const B=[[],[],[],[]];for(const q of[e.main,e.fine])if(q){const I=q.index.array;for(let i=0;i<I.length;i+=3){const k=Math.max(kind[I[i]],kind[I[i+1]],kind[I[i+2]]);if(k<4)B[k].push(I[i],I[i+1],I[i+2])}}
+  const at={...g.attributes,position:new THREE.BufferAttribute(P,3),normal:new THREE.BufferAttribute(N,4,true)};
+  return up={geo:B.map(L=>{const q=new THREE.BufferGeometry();for(const k in at)q.setAttribute(k,at[k]);q.setIndex(L);q.computeBoundingSphere();return q}),sh:V(-.215,.6,.03),foot:-.80}}
+ // who stands there. userData.tick(dt, camera): breathes and looks around; userData.wave=1 makes them turn to you and wave
+ function stand(o,who,seed=0){const u=rise(),g=new THREE.Group();if(!u)return g;Kit.load();const m=Kit.mat(o),b=new THREE.Group(),mesh=(k,mt)=>{const q=new THREE.Mesh(u.geo[k],mt);q.castShadow=q.receiveShadow=k<3;return q};b.position.y=-u.foot;g.add(b);b.add(mesh(0,m));
+  const arm=new THREE.Group(),am=mesh(1,m);arm.position.copy(u.sh);am.position.copy(u.sh).negate();arm.add(am);b.add(arm);const head=new THREE.Group(),v=mesh(3,glass),hm=mesh(2,m),in_=new THREE.Mesh(shell,dark),f=face(who);head.position.copy(PV);v.position.copy(PV).negate();hm.position.copy(v.position);head.rotation.order='YXZ';v.renderOrder=3;in_.scale.set(.150,.166,.160);in_.position.set(0,.895-PV.y,-.005);head.add(hm,v,in_);if(f){const q=f.clone();q.position.set(0,.915-PV.y,-.078);head.add(q)}b.add(head);
+  let t=seed*5,w=0,yaw=0,lk=0,nx=1+seed;const D=g.userData;D.mat=m;D.wave=0;D.tick=(dt,at)=>{t+=dt;D.wave=Math.max(0,D.wave-dt);w+=((D.wave>0?1:0)-w)*(1-Math.exp(-dt*7));if((nx-=dt)<0){lk=lk?0:(Math.random()-.5)*.9;nx=lk?1.5:3+Math.random()*4}
+   let to=lk;if(at){vA.copy(at);g.worldToLocal(vA);const a=clamp(Math.atan2(-vA.x,-vA.z),-.8,.8);to=lerp(lk*.5+a*.5,a,w)}yaw+=(to-yaw)*(1-Math.exp(-dt*4));head.rotation.set(-.02+Math.sin(t*.7)*.015,yaw,0);
+   const br=Math.sin(t*1.6);b.scale.y=1+br*.0015;b.rotation.z=Math.sin(t*.45)*.008;b.rotation.y=yaw*.18;arm.rotation.set(lerp(.05,0,w),0,lerp(1.42,.12+Math.sin(t*8)*.2,w))};D.tick(0);return g}
+ return{make,stand}})();

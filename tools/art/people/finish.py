@@ -23,12 +23,15 @@ def room(kind,seed):
         for _ in range(14): x=g.random();q=g.uniform(.46,.6);box(x,q,x+g.uniform(.02,.06),q+.09,g.choice(['#4f7f5a','#7fa36a','#c8d2cf','#b98a4a']))
         box(0,.68,1,.74,'#4b5252')
     k=np.zeros((61,61),np.float32);cv2.circle(k,(30,30),27,1,-1,cv2.LINE_AA);return cv2.filter2D(im,-1,k/k.sum(),borderType=cv2.BORDER_REFLECT)
-WHO=dict(odessa='control',wren='hangar',soren='hangar',rafi='hangar',mei='control',ines='lab',tobias='lab',greta='hangar')
+WHO=dict(odessa='control',wren='hangar',soren='hangar',rafi='hangar',mei='control',ines='lab',tobias='lab',greta='hangar',nikhil='control')
 def finish(w,i):
     f=cv2.imread(f'{D}/{w}.png',cv2.IMREAD_UNCHANGED).astype(np.float32)/65535;f=cv2.resize(f[...,[2,1,0,3]],(N,N),interpolation=cv2.INTER_AREA);a=f[...,3:];b=np.clip(room(WHO[w],i+3),0,8);b=(b/(1+b*.35))**(1/2.2)
     if i%2: b=b[:,::-1]
     im=b*(1-a)+f[...,:3]*a+blur(b,34)*blur(1-a[...,0],7)[...,None]*a*.10;y,x=np.mgrid[0:N,0:N]/N-.5;im=im*(1-.45*np.clip(np.hypot(x,y)-.36,0,1)[...,None]);im=im+.06*(im*im*(3-2*im)-im);g=np.random.default_rng(i).normal(size=(N,N,1)).astype(np.float32);return Image.fromarray((np.clip(im+g*.008,0,1)*255).astype(np.uint8))
 o={};L=[]
+if '--add' in sys.argv:      # one new person: finish.py RENDERDIR --add who. The others in the file stay as they are
+    w=sys.argv[sys.argv.index('--add')+1];b=io.BytesIO();finish(w,list(WHO).index(w)).resize((SHIP,SHIP),Image.LANCZOS).save(b,'WEBP',quality=86,method=6);s=open(OUT).read();i=s.rindex('}');assert w+':' not in s
+    open(OUT,'w').write(s[:i]+f",{w}:'data:image/webp;base64,{base64.b64encode(b.getvalue()).decode()}'"+s[i:]);print('added',w);sys.exit()
 for i,w in enumerate(WHO):
     if not os.path.exists(f'{D}/{w}.png'): print('missing',w);continue
     p=finish(w,i);L.append(p);b=io.BytesIO();p.resize((SHIP,SHIP),Image.LANCZOS).save(b,'WEBP',quality=86,method=6);o[w]=base64.b64encode(b.getvalue()).decode()
@@ -36,4 +39,4 @@ if len(sys.argv)>2:
     s=Image.new('RGB',(1800,1010))
     for i,p in enumerate(L): s.paste(p.resize((450,450),Image.LANCZOS),(i%4*450,i//4*450));s.paste(p.resize((52,52),Image.LANCZOS),(20+i*70,930))
     s.save(sys.argv[2])
-if len(o)==8: open(OUT,'w').write('// Portraits of eight invented people, made by tools/art/people\nwindow.FACES={'+','.join(f"{k}:'data:image/webp;base64,{v}'" for k,v in o.items())+'};\n');print('KB',sum(map(len,o.values()))//1024)
+if len(o)==len(WHO): open(OUT,'w').write('// Portraits of eight invented people, made by tools/art/people\nwindow.FACES={'+','.join(f"{k}:'data:image/webp;base64,{v}'" for k,v in o.items())+'};\n');print('KB',sum(map(len,o.values()))//1024)

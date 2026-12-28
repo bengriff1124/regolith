@@ -15,13 +15,13 @@ const Land={h:(x,z)=>shape?shape(x,z):slopeX*x+slopeZ*z,shade:()=>1,lake:-1e4,
 `;
 const core=src('10_core.js').replace(/const Snd=\(\(\)=>\{[\s\S]*$/,'const Snd={thud(){},beep(){}};');
 const code=stubs+core.replace(/^const \$=id=>[^,]*,/m,'const ')+src('12_worlds.js')+src('14_stars.js')+src('30_flight.js')+src('32_rover.js')+
- `\n;({WORLDS,W,G,Climb,Entry,Lander,Rover,PILOTS,soilOf,Land,tilt(x,z){slopeX=x;slopeZ=z;shape=null},ground(f){shape=f}})`;
+ `\n;({WORLDS,W,G,Climb,Entry,Lander,Rover,RIGS,soilOf,Land,tilt(x,z){slopeX=x;slopeZ=z;shape=null},ground(f){shape=f}})`;
 const g=vm.runInNewContext(code,{THREE,any,console,Math,matchMedia:()=>({matches:false}),addEventListener(){},localStorage:{getItem:()=>null,setItem(){}},navigator:{},window:{},document:{}},{filename:'game.js'});
 const{G,W,Climb,Entry,Lander,Rover}=g,verbose=process.argv.includes('-v'),IDS=['moon','mars','titan','europa','venus','prox','trap','lhs'];
 let bad=0;const check=(what,got,want,tol)=>{const ok=Math.abs(got-want)<=tol*Math.abs(want)+1e-9;if(!ok)bad++;
  if(!ok||verbose)console.log(`${ok?'ok  ':'FAIL'} ${what}: game ${(+got).toFixed(3)}, formula ${(+want).toFixed(3)} (within ${Math.round(tol*100)}%)`)};
 const range=(what,got,a,b)=>{const ok=got>=a&&got<=b;if(!ok)bad++;if(!ok||verbose)console.log(`${ok?'ok  ':'FAIL'} ${what}: ${(+got).toFixed(3)}, expected ${a} to ${b}`)};
-const dt=1/60,put=(w,site=0)=>{G.w=W(w);G.site=site;G.pois=[];G.marks=[];G.landerOn=0;G.power=300;G.pilot=0;const P=g.PILOTS[0];Rover.stat={v:P.v,ac:P.ac,grip:P.grip,wr:P.wr,tough:1};Rover.hp=1;Rover.build();Rover.place(0,0,0);Rover.sinks.fill(0)};
+const dt=1/60,put=(w,site=0)=>{G.w=W(w);G.site=site;G.pois=[];G.marks=[];G.landerOn=0;G.power=300;G.pilot=0;const P=g.RIGS[0];Rover.stat={v:P.v,ac:P.ac,grip:P.grip,wr:P.wr,tough:1};Rover.hp=1;Rover.build();Rover.place(0,0,0);Rover.sinks.fill(0)};
 const drive=(s,inp,o={},each)=>{for(let t=0;t<s;t+=dt){Rover.step(dt,Object.assign({x:0,go:0,brk:0},inp),Object.assign({easy:0},o));if(each&&each(t+dt))return t+dt}return s};
 const table=[];
 
