@@ -16,6 +16,13 @@ const K=(()=>{const add=(g,geo,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new THREE
 const PAINTS=[['White','#e9e7e0'],['Orange','#dd4f17'],['Yellow','#e2ab1c'],['Red','#a3211c'],['Blue','#1f4f93'],['Teal','#157a75'],['Green','#3f7a3a'],['Black','#24282b']];
 function plateTex(t){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.fillStyle='#eef0ea';x.fillRect(0,0,512,96);x.fillStyle='#14171a';x.font='800 58px "Saira Semi Condensed",Arial Narrow,Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,52,480);const T=new THREE.CanvasTexture(c);T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=4;return T}
 
+// Panels with seams and rows of rivets around the y axis of a round body. p: place on the body, w: size of a pixel there, h: height of a panel, n: panels
+// around. Gives: shade, change of roughness, how much of this is a seam. Thin lines fade instead of flickering when they get smaller than a pixel
+const SEAMS=`vec4 seams(vec3 p,float w,float h,float n){float k=n/3.14159265,q=p.y/h,a=atan(p.z,p.x)*k,r=max(length(p.xz),.2),o=floor(q)*.5,W=max(w,.004);vec2 e=vec2(.5-abs(fract(q)-.5),.5-abs(fract(a+o)-.5))*vec2(h,r/k);
+ float d=min(e.x,e.y),l=(1.-smoothstep(W,W*2.,d))*min(1.,.012/W);vec2 v=e.x<e.y?vec2(fract(a*r/k/.075)-.5,(e.x-.03)/.075):vec2(fract(p.y/.075)-.5,(e.y-.03)/.075);
+ float t=(1.-smoothstep(.12,.2,length(v)))*(1.-smoothstep(.008,.02,w)),f=floor(q)*7.3+mod(floor(a+o),2.*n)*3.1;return vec4((1.-.5*l)*(1.-.32*t)*(.93+.11*fract(sin(f)*437.)),.14*fract(sin(f*1.7)*217.)-.07,l,t);}
+`;
+
 // ----- baked models: unpacking, and the one material that dresses them all -----
 const Kit=(()=>{const D=typeof DATA_MODELS==='undefined'?null:DATA_MODELS,made={},CELL=512,LAYERS=12;
  // small inflate (RFC 1951), because the browser's own one is not available without waiting
@@ -59,19 +66,20 @@ const Kit=(()=>{const D=typeof DATA_MODELS==='undefined'?null:DATA_MODELS,made={
  // paint, foil, cloth, metal and dust in one material. o.paint and o.trim are colors, o.dust from 0 to 1, o.low lets dust collect low on the body
  function mat(o={}){const m=onLand(new THREE.MeshStandardMaterial({side:o.side||THREE.FrontSide,envMapIntensity:o.env||1})),first=m.onBeforeCompile,key=m.customProgramCacheKey.bind(m);
   const u=m.userData.u={uKit:{value:tex},uPaint:{value:o.paint||new THREE.Color('#d9d7d0')},uTrim:{value:o.trim||new THREE.Color('#24282b')},uDirt:{value:new THREE.Vector4(o.dust??.4,o.low??.3,o.wear??.5,1)},uDustC:U.uC1};if(o.alive){u.uLean={value:new THREE.Vector4()};u.uHead={value:new THREE.Vector2()}}
-  m.userData.hz=1;m.customProgramCacheKey=()=>key()+'kit'+(Q.tier?1:0)+(o.alive?'a':'');
+  m.userData.hz=1;m.customProgramCacheKey=()=>key()+'kit'+(Q.tier?1:0)+(o.alive?'a':'')+(o.seams||'');
   m.onBeforeCompile=(s,r)=>{first.call(m,s,r);Object.assign(s.uniforms,u);const bump=Q.tier>0;
-   s.vertexShader='attribute vec4 aC,aM;varying vec4 kC,kM;varying vec3 kP;varying vec2 kU;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkC=aC;kM=aM;kU=uv;kP=position;');
-   s.fragmentShader='varying vec4 kC,kM;varying vec3 kP;varying vec2 kU;uniform mediump sampler2DArray uKit;uniform vec3 uPaint,uTrim,uDustC;uniform vec4 uDirt;vec4 kT;vec3 kE;float kDust,kBare;\n'+s.fragmentShader
+   s.vertexShader='attribute vec4 aC,aM;varying vec4 kC,kM;varying vec3 kP'+(o.seams?',kO':'')+';varying vec2 kU;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkC=aC;kM=aM;kU=uv;kP=position;'+(o.seams?'kO=normal;':''));
+   s.fragmentShader=`varying vec4 kC,kM;varying vec3 kP${o.seams?',kO':''};varying vec2 kU;uniform mediump sampler2DArray uKit;uniform vec3 uPaint,uTrim,uDustC;uniform vec4 uDirt;${bump&&o.seams?SEAMS:''}float kRo=0.;vec4 kT;vec3 kE;float kDust,kBare;\n`+s.fragmentShader
    .replace('#include <color_fragment>',`float kv=floor(kM.x*255.+.5),lay=floor(kv/8.),slot=kv-lay*8.;kT=texture(uKit,vec3(kU,lay));
 if(lay==4.){float al=(kT.a-.5)/max(fwidth(kT.a),.02)+.5;if(al<.4)discard;}
 vec3 kb=slot==1.?uPaint*kC.rgb*.88:slot==2.?uTrim*kC.rgb*.88:kC.rgb*kC.rgb*(kC.rgb*.3+.7);kE=vec3(0.);kBare=0.;
 if(slot>2.5&&slot<5.5){kE=slot==3.?vec3(7.,6.3,5.):slot==4.?vec3(2.6,.12,.03):kb*kT.a*2.2;kb=slot==5.?vec3(.01):kb*.4;}
 if(lay<.5&&slot<3.){float w=kT.a+kM.w*.3*smoothstep(.2,.4,kT.a)+uDirt.z*.2;kBare=smoothstep(.83,.93,w)*step(.5,slot);kb=mix(kb*(.93+.12*kT.b),vec3(.20,.195,.185),kBare);}else if(lay!=4.&&slot!=5.)kb*=kT.a*1.12;
+${bump&&o.seams?`{vec3 on=normalize(kO);if(lay<.5&&slot<.5&&kC.r>.6&&length(kP.xz)>.75&&dot(on,normalize(vec3(kP.x,.35,kP.z)))>.78){vec4 e=seams(kP,length(fwidth(kP)),${o.seams},7.);kb*=e.x;kRo=e.y*1.4;}}`:''}
 vec3 kN=inverseTransformDirection(normalize(vNormal),viewMatrix);float kn=texture(uKit,vec3(kP.xz*.9+kP.y*.7,0.)).b*2.-1.,kn2=texture(uKit,vec3(kP.zy*.37+.3,5.)).a;
 kDust=uDirt.x*(.30+.75*smoothstep(.1,.95,kN.y))+uDirt.y*smoothstep(.15,-.75,kP.y);kDust=clamp(kDust*(1.+kn*1.6)+(kn2-.88)*1.5*uDirt.x+(1.-kC.a)*uDirt.x*.35,0.,.93)*uDirt.w;if(slot>2.5&&slot<5.5)kDust=0.;else if(slot>5.5)kDust*=.3;
 diffuseColor.rgb=mix(kb,uDustC,kDust);`)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(clamp(kM.y+(kT.b-.5)*.55-kBare*.1,.05,1.),.95,kDust);')
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(clamp(kM.y+(kT.b-.5)*.55-kBare*.1+kRo,.05,1.),.95,kDust);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(kM.z,.7,kBare)*(1.-kDust);')
    .replace('#include <normal_fragment_maps>',bump?`{vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(kU),s1=dFdy(kU);vec3 r1=cross(q1,normal),r0=cross(normal,q0);vec3 T=r1*s0.x+r0*s1.x,B=r1*s0.y+r0*s1.y;
 float dt=max(dot(T,T),dot(B,B));if(dt>0.){vec2 k=(kT.xy*2.-1.)*(1.-kDust*.55);normal=normalize((T*k.x+B*k.y)*inversesqrt(dt)*faceDirection+normal*sqrt(max(.02,1.-dot(k,k))));}}`:'')
@@ -115,7 +123,7 @@ function makeRover(kind,look={}){const P=PILOTS[kind],g=new THREE.Group(),pm=new
  g.updateMatrixWorld=function(f){tick();THREE.Object3D.prototype.updateMatrixWorld.call(this,f)};
  g.userData={body,wheels,pm,tm};return g}
 
-function makeLander(){const g=new THREE.Group(),m=Kit.mat({dust:.1,low:0,wear:.1,env:1.1});g.add(Kit.make('lander',m,70));return g}
+function makeLander(){const g=new THREE.Group(),m=Kit.mat({dust:.1,low:0,wear:.1,env:1.1,seams:'.55'});g.add(Kit.make('lander',m,70));return g}
 function makeDrone(air){const g=Kit.make(air?'drone':'jetdrone',Kit.mat({dust:.12,low:0,wear:.2}),30);g.userData.rot=[];
  if(air)for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const r=Kit.make('rotor',MT.rt||(MT.rt=Kit.mat({dust:.05,low:0,side:THREE.DoubleSide})));r.position.set(x*.75,.225,z*.75);r.rotation.y=x+z*2;
   const b=new THREE.Mesh(new THREE.RingGeometry(.12,.62,40).rotateX(-Math.PI/2),MT.rb||(MT.rb=onLand(new THREE.MeshStandardMaterial({color:'#2a2c2e',transparent:true,opacity:.16,depthWrite:false,roughness:.5,side:THREE.DoubleSide}))));r.add(b);g.add(r);g.userData.rot.push(r)}return g}

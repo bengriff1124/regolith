@@ -94,15 +94,13 @@ vec3 gas(vec3 p){float y=p.y,q=length(p.xz),R=uRad,hot=clamp(uP,0.,1.6);
 // picture, no extra textures. Light quality leaves it out. k: 0 paint, 1 bare metal, 2 engine bell, 3 heat shield, 4 concrete and walls, 5 paint with seams around the y axis
 const wear=(m,k)=>{m.userData.hz=1;m.customProgramCacheKey=()=>'wear'+(Q.tier?k:'');m.onBeforeCompile=s=>{hzUni(s);if(!Q.tier)return;s.uniforms.uNo={value:SpaceTex.noise};
  s.vertexShader='varying vec3 wQ,wN;varying vec2 wU;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwQ=position;wN=normal;wU=uv;');
- s.fragmentShader='#define WEAR '+k+'\nvarying vec3 wQ,wN;varying vec2 wU;uniform sampler2D uNo;float wR=0.,wM=0.,wG=1.;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ s.fragmentShader='#define WEAR '+k+'\nvarying vec3 wQ,wN;varying vec2 wU;uniform sampler2D uNo;float wR=0.,wM=0.,wG=1.;\n'+(k===5?SEAMS:'')+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 vec4 w1=texture2D(uNo,wQ.xz*.31+wQ.y*vec2(.23,.19)),w2=texture2D(uNo,vec2((wQ.x+wQ.z)*.85+wQ.y*.05,wQ.y*.07+wQ.x*.03));float wp=length(fwidth(wQ)),wn=w1.r*.6+w2.b*.4;vec3 cd=diffuseColor.rgb;
 #if WEAR==0||WEAR==5
 float cu=length(fwidth(wN))/max(wp,1e-4),up=1.-abs(normalize(wN).y),we=smoothstep(10.,17.,cu)*(1.-smoothstep(23.,28.,cu))*(1.-smoothstep(.015,.05,wp))*smoothstep(.36,.52,wn);
 cd*=(.88+.18*w1.r)*(1.-.18*up*smoothstep(.52,.8,w2.b));wR=(w1.g-.5)*.34;
 #if WEAR==5
-{float q=wQ.y/.62,a=atan(wQ.z,wQ.x)*1.9098593,r=max(length(wQ.xz),.2);vec2 e=vec2(abs(fract(q)-.5)*.62,abs(fract(a+floor(q)*.5)-.5)*r/1.9098593);e=vec2(.31,.5*r/1.9098593)-e;
- float d=min(e.x,e.y),h=max(wp,.004),l=(1.-smoothstep(h,h*2.,d))*min(1.,.012/h);vec2 rv=e.x<e.y?vec2(fract(a*r/1.9098593/.075)-.5,(e.x-.03)/.075):vec2(fract(wQ.y/.075)-.5,(e.y-.03)/.075);
- float t=(1.-smoothstep(.12,.2,length(rv)))*(1.-smoothstep(.008,.02,wp));cd*=(1.-.5*l)*(1.-.32*t);cd*=.95+.09*fract(sin(floor(q)*7.3+floor(a+floor(q)*.5)*3.1)*437.);wR+=.12*fract(sin(floor(q)*5.1+floor(a+floor(q)*.5)*9.7)*217.)-.06;we=max(we,l*smoothstep(.5,.66,wn));}
+{vec4 e=seams(wQ,wp,.62,6.);cd*=e.x;wR+=e.y;we=max(we,e.z*smoothstep(.5,.66,wn));}
 #endif
 cd=mix(cd,vec3(.46,.46,.45),we);wM=we*.85;wR-=we*.14;
 #elif WEAR==1
@@ -111,14 +109,14 @@ cd*=.80+.34*w1.r;wR=(w1.g-.45)*.5+.10*smoothstep(.5,.8,w2.b);
 {float v=wU.y;vec3 h=mix(vec3(.30,.27,.25),vec3(.52,.38,.20),smoothstep(.18,.34,v));h=mix(h,vec3(.34,.20,.30),smoothstep(.34,.48,v+w1.r*.08));h=mix(h,vec3(.20,.25,.38),smoothstep(.50,.62,v+w1.r*.08));h=mix(h,vec3(.40,.38,.36),smoothstep(.66,.84,v));
  float c=.5+.5*cos(wU.x*753.98);h*=mix(1.,.72+.4*c,1.-smoothstep(.01,.03,wp));float so=smoothstep(.45,.75,w2.b*.6+v*.42);cd=mix(h,vec3(.035,.032,.03),so*.75);if(!gl_FrontFacing){cd=vec3(.05,.045,.042)*(.7+.6*w1.r);so=1.;}wR=-.06+(w1.g-.5)*.3+so*.4;wM=-so*.6;}
 #elif WEAR==3
-{vec2 g=wQ.xz/.30;g.x+=floor(g.y)*.5;vec2 f=abs(fract(g)-.5);float e=.5-max(f.x,f.y),h=fract(sin(dot(floor(g),vec2(12.9,78.2)))*437.5),gp=(1.-smoothstep(.014,.014+max(wp*4.,.03),e))*min(1.,.02/max(wp,.004));
+{vec2 g=wQ.xz/.34;vec2 f=abs(fract(g)-.5);float e=.5-max(f.x,f.y),h=fract(sin(dot(floor(g),vec2(12.9,78.2)))*437.5),gp=(1.-smoothstep(.014,.014+max(wp*4.,.03),e))*min(1.,.02/max(wp,.004));
  cd*=(.80+.35*h)*(.6+.8*w1.r)*(1.-.6*gp);cd=mix(cd,vec3(.03,.028,.026),smoothstep(.45,.7,w1.g)*.6);wR=.05-.15*h;wG=(.80+.3*h)*(.55+.9*w1.r)*(1.-.35*gp);}
 #else
 cd*=(.80+.32*w1.r)*(1.-.16*smoothstep(.5,.85,w2.b)*(1.-abs(normalize(wN).y)))*(.90+.18*w1.b);
 #endif
 diffuseColor.rgb=cd;`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+wR,.06,1.);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=clamp(metalnessFactor+wM,0.,1.);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=wG;')};return m};
 const SM=(()=>{const M={},f=(k,o,w)=>M[k]||(M[k]=w===undefined?new THREE.MeshStandardMaterial(o):wear(new THREE.MeshStandardMaterial(o),w));return{
- get white(){return f('w',{color:'#dedcd6',roughness:.46},0)},get cap(){return f('wp',{color:'#dedcd6',roughness:.44},5)},get steel(){return f('s',{color:'#a2a6a7',roughness:.38,metalness:.92},1)},get dark(){return f('d',{color:'#1b1d1f',roughness:.7,metalness:.2},0)},
+ get white(){return f('w',{color:'#dedcd6',roughness:.46},0)},get cap(){return f('wp',{color:'#dedcd6',roughness:.44},5)},get steel(){return f('s',{color:'#a2a6a7',roughness:.38,metalness:.92},1)},get dark(){return f('d',{color:'#1b1d1f',roughness:.7,metalness:.2},4)},
  get bell(){return f('b',{color:'#4b423c',roughness:.36,metalness:.92,side:THREE.DoubleSide},2)},get orange(){return f('o',{color:'#c8420f',roughness:.52},0)},get foil(){return f('f',{color:'#c98f3a',roughness:.32,metalness:1,normalMap:mGold.normalMap,normalScale:mGold.normalScale})},
  get gray(){return f('g',{color:'#767c7e',roughness:.62,metalness:.3},0)},get glass(){return f('gl',{color:'#07090c',roughness:.06,metalness:.4})},get conc(){return f('c',{color:'#8f8c84',roughness:.92},4)},
  get bldg(){return f('bl',{color:'#c9c8c2',roughness:.8},4)},get shield(){return f('sh',{color:'#3a2417',roughness:.9,emissive:'#ff5a1c',emissiveIntensity:0},3)}}})();

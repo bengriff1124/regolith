@@ -202,7 +202,7 @@ const Ground=(()=>{const n=128,g=new THREE.BufferGeometry(),p=[],ix=[];for(let j
  const NS=32,sec=Array.from({length:NS},()=>[]);for(let i=0;i<hole.length;i+=3){let x=0,z=0;for(let k=0;k<3;k++){x+=p[hole[i+k]*3];z+=p[hole[i+k]*3+2]}sec[Math.floor((Math.atan2(z,x)/TAU+1)*NS)%NS].push(hole[i],hole[i+1],hole[i+2])}
  const run=[0];for(let i=0;i<NS*2;i++)run.push(run[i]+sec[i%NS].length);
  g.setIndex(ix);g2.setIndex([].concat(...sec,...sec));g2.setDrawRange(0,hole.length);const L=[];
- const X={uPal:{value:Array.from({length:7},()=>new THREE.Color())},uLy:{value:0},uPh:{value:0},uQl:{value:2},uDsp:{value:new THREE.Vector2(.5,0)},uAir:{value:0},uIce:{value:0},uFz:{value:0},uOf:{value:new THREE.Vector2()}};
+ const X={uPal:{value:Array.from({length:7},()=>new THREE.Color())},uLy:{value:0},uPh:{value:0},uQl:{value:2},uDsp:{value:new THREE.Vector2(.5,0)},uAir:{value:0},uIce:{value:0},uFz:{value:0},uDome:{value:0},uOf:{value:new THREE.Vector2()}};
  const TAP=`
 // the tile without a visible repeat: two shifted copies, and slow noise picks between them
 vec4 tap(highp sampler2D t,vec2 u,vec2 dx,vec2 dy,float k){float l=k*9.,i=floor(l),f=smoothstep(.36,.64,l-i);vec2 a=fract(sin(vec2(3.1,7.3)*i)*7.),b=fract(sin(vec2(3.1,7.3)*(i+1.))*7.);
@@ -229,7 +229,7 @@ float hd(vec2 w){return hh(w)+min(dsp(w),.03);}
 vec2 od=mod(q,2.);vec2 w0=uO+q*uS;float y0=hd(w0);float y1=mo>0.?.5*(hd(w0-od*uS)+hd(w0+od*uS)):y0;
 vec3 transformed=vec3(w0.x,mix(y0,y1,mo),w0.y);vWP=transformed;`);
    s.fragmentShader=`uniform float uLy,uPh,uQl,uLake,uAir;uniform highp vec2 uOf;uniform vec3 uPal[7];uniform vec4 uB;uniform highp vec3 uSun;
-uniform highp sampler2D uTA,uTB,uTM,uTF,uNZ,uMat;float gRf=.97,gSpc=1.,gWet=0.;uniform float uIce,uFz;
+uniform highp sampler2D uTA,uTB,uTM,uTF,uNZ,uMat;float gRf=.97,gSpc=1.,gWet=0.;uniform float uIce,uFz,uDome;
 `+BAKED+'\n'+LANDFX.haze()+LANDFX.ph+LANDFX.hap+TAP+FACE+sunShadow(s.fragmentShader).replace('#include <color_fragment>',`if(vWP.x>uB.x&&vWP.x<uB.z&&vWP.z>uB.y&&vWP.z<uB.w)discard;
 vec2 wp=vWP.xz;vec3 vv=cameraPosition-vWP;float dst=length(vv);vv/=dst;
 vec4 nt=texture2D(uN,wp/4096.+.5/1024.),mt=texture2D(uMat,wp/4096.+.5/1024.);vec3 gn;gn.xz=nt.rg*2.-1.;gn.y=sqrt(max(.05,1.-dot(gn.xz,gn.xz)));
@@ -247,7 +247,9 @@ vec3 cn=vec3(0);if(cw>.01){vec4 s,fz=vec4(0),fw=vec4(0);vec2 fa=abs(gn.xz);float
  if(fx>.01)fz=face(vec2(wp.y,vy),dst);if(fx<.99)fw=face(vec2(wp.x,vy),dst);
  s=mix(fw,fz,fx);cn=vec3(fw.x*(1.-fx),s.y,fz.x*fx)*cw*.85;
  float ly=.5,lc=1.;if(uLy>.01){vec3 bd=beds(vWP.y+(z1.x-.5)*7.+(z2.x-.5)*1.1+dot(wp,vec2(.021,-.013)));float ot=uLy*smoothstep(.30,.55,z2.z*.6+z1.y*.5-.02);ly=mix(.5,bd.x,min(1.,ot*1.5));cn.y+=bd.y*ot*cw*.9;lc=1.-min(.85,bd.z*1.4*ot*cw);}
- c=mix(c,mix(uPal[4],uPal[5],clamp((s.w-.5)*1.25+ly,0.,1.)),cw*.9);sl*=1.-cw*.85;sh=mix(sh,s.z*lc,cw);}
+ c=mix(c,mix(uPal[4],uPal[5],clamp((s.w-.5)*(uIce>0.?.5:1.25)+ly,0.,1.)),cw*.9);sl*=1.-cw*.85;sh=mix(sh,s.z*lc,cw);}
+// under a bright, closed sky there are no sharp shadows: the sides of pebbles are dark because they see less of it
+c*=1./(1.+uDome*min(1.,dot(sl,sl))*.8);
 // stain, bright rays, slow changes from place to place
 c=mix(c,uPal[6]*(.55+.9*tn),clamp(mt.b*(.25+1.4*z2.y)-.3*(1.-tn),0.,.9)*(1.-uFz*cw)); // frost slides off steep rock
 c*=mt.r*2.*(.74+.52*z1.x)*(.86+.28*z3.y)*(.9+.2*z2.x);
@@ -265,7 +267,7 @@ c*=mix(1.,nt.a,.55)*(.55+.55*nt.a);diffuseColor.rgb=max(c,vec3(.004));gSpc=mix(.
  let first=0,vis=true;const none=[9,9,-9,-9];
  // fewer fine rings on slower devices: 25 cm, 50 cm or 2 m steps
  function level(){const f=[3,1,0][Q.tier];X.uQl.value=Q.tier;if(f===first)return;first=f;L.forEach((l,i)=>{l.M.geometry=i===f?g:g2;l.M.visible=vis&&i>=f;if(i<=f)l.box.value.set(...none)})}
- return{L,phase:X.uPh,look(w,k){(GROUND[w.id]||GROUND.moon).forEach((c,i)=>X.uPal.value[i].set(c));if(w.id==='mars'&&G.site===1)X.uPal.value[6].set('#dfe7ea');X.uLy.value=k[2];X.uOf.value.set(G.site*11.3+w.id.length*5.1,G.site*17.9+w.g*3);X.uPh.value=[1,.35,0,.55,0][w.id==='prox'?0:w.kind];X.uAir.value=w.id==='mars'?1:0;X.uIce.value=w.kind===3?.3:0;X.uFz.value=w.id==='trap'||w.id==='mars'&&G.site===1?1:0;
+ return{L,phase:X.uPh,look(w,k){(GROUND[w.id]||GROUND.moon).forEach((c,i)=>X.uPal.value[i].set(c));if(w.id==='mars'&&G.site===1)X.uPal.value[6].set('#dfe7ea');X.uLy.value=k[2];X.uOf.value.set(G.site*11.3+w.id.length*5.1,G.site*17.9+w.g*3);X.uPh.value=[1,.35,0,.55,0][w.id==='prox'?0:w.kind];X.uAir.value=w.id==='mars'?1:0;X.uIce.value=w.kind===3?.16:0;X.uDome.value=w.id==='titan'?1:w.kind===4?.3:0;X.uFz.value=w.id==='trap'||w.id==='mars'&&G.site===1?1:0;
    const dp={0:[.53,1],2:[.56,1],10:[.54,1],4:[.5,1],6:[.55,1],8:[.53,1],5:[.53,1]}[k[0]]||[.5,1];X.uDsp.value.set(...dp)},
   move(x,z){level();let pv=null;for(let i=first;i<L.length;i++){const l=L[i],s=l.st*2;l.o.value.set(Math.round(x/s)*s,Math.round(z/s)*s);if(pv){const h=pv.st*62.2;l.box.value.set(pv.o.value.x-h+.01,pv.o.value.y-h+.01,pv.o.value.x+h-.01,pv.o.value.y+h-.01)}pv=l}},
   cull(){if(Sight.half>3){g2.setDrawRange(0,hole.length);return}const w=Sight.half+.12,a=Math.floor((Sight.az-w)/TAU*NS),b=Math.floor((Sight.az+w)/TAU*NS),s=((a%NS)+NS)%NS,n=Math.min(NS,b-a+1);g2.setDrawRange(run[s],run[s+n]-run[s])},
