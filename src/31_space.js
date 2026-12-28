@@ -11,7 +11,7 @@ const Space=(()=>{const fg=new THREE.Scene(),bg=new THREE.Scene(),flat=new THREE
   titan:{b:[0,0,0],H:40,m:[.030,.036,.046],Hm:44,g:.55,ms:.42,al:[.97,.62,.22],top:620},
   trap:{b:[4.6e-3,10.7e-3,26e-3],H:9.3,m:[.003,.003,.003],Hm:2,g:.7,ms:.2,top:105}};
  // where the sites are: latitude, longitude, direction of flight (90 is east), height of the Sun
- const AT={earth:[[28.6,-80.55,90,34]],home:[[8,-163,64,40]],moon:[[-89.4,0,40,16],[.7,23.5,90,30],[14.1,-56.8,90,24]],mars:[[18.4,77.6,90,34],[46,-170,90,26],[-5.4,137.8,90,32]],
+ const AT={earth:[[28.6,-80.55,90,11]],home:[[8,-163,64,16]],moon:[[-89.4,0,40,16],[.7,23.5,90,30],[14.1,-56.8,90,24]],mars:[[18.4,77.6,90,34],[46,-170,90,26],[-5.4,137.8,90,32]],
   titan:[[78,-110,90,24],[7,161,90,34],[10,165,90,34]],europa:[[9.7,87,90,28],[-46.7,179,90,24],[-64,170,90,18]],venus:[[-6,-77,90,40],[.5,-165,90,38],[-25,3,90,36]]};
  const GND={prox:['#6f5b50',.30],trap:['#726a64',.30],lhs:['#3d3a38',.26]};
  const tex={};
@@ -94,7 +94,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
 #ifdef CLOUDS
   sh=1.-.62*cloud(p+uS.xz/max(uS.y,.2)*2.5,N,fp);
 #endif
-  col=al*uE*(sun*mu0(Ns)*sh+vec3(.10,.15,.24)*smoothstep(-.1,.3,dot(N,uS)))/PI;
+  col=al*uE*(sun*mu0(Ns)*sh+vec3(.15,.19,.27)*smoothstep(-.1,.3,dot(N,uS)))/PI;
   if(sea>0.){float F=.02+.98*pow(1.-max(0.,-dot(rd,Ns)),5.);F=min(F,.62);vec3 h=normalize(uS-rd);float rg=mix(.16,.20,ws),nh=max(0.,dot(Ns,h)),D=exp((nh*nh-1.)/(nh*nh*rg*rg))/(PI*rg*rg*nh*nh*nh*nh);
    col+=sea*(F*uE*vec3(.075,.115,.17)*smoothstep(-.05,.3,dot(N,uS))+uE*sun*sh*D*(.02+.98*pow(1.-max(0.,dot(uS,h)),5.))*.25/max(g,.12)*smoothstep(0.,.1,m0));}
 #elif KIND==6
@@ -119,17 +119,25 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
 #endif
 #ifdef AIR
  // ---- air ----
+#if KIND==5
+ // sea mist over the coast on a calm morning: 40 m thick, so it shows only along a flat view
+ if(hit&&uQ.w>0.){float H=.04,f=.30*uQ.w*H*(1.-exp(-uH/H))/max(1e-4,uH)*t;vec3 s0=sunAt(.02,uS.y);col=mix(col,uE*(s0*(.05+.10*pow(max(mu,0.),4.))+vec3(.035,.045,.058)),1.-exp(-f));}
+#endif
  {float ta=uAt,c1=(uH-ta)*(2.*uR+uH+ta),q=b*b-c1,t0=0.,t1=t;bool go=q>0.;if(go){float s=sqrt(q);if(uH>ta){t0=-b-s;if(t0<0.)go=false;}t1=min(t,-b+s);}
-  if(go){float in0=step(uH,ta*.45),pr=.0596831*(1.+mu*mu),g=uA.z,pm=.0795775*(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),L=t1-t0;vec3 Tc=vec3(1.),Sc=vec3(0.);bool past=ca<=0.;
-   for(int i=0;i<STEPS;i++){float a=float(i)/float(STEPS),z=float(i+1)/float(STEPS),m=(float(i)+.25+.5*j)/float(STEPS);
+  if(go){float in0=step(uH,ta*.45),pr=.0596831*(1.+mu*mu),g=uA.z,pm=.0795775*(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5),L=t1-t0;vec3 Tc=vec3(1.),Sc=vec3(0.);bool past=ca<=0.;
+   for(int i=0;i<STEPS;i++){float a=float(i)/float(STEPS),z=float(i+1)/float(STEPS),m=(float(i)+.5)/float(STEPS);
     if(in0>.5){a*=a;z*=z;m*=m;}else if(hit){a=1.-(1.-a)*(1.-a);z=1.-(1.-z)*(1.-z);m=1.-(1.-m)*(1.-m);}
     float s=t0+L*m,ds=L*(z-a),r=sqrt(ro*ro+2.*b*s+s*s),h=max(0.,r-uR),ms=(uS.y*ro+mu*s)/r;vec2 d=dens(h);vec3 e=uB*d.x+uMi*d.y+1e-7,ts=sunAt(h,ms);
 #if KIND==5
     e+=vec3(.50e-3,1.0e-3,.085e-3)*max(0.,1.-abs(h-25.)/15.);ts*=exp(-vec3(.008,.014,.0015)/max(.12,ms));
 #endif
     vec2 up=above(h);vec3 soft=exp(-(uB*up.x+uMi*up.y)*(1.-uAl*.86)*1.6)*smoothstep(-.12,.35,ms)*uA.w*.0795775;
+#if KIND==5
+    soft*=mix(vec3(1.),ts,.55*smoothstep(.5,.15,ms)); // light that bounces about under a low sun is golden too
+#endif
     vec3 more=(1.-ts)*smoothstep(-.12,.3,ms)*uA.w*2.2*.0795775;vec3 J=uE*(uB*d.x*(pr*ts+soft+more)+uMi*d.y*uAl*(pm*ts+soft+more*uAl)),k=exp(-e*ds);
-    if(!past&&s>tc){past=true;Tc=T;Sc=S;}
+    // the cloud stands somewhere inside this step: take the air up to it, and no jump shows
+    if(!past&&t0+L*z>tc){past=true;vec3 kc=exp(-e*max(0.,tc-t0-L*a));Sc=S+T*J*(1.-kc)/e;Tc=T*kc;}
     S+=T*J*(1.-k)/e;T*=k;}
    if(!past){Tc=T;Sc=S;}
 #if KIND==5
@@ -140,7 +148,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   col=mix(S+T*col,Sc+Tc*cc3,ca);ca=0.;}}
 #endif
  col=mix(col,cc3,ca);
- col+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.003*sqrt(max(col,0.)+.0004);gl_FragColor=vec4(max(col,0.),1.);
+ gl_FragColor=vec4(max(col,0.),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
@@ -151,7 +159,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
  // ----- what flies: lights, launch site, smoke, the stage that falls away -----
  const L=new THREE.DirectionalLight('#fff4e2',3.6),Hm=new THREE.HemisphereLight('#bcd0e6','#556',.5),fire=new THREE.PointLight('#ff9a52',0,0,1.6);fg.add(L,L.target,Hm,fire);L.castShadow=true;L.shadow.mapSize.set(2048,2048);L.shadow.bias=-.0004;L.shadow.normalBias=.08;
  let ship=null,fl=[],site=null,smoke=null,trail=null,drop=null,w0=null,mode='',S0=V3(),M0=new THREE.Matrix4(),tL=0,was=0,lastH=0,lastX=0,env={},open=0,emit=0,air=null,hadA=0;
- const day=new THREE.Color(),blk=new THREE.Color(0),lit=new THREE.DataTexture(new Uint8Array([128,255,255,255]),1,1);lit.needsUpdate=true;
+ const E0=new THREE.Color(),day=new THREE.Color(),blk=new THREE.Color(0),lit=new THREE.DataTexture(new Uint8Array([128,255,255,255]),1,1);lit.needsUpdate=true;
  const sunT=V3(),v=V3(),v2=V3(),rot=new THREE.Matrix4();
  // small surroundings for reflections: sky above, world below
  const envA={};
@@ -175,8 +183,9 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   u.uG.value.set(E?'#22384a':star?GND[id][0]:({moon:'#7c7a75',mars:'#a5764f',europa:'#cfccc4',venus:'#8a6a48',titan:'#7a5a30'})[id]);
   // the frame of the site: x along the flight, y up, z to the right of it
   const p=la*DEG,l=lo*DEG,a=az*DEG,U1=V3(Math.cos(p)*Math.cos(l),Math.cos(p)*Math.sin(l),Math.sin(p)),Ea=V3(-Math.sin(l),Math.cos(l),0),No=V3().crossVectors(U1,Ea),X=Ea.clone().multiplyScalar(Math.sin(a)).addScaledVector(No,Math.cos(a));M0.makeBasis(X,U1,V3().crossVectors(X,U1));
-  const ea=launch?.12:.75;S0.set(Math.cos(el*DEG)*Math.cos(ea),Math.sin(el*DEG),Math.cos(el*DEG)*Math.sin(ea));if(!E&&!launch)S0.set(Math.cos(el*DEG)*.80,Math.sin(el*DEG),Math.cos(el*DEG)*.60);
-  const sc=new THREE.Color(w?w.sky.sun:'#fff3e2');u.uE.value.copy(sc).multiplyScalar(star?3.6:4.2);u.uSr.value=w&&w.sky.rad||.0047;L.color.copy(sc);
+  const ea=launch?-.35:.15; // an early summer morning at the launch site: the Sun is low, 20 degrees north of east
+  S0.set(Math.cos(el*DEG)*Math.cos(ea),Math.sin(el*DEG),Math.cos(el*DEG)*Math.sin(ea));if(!E&&!launch)S0.set(Math.cos(el*DEG)*.80,Math.sin(el*DEG),Math.cos(el*DEG)*.60);
+  const sc=new THREE.Color(w?w.sky.sun:'#fff3e2');u.uE.value.copy(sc).multiplyScalar(star?3.6:4.2);E0.copy(u.uE.value);u.uSr.value=w&&w.sky.rad||.0047;L.color.copy(sc);
   if(ship)fg.remove(ship);ship=obj;fl=flames||[];fg.add(ship);if(drop){fg.remove(drop.m);drop=null}
   fg.environment=E?(launch?around('day','#3f6fae','#a9c4dc','#6f6a5a'):around('orbit','#05070c','#5b86b8','#5f7f9f')):around(id,'#030304',air?'#'+new THREE.Color(w.sky.hor).multiplyScalar(.5).getHexString():'#060606','#'+u.uG.value.clone().multiplyScalar(.6).getHexString());
   if(launch&&!site){site=makeSite();smoke=makeSmoke([70,130,210][Q.tier]);trail=makeTrail()}
@@ -213,7 +222,9 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   if(u.uMap.k){const t=tex[u.uMap.k];u.uMap.value=t.ok?t.t:lit;u.uMp.value=t.ok}if(tex.cloud){u.uCl.value=tex.cloud.ok?tex.cloud.t:lit;u.uCp.value=tex.cloud.ok}
   const a=H?Math.exp(-h/(H*1.25)):0;u.uSt.value=.30*(1-Math.min(1,a*3))*(w0&&(w0.kind===2||w0.kind===4)?smooth(.4,.8,h/1000/air.top):1);
   // sunlight through the air above, and light from the sky and the ground
-  let ex=1;L.color.copy(u.uE.value).multiplyScalar(1/4.2);if(air&&(w0?w0.kind===2||w0.kind===4:0)){const o=w0.kind===2?Math.log(1+Math.exp((66-h/1000)/4))*4*.75:44*.036*Math.exp(-(h/1000-60)/44);ex=Math.exp(-o*.55);}
+  // The camera opens up a little while the Sun is low and the air is thick. Low sunlight loses blue on its long way: it turns gold
+  let ex=1;const lowS=air&&!(w0&&(w0.kind===2||w0.kind===4)),ev=E5()?lerp(1.15,1.75,Math.exp(-h/14000)):1;u.uE.value.copy(E0).multiplyScalar(ev);L.color.copy(u.uE.value).multiplyScalar(1/4.2);
+  if(lowS)L.color.multiply(day.setRGB(...Air.through(air,h/1000,u.uS.value.y,E5())));if(air&&(w0?w0.kind===2||w0.kind===4:0)){const o=w0.kind===2?Math.log(1+Math.exp((66-h/1000)/4))*4*.75:44*.036*Math.exp(-(h/1000-60)/44);ex=Math.exp(-o*.55);}
   L.intensity=4.2*ex*(mode==='launch'?lerp(1,.86,a):1);Hm.color.copy(blk).lerp(day.set(skyTop).lerp(v2c.set(skyHor),.5),Math.min(1,a*1.2)).lerp(v2c.set(w0?u.uG.value.clone().multiplyScalar(0).getHex():'#0a1420'),1-Math.min(1,a*1.2));
   Hm.groundColor.copy(u.uG.value).lerp(day.set(E5()?'#8fa6b8':'#'+u.uG.value.getHexString()),.6);Hm.intensity=.25+.85*Math.max(a,1-ex);
   L.position.copy(u.uS.value).multiplyScalar(200);L.target.position.set(0,mode==='launch'?24:0,0);L.position.add(L.target.position);const q=mode==='launch'?74:14,c=L.shadow.camera;if(c.right!==q){c.left=c.bottom=-q;c.right=c.top=q;c.near=40;c.far=360;c.updateProjectionMatrix()}
@@ -222,7 +233,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   // on slower machines the ground and sky are drawn smaller and stretched; the ship stays sharp
   let lo=false;if(sk<1&&HDR){R.getDrawingBufferSize(vs);const x=Math.ceil(vs.x*sk),y=Math.ceil(vs.y*sk);if(!low)low=new THREE.WebGLRenderTarget(x,y,{type:THREE.HalfFloatType,depthBuffer:false});else if(low.width!==x||low.height!==y)low.setSize(x,y);R.setRenderTarget(low);R.render(bg,flat);R.setRenderTarget(null);lo=true}
   up.uniforms.t.value=lo?low.texture:null;back.material=lo?up:quad.material;Post.begin();R.render(fg,cam);Post.end();U.uN.value=n0}
- const v2c=new THREE.Color(),E5=()=>!w0,vs=new THREE.Vector2(),up=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null}},vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});let low=null;
+ const v2c=new THREE.Color(),E5=()=>!w0,vs=new THREE.Vector2(),up=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null}},vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;void main(){vec3 c=texture2D(t,v).rgb;c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.003*sqrt(max(c,0.)+.0004);gl_FragColor=vec4(max(c,0.),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});let low=null;
  // the backdrop goes first in the same pass as the ship, so the smooth edges are worked out once
  const back=new THREE.Mesh(quad.geometry,up);back.frustumCulled=false;back.renderOrder=-100;fg.add(back);
  return{setup,draw,redo,fg,L,map:k=>map(k),get ship(){return ship},get smoke(){return smoke},get fl(){return fl}}})();

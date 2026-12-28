@@ -23,9 +23,13 @@ sunFar.shadow.autoUpdate=false;scene.add(hemi);
 const U={uH:{value:null},uN:{value:null},uK:{value:0},uC1:{value:new THREE.Color()},uC2:{value:new THREE.Color()},uC3:{value:new THREE.Color()},
  uT:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uLake:{value:-1e4},uDet:{value:1},
  // the air: loss of light per metre for red, green and blue; 1 / scale height; light sent from straight up and from the horizon;
- // wide and narrow glow around the sun, and how wide they are
+ // light that dust (W) and gas (N) scatter once near the ground, and how much forward the dust sends each color (18_scatter.js)
+ uFog:{value:new THREE.Vector4(0,1,0,0)}, // fog in low places: loss per metre at the bottom, 1 / its height, where the bottom is, how white it is
  uHzB:{value:new THREE.Vector3()},uHzH:{value:0},uHzT:{value:new THREE.Color(0)},uHzO:{value:new THREE.Color(0)},
- uHzW:{value:new THREE.Color(0)},uHzN:{value:new THREE.Color(0)},uHzG:{value:new THREE.Vector2(.5,.9)},uHzS:{value:null},
+ uHzW:{value:new THREE.Color(0)},uHzN:{value:new THREE.Color(0)},uHzG:{value:new THREE.Vector3(.6,.65,.7)},uHzS:{value:null},
+ // hills throw their shadow through the dusty air too: uHill holds, for every place on the map, the height below which the sun is hidden.
+ // uAirS: steps along the view (0 is off), the highest of those heights, softness in metres
+ uHill:{value:null},uAirS:{value:new THREE.Vector3()},uHk:{value:new THREE.Color(1,1,1)},
  // light on a small pale thing in the open air, for dust and vapor without shading of their own: color = own color * uLit
  uLit:{value:new THREE.Color(1,1,1)},
  // shadows: tan of the sun's full width on the sky, and how many samples to take
@@ -41,18 +45,30 @@ float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a
 `;
 
 // HAZE: put it in a fragment shader (once or more, it guards itself) and add the uHz uniforms of U.
-//   vec3 airLight(vec3 dir)              light the air sends from a direction; the sky dome uses the same
+//   vec3 airLight(vec3 dir)              light the sky sends from a direction, roughly: for reflections in puddles
+//   vec3 nearAir(vec3 dir)               light that a thick piece of air near the ground sends: far land and the sky at the horizon end in it
 //   vec3 haze(vec3 color, vec3 worldPos) color as seen from the camera through the air. Linear light, before tone mapping.
 // Built-in materials get it by themselves just before tone mapping. A shader that calls haze() is not hazed a second time.
 const HAZE=`
 #ifndef HAZE_GLSL
 #define HAZE_GLSL
-uniform vec3 uHzB,uHzT,uHzO,uHzW,uHzN,uHzS;uniform vec2 uHzG;uniform float uHzH;bool hazeDone=false;
-float hzLobe(float g,float m){float a=(1.-g)*(1.-g)/(1.+g*g-2.*g*m);return a*sqrt(a);}
-vec3 airLight(vec3 d){float y=clamp(d.y,0.,1.),m=dot(d,uHzS);vec3 c=mix(uHzO,uHzT,sqrt(y)*(1.5-.5*y));
- return c+uHzW*hzLobe(uHzG.x,m)+uHzN*hzLobe(uHzG.y,m);}
+uniform vec3 uHzB,uHzT,uHzO,uHzW,uHzN,uHzS,uHzG;uniform vec4 uFog;uniform float uHzH;uniform vec3 uAirS;uniform highp sampler2D uHill;bool hazeDone=false;
+vec3 dustPhase(float m){vec3 a=1.+uHzG*uHzG-2.*uHzG*m;return .15+.85*(1.-uHzG*uHzG)/(a*sqrt(a));} // a little goes everywhere, as measured on Mars
+// film cannot hold the sky beside the sun: from a middle gray up it brightens ever more slowly, and keeps its color
+vec3 ease(vec3 c){float l=max(0.,dot(c,vec3(.3,.5,.2))-.16);return c/(1.+1.5*l);}
+vec3 airGlow(float m){return uHzW*dustPhase(m)+uHzN*(.75+.75*m*m);}
+vec3 nearAir(vec3 d){return ease(uHzO+airGlow(dot(d,uHzS)));}
+vec3 airLight(vec3 d){float y=clamp(d.y,0.,1.),q=sqrt(y)*(1.5-.5*y);return ease(mix(uHzO,uHzT,q)+airGlow(dot(d,uHzS))*(1.-.7*q));}
+// how much of the air along a view is in the sun: from p, in direction v, up to d metres
+float airSun(vec3 p,vec3 v,float d){if(uAirS.x<1.||d<30.)return 1.;if(v.y>0.)d=min(d,(uAirS.y-p.y)/max(v.y,1e-4));if(d<=0.)return 1.;
+ float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.,n=uAirS.x;
+ for(int i=0;i<12;i++){if(float(i)>=n)break;vec3 q=p+v*d*(float(i)+j)/n;s+=clamp((q.y-textureLod(uHill,q.xz/4096.+.5/512.,0.).r)/uAirS.z+.5,0.,1.);}
+ s/=n;vec2 k=mod(floor(gl_FragCoord.xy),2.)-.5;s-=dFdx(s)*k.x;s-=dFdy(s)*k.y;return clamp(s,0.,1.);}
 vec3 haze(vec3 color,vec3 worldPos){hazeDone=true;if(uHzB.z<=0.)return color;vec3 v=worldPos-cameraPosition;float d=length(v);
- vec3 t=exp(-uHzB*d*exp(-max(0.,.5*(worldPos.y+cameraPosition.y))*uHzH));return color*t+airLight(v/max(d,.001))*(1.-t);}
+ vec3 o=uHzB*d*exp(-max(0.,.5*(worldPos.y+cameraPosition.y))*uHzH),w=v/max(d,.001),j=ease(uHzO+airGlow(dot(w,uHzS))*airSun(cameraPosition,w,d));
+ if(uFog.x>0.){float a=exp(-max(cameraPosition.y-uFog.z,-20.)*uFog.y),k=v.y*uFog.y,f=uFog.x*d*a*(abs(k)<1e-3?1.:(1.-exp(-k))/k);
+  o+=f;} // fog lies in the low ground: its exact amount along the view
+ vec3 t=exp(-o);return color*t+j*(1.-t);}
 #endif
 `;
 
@@ -122,7 +138,7 @@ vec3 CustomToneMapping(vec3 color){vec3 a=ACESFilmicToneMapping(color),c=color*(
  C.lights_fragment_maps+='\n#if defined(USE_FOG)&&defined(RE_IndirectDiffuse)\nirradiance*=hzCt.x;\n#ifdef RE_IndirectSpecular\nradiance*=hzCt.x;\n#endif\n#endif\n'}
 
 // Shared uniforms reach every built-in material by themselves; one that has its own onBeforeCompile gets them from lightUp()
-const HZU=['uHzB','uHzT','uHzO','uHzW','uHzN','uHzS','uHzG','uHzH','uCtP','uCtB','uCtD','uShS','uShN','uShH'];
+const HZU=['uHzB','uHzT','uHzO','uHzW','uHzN','uHzS','uHzG','uHzH','uFog','uHill','uAirS','uCtP','uCtB','uCtD','uShS','uShN','uShH'];
 const hzUni=s=>{for(const k of HZU)s.uniforms[k]=U[k]};
 THREE.Material.prototype.onBeforeCompile=function(s){hzUni(s)};
 function lightUp(m){if(m.isShaderMaterial||m.userData.hz||!Object.hasOwn(m,'onBeforeCompile'))return;m.userData.hz=1;
