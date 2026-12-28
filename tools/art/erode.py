@@ -86,13 +86,15 @@ def craters(H,where,n,rmin,rmax,seed,deep=.17,fresh=.25):
         b=np.where(e<1,-dp+(dp+rim)*np.clip(e,0,1)**(1.9-.3*age),rim*np.clip((2-e),0,1)**3)
         H[ix]=patch+(mean-patch)*flat+b
     return H
-def sun_gap(H,H0,el,part=.72,r0=380,floor=2):
-    """low suns: nothing toward the sun may stand so high that the land around the lander lies in its shade. Tall hills there are made lower as a whole"""
+def sun_gap(H,H0,el,part=.72,r0=380,floor=2,az=(-.86,.42),wide=430,tiles=((0,0),)):
+    """low suns: nothing toward the sun may stand so high that the land around the lander lies in its shade. Tall hills there are made lower as a whole.
+    az: direction of the sun (or of Earth). tiles: how many repeats of the map the light crosses"""
     from scipy.ndimage import maximum_filter
-    L_=np.hypot(.86,.42);ux,uz=-.86/L_,.42/L_;al=x*ux+z*uz;ac=np.abs(-x*uz+z*ux);t=np.tan(np.radians(el))*part
-    h0=np.median(H[dist<60]);lim=floor+t*np.clip(al-r0,0,None);w=sm(60,320,al)*(1-sm(430,1000,ac))
-    top=blur(maximum_filter(H,61,mode='wrap'),14)-h0;r=np.clip(lim/np.maximum(top,.1),.02,1);r=np.where(top<lim,1,r);r=blur(1+(r-1)*w,16)
-    lo=blur(H,9);base=h0-6;return H+np.where(lo>base,(lo-base)*(r-1),0)*(1 if part>.6 else .92)
+    L_=np.hypot(*az);ux,uz=az[0]/L_,az[1]/L_;t=np.tan(np.radians(el))*part;h0=np.median(H[dist<60]);top=blur(maximum_filter(H,41,mode='wrap'),10)-h0;R_=1
+    for ox,oz in tiles:
+        X_,Z_=x+ox*P,z+oz*P;al=X_*ux+Z_*uz;ac=np.abs(-X_*uz+Z_*ux);lim=floor+t*np.clip(al-r0,0,None);w=sm(60,320,al)*(1-sm(wide,wide*2.3,ac))
+        r=np.clip(lim/np.maximum(top,.1),.02,1);R_=np.minimum(R_,1+(np.where(top<lim,1,r)-1)*w)
+    R_=blur(R_,14);lo=blur(H,9);base=h0-6;return H+np.where(lo>base,(lo-base)*(R_-1),0)*(1 if part>.6 else .95)
 def grow(up,amp,seed,out,steps=240,K=25.,rest=32,creep=.08,layers=0,m=.45,start=.1,rise=.012,oct=6,gain=.6,per=8,Ac=1e3):
     """mountains as nature makes them: the land rises, rivers cut into it, slopes slide. Worked out at 8 m, then made finer.
     up: where it rises (0 to 1). out: where the water leaves. Returns 0 to amp"""
@@ -112,10 +114,14 @@ def wet(H,m,seed,lake,K=1.,steps=14,dt=.02,rest=34,out_r=620,drop=1.5e6,m_exp=.4
     k=full(k);o=(h<lake+.3)|((dist<out_r)&(m<.05)) if out is None else out
     if not o.any():o=h<np.percentile(h,2)
     for s in range(steps):
-        ar=rivers(h,o,k,dt,m_exp);slide(h,rest,m*.9+.1,6)
+        ar=rivers(h,o,k,dt,m_exp,Ac=900.);slide(h,rest,m*.9+.1,6)
         h=np.ascontiguousarray(h+(blur(h,1)-h)*creep*m,f32)
     where=np.clip(m*.95+.05*plain,0,1);kd=np.clip(m+.1*plain,0,1)*np.clip(.55+1.1*fbm(12,seed+8,4),.06,1.4);drops(h,drop*.45,where,kd,cap=cap*1.3,ero=ero,R=5,life=200,seed=seed);drops(h,drop*.55,where,kd,cap=cap,ero=ero,R=2,seed=seed+1)
     slide(h,rest,m,40);return h,ar
+def sun_low(H,az=(-.86,.42)):
+    """Shackleton: the last rises between the landing place and the skimming sun, worn down to let its light in"""
+    L_=np.hypot(*az);ux,uz=az[0]/L_,az[1]/L_;al=x*ux+z*uz;ac=np.abs(-x*uz+z*ux);h0=np.median(H[dist<45]);w=sm(10,60,al)*(1-sm(80,260,ac))*(1-sm(900,1500,al))
+    lim=h0-1.5-.012*np.clip(al-40,0,500);o=H-lim;soft=np.where(o>0,o*.12,o);return H+(soft-o)*w
 def dry(H,m,seed,rest=31,creep=2.0,grains=1.1e6,chutes=1.,rounds=3):
     """no water: rubble slides to its angle of rest, grains run down in chutes, impacts smooth the crests"""
     h=np.ascontiguousarray(H,f32).copy();m=np.ascontiguousarray(m,f32)
@@ -137,7 +143,7 @@ def build(id,H0,A,inf):
     if w=='moon':
         if s==0: # the rim itself is high ground: that is why the Sun reaches it
             m=ring(700,1700,S,300);H=H*(1-.55*(1-sm(300,1000,dist)));H=H+m*(20+205*round_field(3,S));H=photo_ridge(H,66,S,1.2)
-            H=H+46*(1-sm(120,1300,dist));H=craters(H,np.clip(m*1.2,.02,1),46,28,190,S);H=sun_gap(H,H0,1.5,.5,200,-3)
+            H=H+64*(1-sm(120,1200,dist));H=craters(H,np.clip(m*1.2,.02,1),46,28,190,S);H=sun_gap(H,H0,1.5,.5,200,-3,wide=300,tiles=((0,0),(-1,0),(-1,1),(-2,1)));H=sun_gap(H,H0,4,.66,250,0,(.1,-1),90,((0,0),(0,-1)))
             M=np.clip(m+.35,0,1)
         elif s==1:
             m=ring(1150,1900,S,250,.7);H=H+m*(8+75*round_field(3,S));H=photo_ridge(H,46,S,1.3);M=np.clip(m+.3,0,1)
@@ -145,7 +151,7 @@ def build(id,H0,A,inf):
             m=ring(1300,2000,S,250,.8);H=H+m*30*round_field(3,S)
             for i,(d,a,r,t) in enumerate([(760,-.5,360,58),(1000,1.35,470,80),(1150,-1.9,430,66),(1420,.22,560,125),(1560,2.8,560,95),(1750,-.75,480,90)]):H=dome(H,d,a,r,t,S+i*13,.35)
             H=photo_ridge(H,54,S,1.2);H=craters(H,.02+.4*(H-H0>8),30,16,70,S);M=np.clip((H-H0)/12+.25,0,1)
-        return dry(H,M,S,31,1.5)
+        h=dry(H,M,S,31,1.5);return sun_low(h) if s==0 else h
     if w=='mars':
         if s==1:
             m=ring(1250,1950,S,260,.8);H=H+grow(m,85,S,m<.03,200,creep=.3);H=photo_ridge(H,40,S,1.4);h,_=wet(H,on(H),S,lake,steps=2,rest=30,creep=.5,drop=.5e6);return h
@@ -157,18 +163,18 @@ def build(id,H0,A,inf):
             dv=dv+fbm(12,S+3,3)*30;up=m*sm(20,260,dv);o=o|(dv<34)
         else:    # the foot of Mount Sharp
             d=np.hypot(x+250,(z+1750+P/2)%P-P/2)/1000+fbm(3,S+4,4)*.2;up=m*.62+1.1*sm(1.0,.1,d)*sm(500,900,dist);o=(m<.03)&(d>1)
-        H=H+grow(up,250 if s==0 else 400,S,o);H=photo_ridge(H,60,S,1.0);h,_=wet(H,on(H,14),S,lake,steps=3,dt=.01,rest=38,creep=.12);return h
+        H=H+grow(up,250 if s==0 else 400,S,o);H=photo_ridge(H,60,S,1.0);h,_=wet(H,on(H,14),S,lake,steps=9,dt=.03,rest=39,creep=.1);return h
     if w=='titan':
         lk=blur((H0<lake+.2).astype(f32),2)>.2
         if s==0:m=ring(600,1300,S,260,.3);H=H+grow(m,135,S,(m<.03)|lk)
         if s==1:m=sm(760,1250,dist+fbm(3,S,3)*150)*(1-.4*sm(1500,2200,dist));H=H+grow(m,125,S,m<.03)
-        if s==2:m=ring(1200,1800,S,260,.92);H=H+grow(m,140,S,m<.03) # bright islands of old highland between the dunes
-        H=photo_ridge(H,46,S,1.0);h,_=wet(H,on(H),S,lake,steps=3,dt=.01,rest=33,creep=.2,out=lk|(dist<330) if s==0 else None);return h
+        if s==2:m=ring(1150,1700,S,200)*sm(.12,.5,fbm(2.2,S+4,2));H=H+grow(m,140,S,m<.03) # bright islands of old highland between the dunes
+        H=photo_ridge(H,46,S,1.0);h,_=wet(H,on(H),S,lake,steps=6,dt=.025,rest=34,creep=.14,out=lk|(dist<330) if s==0 else None);return h
     if w=='trap':
         lk=blur((H0<lake+.2).astype(f32),2)>.2;r0,r1,a=[(640,1500,140),(740,1550,235),(800,1650,175)][s];m=ring(r0,r1,S,280,.3 if s==0 else .1)
         H=H+grow(m,a,S,(m<.03)|lk,creep=.14);H=photo_ridge(H,58,S,1.0)
         if s==2:H=sun_gap(H,H0,inf['sunEl'])
-        h,_=wet(H,on(H),S,lake,steps=2,dt=.01,rest=33,creep=.4,out=lk|(dist<330) if s==0 else None);return h
+        h,_=wet(H,on(H),S,lake,steps=6,dt=.02,rest=34,creep=.25,out=lk|(dist<330) if s==0 else None);return h
     if w in('prox','lhs'):
         r0,r1,a,gap={'prox0':(900,1800,150,.3),'prox1':(700,1550,215,0),'prox2':(850,1750,180,.2),'lhs0':(900,1800,150,.2),'lhs1':(1250,2000,60,.6),'lhs2':(950,1800,80,.4)}[w+str(s)]
         m=ring(r0,r1,S,300,gap);H=H+m*(10+a*round_field(3,S));H=photo_ridge(H,58,S,1.2)
@@ -197,7 +203,7 @@ def build(id,H0,A,inf):
 def keep(id,H0,h,lake,A):
     """the places people use stay as they were; the change fades in around them"""
     D=h-H0;flat=np.median(D[dist<40])
-    a=sm(150,420,dist);dx,dz=rel(-84,-76);b=sm(112,330,np.hypot(dx,dz));k=a*b
+    a=sm(25,80,dist) if id=='moon:0' else sm(150,420,dist);dx,dz=rel(-84,-76);b=sm(*((62,120) if id=='moon:0' else (112,330)),np.hypot(dx,dz));k=a*b
     D=D-flat*0 if abs(flat)<.5 else D # a raised landing place keeps its raise
     D=flat+(D-flat)*k
     if lake>-9e3:

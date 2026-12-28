@@ -116,13 +116,14 @@ const Land=(()=>{
 
  // The far hills, the river valleys, the gullies and the slides were worked out once, with running water where a world has or had some
  // (tools/art/erode.py), and saved as the difference to the land above. Here that is unpacked: numbers from a range coder, then wavelets.
- function unpack(q,b64){const B=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),L=6,V=new Float32Array(N*N),PR=new Uint16Array(1200).fill(2048);let pos=4,r=0xffffffff,v=(B[0]<<24|B[1]<<16|B[2]<<8|B[3])>>>0;
-  const bit=i=>{const p=PR[i],t=(r>>>12)*p;let b;if(v<t){r=t;PR[i]=p+(4096-p>>5);b=0}else{v=v-t>>>0;r=r-t>>>0;PR[i]=p-(p>>5);b=1}while(r<16777216){r=r<<8>>>0;v=(v<<8|B[pos++])>>>0}return b};
+ function unpack(q,b64){const B=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),L=6,V=new Float32Array(N*N),PR=new Uint16Array(1200).fill(2048);S=new Uint32Array([0xffffffff,B[0]<<24|B[1]<<16|B[2]<<8|B[3]]),V1=new Int32Array(N*N);let pos=4; // S: range and value; V1: sizes without sign
+  const bit=i=>{const p=PR[i];let r=S[0],v=S[1],b;const t=(r>>>12)*p;if(v<t){r=t;PR[i]=p+(4096-p>>5);b=0}else{v-=t;r-=t;PR[i]=p-(p>>5);b=1}
+   while(r<16777216){r*=256;v=(v*256+B[pos++])}S[0]=r;S[1]=v;return b};
   const num=c=>{let k=1;for(;k<15;k++)if(!bit(256+c*16+k))return k;let n=1,x=1;while(bit(1023+n))n++;for(let i=n-1;i>0;i--)x=x*2+bit(1100);return x+14};
   const CT=Uint8Array.from({length:64},(_,s)=>(s<3?s:s<5?3:s<8?4:s<14?5:s<30?6:7)*3);
   const band=(y0,x0,n,l)=>{const T=Math.min(16,n),z0=l===0?88:l===1?112:136;for(let ty=0;ty<n;ty+=T)for(let tx=0;tx<n;tx+=T){if(!bit(l*2+16))continue;
-   for(let j=ty;j<ty+T;j++)for(let i=tx,k=(y0+j)*N+x0+tx;i<tx+T;i++,k++){const a=i?Math.abs(V[k-1]):0;let u=0,c=0,d=0;if(j){u=Math.abs(V[k-N]);c=i<n-1&&(j===ty||i<tx+T-1)?Math.abs(V[k-N+1]):0;d=i?Math.abs(V[k-N-1]):0}
-    const pr=l<L-1?Math.abs(V[((y0>>1)+(j>>1))*N+(x0>>1)+(i>>1)]):0,s=2*a+2*u+c+d,c0=CT[s<63?s:63]+(pr<2?pr:2);if(bit(z0+c0)){const m=num(c0);PR[1101]=2048;V[k]=bit(1101)?-m:m}}}};
+   for(let j=ty;j<ty+T;j++)for(let i=tx,k=(y0+j)*N+x0+tx;i<tx+T;i++,k++){const a=i?V1[k-1]:0;let u=0,c=0,d=0;if(j){u=V1[k-N];c=i<n-1&&(j===ty||i<tx+T-1)?V1[k-N+1]:0;d=i?V1[k-N-1]:0}
+    const pr=l<L-1?V1[((y0>>1)+(j>>1))*N+(x0>>1)+(i>>1)]:0,s=2*a+2*u+c+d,c0=CT[s<63?s:63]+(pr<2?pr:2);if(bit(z0+c0)){const m=num(c0);PR[1101]=2048;V1[k]=m;V[k]=bit(1101)?-m:m}}}};
   const n0=N>>L;band(0,0,n0,L);for(let l=L-1;l>=0;l--){const n=N>>l+1;band(0,n,n,l);band(n,0,n,l);band(n,n,n,l)}
   const st=[1,1,1.3,1.8,2.4,3].map(x=>x*q),mul=(y0,x0,n,t)=>{for(let j=0;j<n;j++)for(let k=(y0+j)*N+x0,e=k+n;k<e;k++)V[k]*=t};mul(0,0,n0,st[5]);for(let l=0;l<L;l++){const n=N>>l+1;mul(0,n,n,st[l]);mul(n,0,n,st[l]);mul(n,n,n,st[l])}
   const K=1.149604398,AL=1.586134342,BE=.05298011854,GA=-.8829110762,DE=-.4435068522,e=new Float32Array(N/2),o=new Float32Array(N/2),W=new Float32Array(N*N);
@@ -142,7 +143,7 @@ const Land=(()=>{
     const st=sl>.5?1:sl>.28?(sl-.28)/.22:0,ho=hol>3?1:hol>.4?(hol-.4)/2.6:0,cr=hol<-3?1:hol<-.6?(-hol-.6)/2.4:0;
     A[n+3]=Math.max(A[n+3],f*(st*150+cr*60)*(1-ho*.6));
     if(dry){A[n]=Math.min(210,A[n]+f*(st*26+cr*10-ho*8))} // young soil on steep slopes is brighter
-    else if(!ice){A[n+1]=lerp(A[n+1],ho*235*(1-st*.7),f*(ho>0?.85:.55*st));A[n]=clamp(A[n]+f*(cr*16-ho*14),40,215)}}}}
+    else if(!ice){A[n+1]=lerp(A[n+1],ho*235*(1-st*.7),f*(ho>0?.85:.55*st));A[n]=clamp(A[n]+f*(cr*24-ho*34),40,215)}}}}
  function make(w,site,sd){siteN=site;const s=w.sites[site],r=rng(s.seed);W0=w;H.fill(0);fresh=[];for(let i=0;i<A.length;i+=4){A[i]=128;A[i+1]=A[i+2]=A[i+3]=0}sd.feat=[];
   const F=field(4,s.seed,6,w.kind===0||w.id==='prox'?.38:.42);(SITE[w.id]||SITE.moon)[site](r,F,sd.feat);
   // a level place to land and set off from, and one for a settlement
@@ -217,10 +218,15 @@ const Sight=(()=>{const v=new THREE.Vector3(),q=new THREE.Quaternion(),S={az:0,h
   for(const x of[-tx,tx])for(const y of[-ty,ty]){v.set(x,y,-1).applyQuaternion(cam.quaternion);const a=Math.atan2(v.z,v.x)-S.az;h=Math.max(h,Math.abs(Math.atan2(Math.sin(a),Math.cos(a))))}S.half=h>2.4?9:h}};return S})();
 
 // Ground mesh: the same square grid at 10 sizes, each twice as coarse as the one inside it. The finest step is 25 cm.
+// Far rings with half the step, so that crests and valleys kilometres away keep their shape (tier 2)
+const fineRing=()=>{const n=256,NS=32,g=new THREE.BufferGeometry(),p=[],sec=Array.from({length:NS},()=>[]),a0=n/4+4,a1=n-n/4-4;for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)p.push((i-n/2)/2,0,(j-n/2)/2);
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!(i>=a0&&i<a1&&j>=a0&&j<a1)){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;for(const t of[[a,c,b],[b,c,d]]){let x=0,z=0;for(const k of t){x+=p[k*3];z+=p[k*3+2]}sec[Math.floor((Math.atan2(z,x)/TAU+1)*NS)%NS].push(...t)}}
+ const run=[0],ix=new Uint32Array(2*sec.reduce((q,s)=>q+s.length,0));let o=0;for(let i=0;i<NS*2;i++){ix.set(sec[i%NS],o);o+=sec[i%NS].length;run.push(o)}
+ g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(p.length).fill(1),3));g.setIndex(new THREE.BufferAttribute(ix,1));g.setDrawRange(0,o/2);g.run=run;return g};
 const Ground=(()=>{const n=128,g=new THREE.BufferGeometry(),p=[],ix=[];for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)p.push(i-n/2,0,j-n/2);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;ix.push(a,c,b,b,c,d)}
  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(p.length).fill(1),3));
  const hole=[];const q=n/4+2;for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!(i>=q&&i<n-q&&j>=q&&j<n-q)){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;hole.push(a,c,b,b,c,d)}
- const g2=g.clone();// The rings with a hole are sorted by direction, twice around, so that one run of triangles covers any slice of the view
+ const g2=g.clone(),gF=fineRing();// The rings with a hole are sorted by direction, twice around, so that one run of triangles covers any slice of the view
  const NS=32,sec=Array.from({length:NS},()=>[]);for(let i=0;i<hole.length;i+=3){let x=0,z=0;for(let k=0;k<3;k++){x+=p[hole[i+k]*3];z+=p[hole[i+k]*3+2]}sec[Math.floor((Math.atan2(z,x)/TAU+1)*NS)%NS].push(hole[i],hole[i+1],hole[i+2])}
  const run=[0];for(let i=0;i<NS*2;i++)run.push(run[i]+sec[i%NS].length);
  g.setIndex(ix);g2.setIndex([].concat(...sec,...sec));g2.setDrawRange(0,hole.length);const L=[];
@@ -230,14 +236,14 @@ const Ground=(()=>{const n=128,g=new THREE.BufferGeometry(),p=[],ix=[];for(let j
 vec4 tap(highp sampler2D t,vec2 u,vec2 dx,vec2 dy,float k){float l=k*9.,i=floor(l),f=smoothstep(.36,.64,l-i);vec2 a=fract(sin(vec2(3.1,7.3)*i)*7.),b=fract(sin(vec2(3.1,7.3)*(i+1.))*7.);
  if(f<=0.||uQl<.5)return textureGrad(t,u+a,dx,dy);if(f>=1.)return textureGrad(t,u+b,dx,dy);return mix(textureGrad(t,u+a,dx,dy),textureGrad(t,u+b,dx,dy),f);}
 `;
- for(let l=0;l<10;l++){const st=.25*(1<<l),o={value:new THREE.Vector2()},box={value:new THREE.Vector4(1,1,-1,-1)},m=new THREE.MeshStandardMaterial({roughness:.97,metalness:0,envMapIntensity:.25});
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,X,{uO:o,uS:{value:st},uB:box});
-   s.vertexShader=`uniform vec2 uO;uniform float uS;uniform highp sampler2D uTH;uniform vec2 uDsp;uniform highp vec2 uOf;varying vec3 vWP;
+ const FL=5;for(let l=0;l<10;l++){const st=.25*(1<<l),fine={value:new THREE.Vector2(1,1)},o={value:new THREE.Vector2()},box={value:new THREE.Vector4(1,1,-1,-1)},m=new THREE.MeshStandardMaterial({roughness:.97,metalness:0,envMapIntensity:.25});
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,X,{uO:o,uS:{value:st},uB:box,uFi:fine});
+   s.vertexShader=`uniform vec2 uO,uFi;uniform float uS;uniform highp sampler2D uTH;uniform vec2 uDsp;uniform highp vec2 uOf;varying vec3 vWP;
 `+LANDFX.h+`// small pits, ripples and slabs really move the ground near the camera
 float dsp(vec2 w){if(uDsp.y<=0.)return 0.;float d=distance(w,cameraPosition.xz);if(d>28.)return 0.;return uDsp.y*(textureLod(uTH,(w+uOf)/40.,3.).a-uDsp.x)*1.6*smoothstep(28.,16.,d);}
 float hd(vec2 w){return hh(w)+min(dsp(w),.03);}
-`+s.vertexShader.replace('#include <begin_vertex>',`vec2 q=position.xz;float e=max(abs(q.x),abs(q.y))/64.;float mo=smoothstep(.72,.94,e);
-vec2 od=mod(q,2.);vec2 w0=uO+q*uS;float y0=hd(w0);float y1=mo>0.?.5*(hd(w0-od*uS)+hd(w0+od*uS)):y0;
+`+s.vertexShader.replace('#include <begin_vertex>',`vec2 q=position.xz;float e=max(abs(q.x),abs(q.y))/64.;float mo=smoothstep(.72,.94,e)*uFi.y;
+vec2 od=mod(q*uFi.x,2.)/uFi.x;vec2 w0=uO+q*uS;float y0=hd(w0);float y1=mo>0.?.5*(hd(w0-od*uS)+hd(w0+od*uS)):y0;
 vec3 transformed=vec3(w0.x,mix(y0,y1,mo),w0.y);vWP=transformed;`);
    s.fragmentShader=`uniform float uLy,uPh,uQl,uLake,uAir;uniform highp vec2 uOf;uniform vec3 uPal[7];uniform vec4 uB;uniform highp vec3 uSun;
 uniform highp sampler2D uTA,uTB,uTM,uNZ,uMat;float gRf=.97,gSpc=1.;
@@ -271,14 +277,14 @@ c*=mix(1.,nt.a,.55)*(.55+.55*nt.a);diffuseColor.rgb=max(c,vec3(.004));gSpc=mix(.
     .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=gSpc;')
     .replace('#include <normal_fragment_begin>','vec3 normal=normalize((viewMatrix*vec4(gn,0.)).xyz);vec3 nonPerturbedNormal=normal;')
     .replace('#include <normal_fragment_maps>','');s.fragmentShader=LANDFX.uniq(LANDFX.end(s.fragmentShader))};
-  const M=new THREE.Mesh(l?g2:g,m);M.frustumCulled=false;M.receiveShadow=true;scene.add(M);L.push({M,o,box,st})}
- let first=0,vis=true;const none=[9,9,-9,-9];
+  const M=new THREE.Mesh(l?g2:g,m);M.frustumCulled=false;M.receiveShadow=true;scene.add(M);L.push({M,o,box,st,fine})}
+ let first=0,vis=true,finer=false;const none=[9,9,-9,-9];
  // fewer fine rings on slower devices: 25 cm, 50 cm or 2 m steps
- function level(){const f=[3,1,0][Q.tier];X.uQl.value=Q.tier;if(f===first)return;first=f;L.forEach((l,i)=>{l.M.geometry=i===f?g:g2;l.M.visible=vis&&i>=f;if(i<=f)l.box.value.set(...none)})}
+ function level(){const f=[3,1,0][Q.tier];X.uQl.value=Q.tier;const F2=Q.tier>1;if(F2!==finer){finer=F2;L.forEach((l,i)=>{l.fine.value.set(F2&&i>=FL?2:1,F2&&i===FL-1?0:1);if(i>=FL)l.M.geometry=F2?gF:g2})}if(f===first)return;first=f;L.forEach((l,i)=>{l.M.geometry=i===f?g:finer&&i>=FL?gF:g2;l.M.visible=vis&&i>=f;if(i<=f)l.box.value.set(...none)})}
  return{L,phase:X.uPh,look(w,k){(GROUND[w.id]||GROUND.moon).forEach((c,i)=>X.uPal.value[i].set(c));if(w.id==='mars'&&G.site===1)X.uPal.value[6].set('#dfe7ea');X.uLy.value=k[2];X.uOf.value.set(G.site*11.3+w.id.length*5.1,G.site*17.9+w.g*3);X.uPh.value=[1,.35,0,.55,0][w.id==='prox'?0:w.kind];X.uAir.value=w.id==='mars'?1:0;
    const dp={0:[.53,1],2:[.56,1],10:[.54,1],4:[.5,1],6:[.55,1],8:[.53,1],5:[.53,1]}[k[0]]||[.5,1];X.uDsp.value.set(...dp)},
   move(x,z){level();let pv=null;for(let i=first;i<L.length;i++){const l=L[i],s=l.st*2;l.o.value.set(Math.round(x/s)*s,Math.round(z/s)*s);if(pv){const h=pv.st*62.2;l.box.value.set(pv.o.value.x-h+.01,pv.o.value.y-h+.01,pv.o.value.x+h-.01,pv.o.value.y+h-.01)}pv=l}},
-  cull(){if(Sight.half>3){g2.setDrawRange(0,hole.length);return}const w=Sight.half+.12,a=Math.floor((Sight.az-w)/TAU*NS),b=Math.floor((Sight.az+w)/TAU*NS),s=((a%NS)+NS)%NS,n=Math.min(NS,b-a+1);g2.setDrawRange(run[s],run[s+n]-run[s])},
+  cull(){if(Sight.half>3){g2.setDrawRange(0,hole.length);gF.setDrawRange(0,gF.run[NS]);return}const w=Sight.half+.12,a=Math.floor((Sight.az-w)/TAU*NS),b=Math.floor((Sight.az+w)/TAU*NS),s=((a%NS)+NS)%NS,n=Math.min(NS,b-a+1);g2.setDrawRange(run[s],run[s+n]-run[s]);gF.setDrawRange(gF.run[s],gF.run[s+n]-gF.run[s])},
   show(v){vis=v;L.forEach((l,i)=>l.M.visible=v&&i>=first)}}})();
 
 // Stone colors per world: three rocks and the dust that settles on top
