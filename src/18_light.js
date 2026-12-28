@@ -169,14 +169,19 @@ const shadowAt=(()=>{const q=new THREE.Quaternion(),iq=new THREE.Quaternion(),m=
   if(++age>90||last.distanceTo(o)>12||ld.distanceTo(U.uSun.value)>.001){age=0;last.copy(o);ld.copy(U.uSun.value);put(sunFar,o.x,o.y,o.z,2*SHB[1]/1024);sunFar.shadow.needsUpdate=true}}})();
 
 // Everything that is drawn goes between Post.begin() and Post.end().
-// Full: half-float, 4 samples per pixel, creases darkened (half size, near things only), bloom from half size.
+// Full: half-float, 4 samples per pixel, creases darkened (half size, near things only), bloom from half size, motion blur, lens fringing.
 // Medium: half-float, 2 samples, bloom from quarter size. Light, or no half-float pictures: straight to the screen, same film curve.
+// The film finish, in this order: motion blur, fringing, bloom, corner shading, soft shoulder, film curve, blue shadows and warm lights, grain.
+// Everything is measured after the exposure, so a brighter sky or sea never lights up the whole picture.
 const Post=(()=>{const fs=new THREE.Scene(),fc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));const quad=new THREE.Mesh(g);quad.frustumCulled=false;fs.add(quad);
  const mat=(uniforms,fragmentShader,o={})=>new THREE.ShaderMaterial(Object.assign({uniforms,fragmentShader,vertexShader:'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',depthTest:false,depthWrite:false},o));
  const px=()=>({value:new THREE.Vector2()});
- const down=mat({t:{value:null},p:px()},`varying vec2 u;uniform sampler2D t;uniform vec2 p;vec3 s(vec2 o){return min(texture2D(t,u+o*p).rgb,vec3(60.));}
-void main(){gl_FragColor=vec4((s(vec2(-1,-1))+s(vec2(1,-1))+s(vec2(-1,1))+s(vec2(1,1)))*.25,1.);}`);
+ const down=mat({t:{value:null},p:px(),h:{value:0}},`varying vec2 u;uniform sampler2D t;uniform vec2 p;uniform float h;vec3 s(vec2 o){return min(texture2D(t,u+o*p).rgb,vec3(60.));}
+// first step (h>0): keep only what is brighter than h, with a soft start. Single hot pixels count less, so glittering water does not flicker
+vec4 b(vec2 o){vec3 c=s(o);float l=max(c.r,max(c.g,c.b)),q=clamp((l-h*.7)/(h*.6),0.,1.)*h*.3;return vec4(c*max(q*q/(h*.3),l-h)/max(l,1e-4),1.)/(1.+.25*l/h);}
+void main(){if(h>0.){vec4 a=b(vec2(-1,-1))+b(vec2(1,-1))+b(vec2(-1,1))+b(vec2(1,1));gl_FragColor=vec4(a.rgb/a.a,1.);return;}
+ gl_FragColor=vec4((s(vec2(-1,-1))+s(vec2(1,-1))+s(vec2(-1,1))+s(vec2(1,1)))*.25,1.);}`);
  const up=mat({t:{value:null},p:px(),k:{value:1}},`varying vec2 u;uniform sampler2D t;uniform vec2 p;uniform float k;vec3 s(float x,float y){return texture2D(t,u+vec2(x,y)*p).rgb;}
 void main(){gl_FragColor=vec4((s(0.,0.)*4.+(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))*2.+s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*k/16.,1.);}`,{blending:THREE.AdditiveBlending,transparent:true});
  const ao=mat({t:{value:null},p:px(),f:{value:new THREE.Vector4()}},`varying vec2 u;uniform highp sampler2D t;uniform vec2 p;uniform vec4 f;
@@ -188,28 +193,59 @@ void main(){vec3 c=V(u);float z=-c.z;if(z>60.){gl_FragColor=vec4(1.);return;}
  float R=.35+.025*z,k=min(R/(z*f.w)*.5,.16),w=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.;
  for(int i=0;i<8;i++){float e=(float(i)+.6)/8.,h=float(i)*2.3999632+w;vec3 d=V(u+vec2(cos(h)*f.w/f.z,sin(h))*k*e)-c;float q=dot(d,d);s+=max(0.,dot(d,n)-.012*z*.4-.01)/(q+.02)*max(0.,1.-q/(R*R))*R;}
  gl_FragColor=vec4(mix(clamp(1.-s*.22,0.,1.),1.,smoothstep(25.,60.,z)));}`);
- const dev=mat({t:{value:null},b:{value:null},o:{value:null},p:px(),k:{value:.05},a:{value:0},s:{value:0},uT:U.uT},`varying vec2 u;uniform sampler2D t,b,o;uniform vec2 p;uniform float k,a,s,uT;
-void main(){vec3 c=texture2D(t,u).rgb;
+ // Motion blur (half size). Where was this piece of the still world one picture ago? v: from the camera now to the screen then.
+ // What the camera follows lies in the box x (rover, lander, drone): it stays sharp, and does not leak into the blur around it.
+ const mb=mat({t:{value:null},z:{value:null},f:ao.uniforms.f,v:{value:new THREE.Matrix4()},x:{value:new THREE.Matrix4()},k:{value:1},n:{value:8},p:px()},`varying vec2 u;uniform sampler2D t;uniform highp sampler2D z;uniform vec4 f;uniform mat4 v,x;uniform float k;uniform int n;uniform vec2 p;
+vec3 V(vec2 q){float d=texture2D(z,q).r*2.-1.,e=2.*f.x*f.y/(f.y+f.x-d*(f.y-f.x));return vec3((q*2.-1.)*f.zw*e,-e);}
+bool own(vec3 c){vec3 b=abs((x*vec4(c,1.)).xyz);return max(b.x,max(b.y,b.z))<1.;}
+void main(){vec3 c=V(u),s=vec3(0.);gl_FragColor=vec4(0.);if(own(c))return;vec4 o=v*vec4(c,1.);if(o.w<=0.)return;
+ vec2 m=(u-(o.xy/o.w*.5+.5))*k;float l=length(m/p),a=smoothstep(1.5,4.,l),w=0.;if(a<=0.)return;m*=min(1.,.03/p.y/l);
+ float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ for(int i=0;i<16;i++){if(i>=n)break;vec2 q=u+m*((float(i)+j)/float(n)-.5);if(own(V(q)))continue;s+=min(texture2D(t,q).rgb,vec3(60.));w+=1.;}
+ if(w>0.)gl_FragColor=vec4(s/w*a,a);}`);
+ const dev=mat({t:{value:null},b:{value:null},o:{value:null},m:{value:null},p:px(),k:{value:.05},a:{value:0},s:{value:0},g:{value:0},y:{value:0}},`varying vec2 u;uniform sampler2D t,b,o,m;uniform vec2 p;uniform float k,a,s,g,y;
+float rnd(uvec3 q){q=q*1664525u+1013904223u;q.x+=q.y*q.z;q.y+=q.z*q.x;q.z+=q.x*q.y;q^=q>>16u;q.x+=q.y*q.z;q.y+=q.z*q.x;return float((q.x>>8u)&65535u)/65535.+float((q.y>>8u)&65535u)/65535.-1.;}
+void main(){vec2 d=u-.5;vec3 c=texture2D(t,u).rgb;
+ #ifdef FULL
+ vec2 e=d*max(0.,dot(d,d)-.1)*.0045;c.r=texture2D(t,u-e).r;c.b=texture2D(t,u+e).b; // the lens bends red a little less than blue
+ if(g>0.){vec4 q=texture2D(m,u);if(q.a>.02)c=mix(c,q.rgb/q.a,smoothstep(0.,.8,q.a));}
+ #endif
  if(a>0.){float q=(texture2D(o,u+p*vec2(-1.,-1.)).r+texture2D(o,u+p*vec2(1.,-1.)).r+texture2D(o,u+p*vec2(-1.,1.)).r+texture2D(o,u+p).r)*.25;c*=mix(1.,q,a);}
- c=mix(c,texture2D(b,u).rgb,k);vec2 v=(u-.5)*vec2(.92,.8);c*=1.-.85*dot(v,v)*dot(v,v)*4.;
+ c+=texture2D(b,u).rgb*k;vec2 v=d*vec2(.92,.8);c*=1.-3.*dot(v,v)*dot(v,v);
+ // shoulder: from 1.2 up the light is pressed together, all three colors alike, so a bright sky keeps its color and never reaches white
+ float l=max(c.r,max(c.g,c.b))*toneMappingExposure;if(l>1.2)c*=(1.2+3.*(1.-exp((1.2-l)/3.)))/l;
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
+ // blue in the deep shadows, warm in the lights, nothing in between, where the ground is. Black stays black
+ l=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));
+ gl_FragColor.rgb*=mix(vec3(1.),vec3(.90,.99,1.16),1.-smoothstep(.01,.10,l))*mix(vec3(1.),vec3(1.02,1.,.955),smoothstep(.4,.85,l));
  #include <colorspace_fragment>
- float n=fract(52.9829189*fract(dot(gl_FragCoord.xy+mod(floor(uT*24.),64.)*5.588238,vec2(.06711056,.00583715))))-.5;
- gl_FragColor.rgb+=n*(.006+s*(1.-gl_FragColor.g));}`);
+ l=gl_FragColor.g;gl_FragColor.rgb+=rnd(uvec3(gl_FragCoord.xy,y))*(.003+s*sqrt(max(l,0.))*(1.-l));}`);
  dev.toneMapped=true;
- const cc=new THREE.Color();let rt=null,art=null,L=[],W=0,H=0,on=false,bad=!HDR,key='';
+ const cc=new THREE.Color();let rt=null,art=null,mrt=null,L=[],W=0,H=0,on=false,bad=!HDR,key='';
  const rtOf=(w,h,o)=>new THREE.WebGLRenderTarget(Math.max(1,w|0),Math.max(1,h|0),Object.assign({type:THREE.HalfFloatType,depthBuffer:false,generateMipmaps:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter},o));
- const drop=()=>{for(const r of[rt,art,...L])if(r){if(r.depthTexture)r.depthTexture.dispose();r.dispose()}rt=art=null;L=[]};
- function make(){drop();const t=Q.tier;rt=rtOf(W,H,{depthBuffer:true,samples:t>1?4:2});if(t>1){rt.depthTexture=new THREE.DepthTexture(W,H,THREE.UnsignedIntType);art=rtOf(W/2,H/2,{type:THREE.UnsignedByteType})}
+ const drop=()=>{for(const r of[rt,art,mrt,...L])if(r){if(r.depthTexture)r.depthTexture.dispose();r.dispose()}rt=art=mrt=null;L=[]};
+ function make(){drop();const t=Q.tier;rt=rtOf(W,H,{depthBuffer:true,samples:t>1?4:2});if(t>1){rt.depthTexture=new THREE.DepthTexture(W,H,THREE.UnsignedIntType);art=rtOf(W/2,H/2,{type:THREE.UnsignedByteType});mrt=rtOf(W/2,H/2)}
+  dev.defines=t>1?{FULL:1}:{};dev.needsUpdate=true;if(mrt){quad.material=mb;R.compile(fs,fc)}
   let w=W/(t>1?2:4),h=H/(t>1?2:4);for(let i=0;i<(t>1?6:4)&&Math.min(w,h)>6;i++){L.push(rtOf(w,h));w/=2;h/=2}
   R.setRenderTarget(rt);const G0=R.getContext();if(G0.checkFramebufferStatus(G0.FRAMEBUFFER)!==G0.FRAMEBUFFER_COMPLETE){bad=true;drop()}R.setRenderTarget(null)}
  const pass=(m,to)=>{quad.material=m;R.setRenderTarget(to);R.render(fs,fc)};
- const A={bloom:.05,ao:0,grain:.012, // ao: how strongly creases are darkened; the drawing code turns it on for the land only
+ // ----- how the camera moved since the last picture -----
+ // Only real movement counts: no blur after a jump, a cut, a pause, or steps that were not drawn. A shutter that is open 1/100 s
+ const pV=new THREE.Matrix4(),pP=new THREE.Matrix4(),pp=new THREE.Vector3(),pq=new THREE.Quaternion(),pv=new THREE.Vector3(),c1=new THREE.Vector3(),c2=new THREE.Vector3(),o3=new THREE.Vector3(1,1,1),bx=new THREE.Matrix4(),q1=new THREE.Quaternion();let pt=-1,pk='';
+ function moved(){const f=A.follow,now=U.uT.value,d=now-pt,k=f?f.k:'';A.follow=null;cam.updateMatrixWorld();c1.setFromMatrixPosition(cam.matrixWorld);q1.setFromRotationMatrix(cam.matrixWorld);
+  let ok=!!f&&k===pk&&!!mrt&&!calm&&d>.004&&d<.07;c2.copy(c1).sub(pp).divideScalar(Math.max(d,1e-3));const turn=2*Math.acos(Math.min(1,Math.abs(q1.dot(pq))))/Math.max(d,1e-3);
+  if(c2.distanceTo(pv)>25||turn>5)ok=false;pv.copy(c2);
+  if(ok){const u=mb.uniforms,h=Math.tan(cam.fov*DEG/2);u.v.value.copy(pP).multiply(pV).multiply(cam.matrixWorld);
+   u.x.value.compose(f.p,f.q,o3).multiply(bx.makeTranslation(...f.c)).multiply(bx.makeScale(...f.s)).invert().multiply(cam.matrixWorld);
+   u.k.value=Math.min(1.5,1/100/d);u.n.value=f.n;u.f.value.set(cam.near,cam.far,h*cam.aspect,h);u.p.value.set(1/W,1/H);u.t.value=rt.texture;u.z.value=rt.depthTexture;ok=turn>.01||c2.length()>.15}
+  if(d!==0||k!==pk){pV.copy(cam.matrixWorldInverse);pP.copy(cam.projectionMatrix);pp.copy(c1);pq.copy(q1);pt=now;pk=k}return ok}
+ const A={bloom:.3,ao:0,grain:.03,from:1.4, // from: how bright a thing must be before it glows. follow: what the camera follows, set for each picture
+  follow:null, // ao: how strongly creases are darkened; the drawing code turns it on for the land only
   size(){const v=R.getDrawingBufferSize(new THREE.Vector2()),k=v.x+'x'+v.y+'q'+Q.tier;if(k===key)return;key=k;W=v.x;H=v.y;drop()},
   begin(){on=!bad&&Q.tier>0;if(on&&!rt)make();on=on&&!bad;R.setRenderTarget(on?rt:null);R.setClearColor(R.getClearColor(cc),R.getClearAlpha());R.clear()}, // the clear color is stored for the target in use,
-  end(){if(!on)return;let s=rt;for(const l of L){down.uniforms.t.value=s.texture;down.uniforms.p.value.set(.5/l.width,.5/l.height);pass(down,l);s=l}
+  end(){if(!on)return;const go=moved();if(go)pass(mb,mrt);let s=rt;for(const l of L){down.uniforms.h.value=s===rt?A.from/R.toneMappingExposure:0;down.uniforms.t.value=s.texture;down.uniforms.p.value.set(.5/l.width,.5/l.height);pass(down,l);s=l}
    up.uniforms.k.value=1;for(let i=L.length-2;i>=0;i--){const f=L[i+1];up.uniforms.t.value=f.texture;up.uniforms.p.value.set(1/f.width,1/f.height);pass(up,L[i])}
    const D=dev.uniforms;D.a.value=art?A.ao:0;if(D.a.value>0){const a=ao.uniforms,h=Math.tan(cam.fov*DEG/2);a.t.value=rt.depthTexture;a.p.value.set(1/W,1/H);a.f.value.set(cam.near,cam.far,h*cam.aspect,h);pass(ao,art);D.o.value=art.texture}
-   D.p.value.set(1/W,1/H);D.t.value=rt.texture;D.b.value=L[0].texture;D.k.value=A.bloom/L.length;D.s.value=A.grain;R.setRenderTarget(null);pass(dev,null)}};
+   D.p.value.set(1/W,1/H);D.t.value=rt.texture;D.m.value=mrt&&mrt.texture;D.g.value=go?1:0;D.b.value=L[0].texture;D.k.value=A.bloom/L.length;D.s.value=A.grain;D.y.value=calm?0:Math.floor(U.uT.value*24)%4096;R.setRenderTarget(null);pass(dev,null)}};
  return A})();
