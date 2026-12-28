@@ -86,6 +86,7 @@ Looked up among them: [98% of the water used again on the space station](https:/
 ## Bent on purpose
 - Hills, dunes and Europa's double ridges are lower and closer together than the real ones, so a rover can cross them. Ground detail smaller than spacecraft have seen on Europa is a guess.
 - The launch coast is simplified.
+- Hills are lower and closer than real ones. At Shackleton the hills toward the Sun and Earth are lowered. Valleys cut by rain on TRAPPIST-1 e are a guess that goes with the possible sea.
 - Venus and Titan show cloud from orbit, because that is what an eye would see.
 - The engines hold for 0.6 seconds before liftoff. Real rockets hold for longer.
 - At Shackleton the Sun stands at its true height, about 1.5°, but shadows are drawn lighter than they would be, so that players can see the ground.
