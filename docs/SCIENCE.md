@@ -113,8 +113,8 @@ Crew: jobs follow real missions.
 Setup of a rover: what engineers of real rovers choose between. The sizes of the effects (7 to 40 percent) are ours, the directions are real.
 - Wheels: [Moon cars](https://en.wikipedia.org/wiki/Lunar_Roving_Vehicle) rolled on woven wire with titanium treads. Mars rovers have aluminum wheels with ridges; rocks [tore holes](https://illumin.usc.edu/nasas-memory-wheels) in Curiosity's. NASA's [superelastic tire](https://technology.nasa.gov/patent/LEW-TOPS-99) is made of nickel-titanium springs that go back to their shape.
 - Springs: soft ones take bumps better and let the body lean more. The game changes the real spring stiffness of the four wheels.
-- Gears trade force for speed; the power of the motors stays about the same.
-- Load: more mass means less acceleration from the same motors. The game takes 10 percent off the pull.
+- Gears trade force for speed. More force only helps while the wheels hold: the most a wheel can push is grip × weight. In weak gravity (Moon, Europa, Titan) the wheels slip first, so gears and load hardly change the start there. The driving code gives this result by itself, and `tools/physics_test.cjs` checks it.
+- Load: more mass means less acceleration from the same motors (the game takes 10 percent off the pull) and more energy in every bump (15 percent more damage).
 
 Crashes: the machines break, and the crew gets out the way real crews did or could.
 - Rocket: an escape tower pulls the capsule away with about 12 g, as on [Soyuz T-10-1](https://en.wikipedia.org/wiki/Soyuz_T-10-1) in 1983, seconds before the rocket exploded. A [fireball](https://en.wikipedia.org/wiki/Boiling_liquid_expanding_vapor_explosion) grows with the cube root of the fuel left. Sound comes later than light, at 340 m/s.

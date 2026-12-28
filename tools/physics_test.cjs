@@ -72,6 +72,20 @@ for(const id of IDS){const w=W(id),row={world:w.n,gravity:w.g};table.push(row);
 
 // --- the same formulas say that everything takes 6 times longer on the Moon than on Earth
 check('Moon rover stops in 6 times the room it would need on Earth (same soil)',9.81/W('moon').g,6.05,.01);
+// --- the setup of the rover: every choice must do what its text says, in the real driving code
+{const c=src('40_career.js'),i=c.indexOf('const SETUP='),SETUP=vm.runInNewContext(c.slice(i,c.indexOf('const setupOf'))+';SETUP');
+ const run=(id,part,j)=>{const e=SETUP.find(s=>s.id===part).o[j][2],loose=W(id).id==='moon';put(id);const S=Rover.stat;S.ac*=e.ac||1;S.v*=e.v||1;S.spr=e.spr||1;S.grip*=(loose?e.loose:e.hard)||1;
+  const o={};drive(3,{brk:1});let lean=0;drive(4,{go:1});o.early=Rover.sp;drive(40,{go:1});o.top=Rover.sp;put(id);Object.assign(Rover.stat,S);drive(3,{brk:1});Rover.v.set(0,0,-8);const z=Rover.p.z;drive(60,{brk:1},{},()=>Math.abs(Rover.sp)<.1);o.stop=z-Rover.p.z;
+  put(id);Object.assign(Rover.stat,S);drive(3,{brk:1});Rover.v.set(0,0,-6);let up=new THREE.Vector3();drive(1.2,{x:1,go:.5},{},()=>{up.set(1,0,0).applyQuaternion(Rover.q);lean=Math.max(lean,Math.abs(up.y));return false});o.lean=lean*57.3;return o};
+ const less=(what,a,b)=>{const ok=a<b;if(!ok)bad++;if(!ok||verbose)console.log(`${ok?'ok  ':'FAIL'} ${what}: ${a.toFixed(2)} < ${b.toFixed(2)}`)};
+ const m=[0,1,2].map(j=>run('moon','w',j)),e=[0,1,2].map(j=>run('europa','w',j)),s=[0,1,2].map(j=>run('moon','s',j)),gr=[0,1,2].map(j=>run('moon','g',j)),l=[0,1,2,3].map(j=>run('moon','l',j));
+ less('Moon dust: wire mesh stops sooner than springy',m[0].stop,m[1].stop);less('Moon dust: springy stops sooner than ridged',m[1].stop,m[2].stop);
+ less('Europa ice: ridged stops sooner than springy',e[2].stop,e[1].stop);less('Europa ice: springy stops sooner than wire mesh',e[1].stop,e[0].stop);
+ less('Firm springs lean less than medium',s[2].lean,s[1].lean);less('Medium springs lean less than soft',s[1].lean,s[0].lean);
+ less('Strong gears have a lower top speed',gr[0].top,gr[1].top);less('Fast gears have a higher top speed',gr[1].top,gr[2].top);
+ const go=(id,p,j)=>{const e=SETUP.find(q=>q.id===p).o[j][2];put(id);Rover.stat.ac*=e.ac||1;Rover.stat.v*=e.v||1;drive(3,{brk:1});return drive(60,{go:1},{},()=>Rover.sp>8)};
+ for(const id of['mars','lhs']){const n=W(id).n;less(`${n}: strong gears reach 8 m/s sooner`,go(id,'g',0),go(id,'g',1));less(`${n}: fast gears later`,go(id,'g',1),go(id,'g',2));less(`${n}: light load sooner`,go(id,'l',0),go(id,'l',1));less(`${n}: battery later`,go(id,'l',1),go(id,'l',2))}
+ check('Moon: the wheels slip first, so gears do not change the start',go('moon','g',0),go('moon','g',2),.04)}
 // --- the rocket that leaves Earth
 {const o=Climb.make(null);let n=0;while(!o.done&&n++<1e5)Climb.step(o,dt,1,0,1);const vo=Math.sqrt(398600/(6371+200))*1e3;check('Earth: orbit speed at 200 km',o.vx,vo,.02);
  range('Earth: minutes to orbit',o.t/60,7,11);range('Earth: hardest push of the air, kPa',o.maxQ/1e3,20,45);range('Earth: speed lost to gravity, m/s',o.gl,900,2000);range('Earth: speed lost to air, m/s',o.loss,30,250);range('Earth: lowest point of the orbit, km',Climb.lowest(o)/1e3,130,230);range('Earth: most g',o.maxG,2,4.05);
