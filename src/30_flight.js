@@ -44,7 +44,7 @@ const Climb=(()=>{
    if(o.pt===undefined||o.t-o.pt>3){let a=-(lean(o)[3]||.05),b=1.3;for(let i=0;i<9;i++){const c=(a+b)/2;ahead(o,c)>0?b=c:a=c}o.pt=o.t;o.pp=(a+b)/2;o.pv=o.vx}
    th=FLAT-o.pp*share(o,o.vx,o.pv)}
   // a gravity turn: while the air still pushes hard, the nose stays close to the way the rocket flies
-  if(o.q>4000&&o.vy>30){const v=Math.min(th+.08,Math.atan2(o.vx,o.vy));th=clamp(th,v-.07,v+.1)}
+  if(o.q>4000&&o.vy>30){const v=Math.min(th+.08,Math.atan2(o.vx,o.vy));th=Math.max(0,clamp(th,v-.07,v+.1))} // but never the wrong way: orbit is always to the right
   // the nose of a big rocket turns slowly: at most 8 degrees for each second you watch
   const w=o.gs===undefined?th:o.gs,m=.14*(o.t-(o.gt||0))/o.warp;o.gt=o.t;return o.gs=clamp(th,w-m,w+m)}
  const rhoAt=(o,h)=>h<o.ht*2?o.rho0*Math.exp(-h/o.H):0;
@@ -56,7 +56,7 @@ const Climb=(()=>{
   for(let i=0;i<n&&!o.done;i++){
    const S=o.st[o.stage],r=o.R+o.h,v=Math.hypot(o.vx,o.vy),rho=rhoAt(o,o.h),thin=o.rho0?1-Math.min(1,rho/1.225):1;
    o.g=guide(o);o.th=clamp(o.th+steer*.030*d*(easy?1:1.25),o.E&&!easy?-2.8:-.2,o.E?2.8:2.6);if(easy){let k=1; // in Beginner the computer keeps the nose near the way, and pulls it up when a stick held to the right would cost the climb
-    if(o.E){const u=Math.min(o.h*.03,700*(1-clamp(o.vx/o.vo))**2);k=clamp((o.vy-u)/(20+u*.3),-1,1)}o.th=clamp(o.th,o.g-.15,o.g+.15*k)}
+    if(o.E){const u=Math.min(o.h*.03,700*(1-clamp(o.vx/o.vo))**2);k=clamp((o.vy-u)/(20+u*.3),-1,1)}const lo=o.g-.15,hi=o.g+.15*k,q=.06*d;o.th=o.th<lo?Math.min(lo,o.th+q):o.th>hi?Math.max(hi,o.th-q):o.th}
    if(!o.doom&&!(o.E&&o.vy<-5&&o.top>60)){const up=.1+Math.max(0,o.h-(o.E?0:o.w.from*1e3))/400;o.th=clamp(o.th,-up,up)} // near the ground it stays upright, so it cannot tip over on the pad
    if(easy&&Math.abs(steer)<.1||o.auto)o.th+=(o.g-o.th)*Math.min(1,.22*d);
    // Engines push harder and use fuel better in space. They throttle down where the air pushes hardest, and before the crew feels more than 4 g.
