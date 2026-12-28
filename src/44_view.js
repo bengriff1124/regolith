@@ -34,7 +34,7 @@ function contact(){const C=(i,o,bx,bz,h,y,k)=>{const P=U.uCtP.value[i],B=U.uCtB.
  const r=Rover.m;C(0,r,1.08,1.45,.95,0,1);if(r&&r.parent){const p=Rover.p,g=Land.h(p.x,p.z);U.uCtP.value[0].set(p.x,g,p.z,Rover.yaw());U.uCtB.value[0].w=clamp(1.25-(p.y-g-1)*.9)}
  const l=Lander.m;if(l){const g=Land.h(l.position.x,l.position.z),k=clamp(1-(l.position.y-g)/3);C(1,l,2.55,2.55,2.2,g,k*.9)}}
 
-function view(d){const m=G.mode,por=innerHeight>innerWidth;let fov=por?66:56;
+function view(d){const m=G.mode,por=innerHeight>innerWidth;let fov=por?66:56;if(m!=='hangar'&&cam.view&&cam.view.enabled)cam.clearViewOffset();
  if(G.inGal){Galaxy.view(d,m);if(m==='cam')fov=lerp(58,5,Math.pow(Cam.z,.62));else fov+=Galaxy.S.v*.7}
  else if(m==='climb'&&Crash.on){Space.ship.rotation.z=-fly.th;fov=Crash.view(fly,por)}
  else if(m==='climb'||m==='cruise'){const s=Space.ship;s.rotation.z=-(fly?fly.th:0);const k=G.sc===1?1:.24,a=.55+.5*Math.sin((U.uT.value-(fly?fly.u0:0))*.024),c0=G.sc===1?(rocket.userData.a.visible?24:44):3,D=(por?1.35:1)*(G.sc===1?(rocket.userData.a.visible?88:52):20);vA.set(Math.sin(fly?fly.th:0)*c0,Math.cos(fly?fly.th:0)*c0,0);cam.position.set(vA.x+Math.sin(a)*D*.55,vA.y+D*.1,vA.z+Math.cos(a)*D);if(G.sc===1&&fly&&fly.h<400)cam.position.y=Math.max(cam.position.y-(1-fly.h/400)*22,4-fly.h);cam.lookAt(vA);fov=por?62:50}
@@ -43,15 +43,24 @@ function view(d){const m=G.mode,por=innerHeight>innerWidth;let fov=por?66:56;
   if(!calm&&P.thr>.2){const q=P.thr*.0016,t=U.uT.value;cam.rotateX(Math.sin(t*71)*q);cam.rotateY(Math.sin(t*59+1)*q)}}
  else if(m==='cam'||snap){const base=Cam.from==='drone'?[Drone.x,Drone.y,Drone.z]:[Rover.p.x+Math.sin(Cam.yaw)*1.2,Rover.p.y+1.9,Rover.p.z-Math.cos(Cam.yaw)*1.2];cam.position.set(...base);vA.set(Math.sin(Cam.yaw)*Math.cos(Cam.pit),Math.sin(Cam.pit),-Math.cos(Cam.yaw)*Math.cos(Cam.pit)).add(cam.position);cam.lookAt(vA);fov=lerp(58,5,Math.pow(Cam.z,.62))}
  else if(m==='drone'||(m==='card'&&Cam.from==='drone'&&Drone.out)){const s=Math.sin(Drone.yaw),c=-Math.cos(Drone.yaw);vB.set(Drone.x-s*5.5,Drone.y+1.9,Drone.z-c*5.5);vB.y=Math.max(vB.y,Land.h(vB.x,vB.z)+.8);cam.position.lerp(vB,1-Math.exp(-d*7));cam.lookAt(Drone.x+s*3,Drone.y+.3,Drone.z+c*3)}
- else if(m==='title'||m==='menu'||m==='garage'){const t=U.uT.value,p=Rover.p,a=m==='garage'?2.5+t*.25:3.02+Math.sin(t*.05)*.1,D=m==='garage'?8.2:7.6;cam.position.set(p.x-Math.sin(a+Math.PI)*D*(por?1.35:1),0,p.z+Math.cos(a+Math.PI)*D*(por?1.35:1));if(m!=='garage')cam.position.set(p.x+(por?1.2:-2.4),0,p.z+(por?10.5:8.6));cam.position.y=Math.max(Land.h(cam.position.x,cam.position.z)+1.5,p.y+(m==='garage'?1.4:.5));if(m==='garage'){cam.lookAt(p.x,p.y-(por?2.3:.1),p.z);if(!por)cam.rotateY(-Math.atan(.5*Math.tan(cam.fov*Math.PI/360)*cam.aspect))}else cam.lookAt(p.x-(por?0:3.2)+Math.sin(t*.05)*.4,p.y+(por?2.6:2.0),p.z-6)}
+ else if(m==='hangar')fov=Hangar.view(d,por);
+ else if(m==='title'||m==='menu'){const t=U.uT.value,p=Rover.p;cam.position.set(p.x+(por?1.2:-2.4),0,p.z+(por?10.5:8.6));cam.position.y=Math.max(Land.h(cam.position.x,cam.position.z)+1.5,p.y+.5);cam.lookAt(p.x-(por?0:3.2)+Math.sin(t*.05)*.4,p.y+(por?2.6:2.0),p.z-6)}
  else if(m==='wreck'||m==='card'&&Wreck.hit)fov=Wreck.view(d,por);
  else if(m==='drill'&&Work.on)fov=Work.look();
  else fov+=chase(d,por);
  if(shk>.01&&!G.inGal&&!calm)Shake.cam(d)
  if(Math.abs(cam.fov-fov)>.01){cam.fov=m==='cam'?fov:lerp(cam.fov,fov,Math.min(1,d*6));cam.updateProjectionMatrix()}
  if(!G.inGal)Work.after(d)}
+// What the camera follows, for the motion blur: place, turn, middle and half size of a box around it (without the soil under it), number of samples.
+// Nothing for photos, menus and work with the arm: those pictures stay still.
+const Fol={k:'',p:null,q:new THREE.Quaternion(),c:[0,0,0],s:[1,1,1],n:8},still=new THREE.Quaternion();
+function followed(m){if(snap||!G.w)return null;const F=Fol;let o=null;F.n=rec?16:8;F.k=m+G.w.id+G.site;
+ if(m==='drive'&&(o=Rover.m)){const p=o.position,y0=Math.max(-1.03,Land.h(p.x,p.z)-p.y+.03);F.c=[0,(y0+2)/2,-.05];F.s=[1.4,(2-y0)/2,2.2];F.q.copy(o.quaternion);F.p=p;return F}
+ if(m==='land'&&(o=Lander.m)){F.c=[-1,13.5,-1];F.s=[16,13.8,16];F.q.copy(o.quaternion);F.p=o.position;return F}
+ if(m==='drone'){F.c=[0,0,0];F.s=[1.3,.65,1.3];F.q.copy(still);F.p=Drone;return F}return null}
 function draw(){const m=G.mode,sp=m==='climb'||m==='cruise'||m==='entry'||(m==='pause'&&(G.was==='climb'||G.was==='entry'));if(sp){const o=m==='entry'||G.was==='entry'&&m==='pause'?G.E:fly;if(!o)return;if(m!=='cruise')Q.scene('qf');Sky.land(false);R.toneMappingExposure=1;Post.ao=0;const E=o===G.E||o.E,w=o.w;const h=o===G.E&&o.done?o.fall!==undefined?o.fall:2600-o.dt*300:o.h;Space.draw(h,E?6371:w.R,E?7800:w.H,E?'#1c4a8c':w.sky.top,E?'#a9c8e6':w.sky.hor,o.x||0);return}
- Q.scene('qa');if(G.inGal){R.toneMappingExposure=1;Post.ao=0;return Galaxy.draw()}if(m==='lab'||(m==='menu'&&!$('title').classList.contains('on')))return;
+ Q.scene('qa');if(m==='hangar'){R.toneMappingExposure=1;Post.ao=0;return Hangar.draw()}if(G.inGal){R.toneMappingExposure=1;Post.ao=0;return Galaxy.draw()}if(m==='lab'||(m==='menu'&&!$('title').classList.contains('on')))return;
  const c=cam.position;Ground.move(c.x,c.z);if(m!=='land'||G.L.h<150)Rocks.move(c.x,c.z);const f=m==='land'?Lander.m.position:m==='drone'?Drone:m==='drill'&&Work.on?Work.at:m==='wreck'?Wreck.at:Rover.p;Sky.land(true);Sight.update();Work.cull();Ground.cull();
  cam.getWorldDirection(vA);const l=Math.hypot(vA.x,vA.z)||1,far=m==='land'&&G.L.h>60;shadowAt(f.x,far?Land.h(f.x,f.z):f.y,f.z,vA.x/l,vA.z/l);Rocks.cull(sun.target.position);
- contact();R.toneMappingExposure=iris(f);Post.ao=Post.land;Post.begin();R.render(scene,cam);Post.end()}
+  Sea.lake();
+ contact();R.toneMappingExposure=iris(f);Post.ao=Post.land;Post.follow=followed(m);Post.begin();R.render(scene,cam);Post.end()}

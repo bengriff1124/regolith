@@ -85,7 +85,8 @@ Looked up among them: [98% of the water used again on the space station](https:/
 
 ## Bent on purpose
 - Hills, dunes and Europa's double ridges are lower and closer together than the real ones, so a rover can cross them. Ground detail smaller than spacecraft have seen on Europa is a guess.
-- The launch coast is simplified and its clouds are made up.
+- The launch coast is simplified.
+- Hills are lower and closer than real ones. At Shackleton the hills toward the Sun and Earth are lowered. Valleys cut by rain on TRAPPIST-1 e are a guess that goes with the possible sea.
 - Venus and Titan show cloud from orbit, because that is what an eye would see.
 - The engines hold for 0.6 seconds before liftoff. Real rockets hold for longer.
 - At Shackleton the Sun stands at its true height, about 1.5°, but shadows are drawn lighter than they would be, so that players can see the ground.
@@ -102,6 +103,19 @@ Looked up among them: [98% of the water used again on the space station](https:/
 - Settlements get five years older with every mission. Real gardens on other worlds would take far longer.
 
 Way into orbit: the flight computer works out the rest of the climb ahead of time and lets the nose sink evenly to level, as real guidance does. Bent on purpose: the lander's first orbit is low (Mars about 110 km, Titan about 270 km, where its haze would really still slow a ship); a real ship would then raise it with a second, short burn.
+
+Crew: jobs follow real missions.
+- Four people, one ship: a commander, a pilot and two mission specialists, all trained for each other's work, as on [Artemis II](https://www.nasa.gov/feature/our-artemis-crew). Two land and the others stay in orbit; Apollo landed two and left one.
+- The driver drives, and the second person reads the map and helps with samples, as on the [lunar roving vehicle](https://www.nasa.gov/image-article/taking-ride-moon-lunar-roving-vehicle/) (there the commander always drove; here you choose).
+- [CapCom](https://www.nasa.gov/history/alsj/apollo.capcoms.html) is the single voice from the control room to the crew. The [flight director](https://en.wikipedia.org/wiki/Flight_controller) leads the room and asks every position for go or no-go before launch.
+- Radio to Mars takes 3 to 22 minutes one way. NASA's [studies of delay](https://ntrs.nasa.gov/citations/20230002268) say that decisions must then move from the ground to the crew, so in the game the two on the ship do the talking from Mars on. On the Moon the delay is 1.3 seconds and CapCom stays.
+- Bent on purpose: what each person does best is a number that we chose. The radio from the ship never drops, though a real ship goes behind the planet on every orbit.
+
+Setup of a rover: what engineers of real rovers choose between. The sizes of the effects (7 to 40 percent) are ours, the directions are real.
+- Wheels: [Moon cars](https://en.wikipedia.org/wiki/Lunar_Roving_Vehicle) rolled on woven wire with titanium treads. Mars rovers have aluminum wheels with ridges; rocks [tore holes](https://illumin.usc.edu/nasas-memory-wheels) in Curiosity's. NASA's [superelastic tire](https://technology.nasa.gov/patent/LEW-TOPS-99) is made of nickel-titanium springs that go back to their shape.
+- Springs: soft ones take bumps better and let the body lean more. The game changes the real spring stiffness of the four wheels.
+- Gears trade force for speed. More force only helps while the wheels hold: the most a wheel can push is grip × weight. In weak gravity (Moon, Europa, Titan) the wheels slip first, so gears and load hardly change the start there. The driving code gives this result by itself, and `tools/physics_test.cjs` checks it.
+- Load: more mass means less acceleration from the same motors (the game takes 10 percent off the pull) and more energy in every bump (15 percent more damage).
 
 Crashes: the machines break, and the crew gets out the way real crews did or could.
 - Rocket: an escape tower pulls the capsule away with about 12 g, as on [Soyuz T-10-1](https://en.wikipedia.org/wiki/Soyuz_T-10-1) in 1983, seconds before the rocket exploded. A [fireball](https://en.wikipedia.org/wiki/Boiling_liquid_expanding_vapor_explosion) grows with the cube root of the fuel left. Sound comes later than light, at 340 m/s.
@@ -122,7 +136,19 @@ Checked against general knowledge of mission photos and measurements; the number
 - **Venus:** so much carbon dioxide that the gas alone scatters blue light away within a few hundred metres and red light within one or two kilometres.
 - **Earth from the Moon** is drawn at its true width of 1.9°, **Jupiter from Europa** at 12°, each with the phase that the sun gives it. Coastlines and Jupiter's belts are at their real latitudes; clouds are made up.
 
+- **Sky colors** come from a calculation: how gas scatters (Rayleigh), how dust and drops scatter (Mie), and light that scatters more than once. Mars dust values are general knowledge.
+- **Titan:** the haze is about 4.5 deep in green light ([Tomasko 2008](https://experts.arizona.edu/en/publications/a-model-of-titans-aerosols-based-on-measurements-made-inside-the-/)). Fog needs liquid methane on the ground; Cassini saw it near the south pole ([Brown 2009](https://arxiv.org/abs/0908.4087)).
+- **Sea:** 72 waves follow the rule for deep water (waves twice as long run 1.4 times as fast). How steep they are grows with the wind, as [Cox and Munk](https://data-ww3.ifremer.fr/BIB/Cox_Munk_JOSA1954.pdf) measured from photos in 1954. We assume a wind of 8 m/s. The mix of wave lengths and the share of whitecaps are general knowledge.
+- **Titan's lakes:** waves about 1 cm high and 20 cm long ([University of Texas](https://www.jsg.utexas.edu/news/2017/07/calm-lakes-on-titan-could-mean-smooth-landing-for-future-space-probes/)).
+- **Shape of the land:** running water wore down Mars long ago and wears down Titan now (as liquid methane). On the Moon and Europa there is no rain: slopes only slide and creep.
+- **Clouds at launch:** heaps from 1 to 2.7 km and a thin layer at about 5 km. The heights are general knowledge.
+
 Bent on purpose:
+- The picture is finished like film: slightly blue shadows, warm highlights, grain, a soft edge and some motion blur.
+- Haze near the ground on Mars is thicker than the dust in the sky, because the hills stand closer than real ones. The sky beside the sun is dimmed, so that it does not turn white.
+- Fog at Titan's northern lakes is likely, but nobody has seen it there. Fog and lake waves on TRAPPIST-1 e are a guess, and the red of its star is partly evened out.
+- Launch clouds are made up. Cloud close to the ship is thinner than real cloud, so that you can always see the rocket, and the hole behind it opens faster and wider.
+- Rock layers and soot are drawn, not measured. The light inside ice ignores shadows.
 - Every world is exposed like a photo, so dim Titan and bright Europa both look well lit. The camera opens up in the shade.
 - On Titan and Venus the sky is drawn about half as bright, compared to the ground, as it should be.
 - Kua'kua's star is 16° wide. Its shadows are drawn a little sharper than such a star would give.

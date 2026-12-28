@@ -167,7 +167,7 @@ void main(){vec3 B=vec3(17.,10.,17.),v=vec3(.3,-1.6*(.86+.2*aR.w),.12);vec3 p=mo
  let k=0,wet=0,base=null;const last=new THREE.Vector3(),v=new THREE.Vector3();
  const light=f=>{if(!base)return;for(const[c,o]of base)c.copy(o).multiplyScalar(f)};
  return{get wet(){return wet},step(d,on,warm=0){k=clamp(k+(on?d/3:-d/4));wet=clamp(wet+(on?d/11:-d/90));U.uWt.value=wet;M.visible=k>0||warm>0;if(warm)g.instanceCount=1;if(d>0){v.copy(cam.position).sub(last).divideScalar(d);if(v.length()>40)v.set(0,0,0);u.rV.value.lerp(v,.5);last.copy(cam.position)}
-   if(k>0){if(!base)base=[U.uHzT,U.uHzO,hemi,sun].map(o=>{const c=o.value||o.color;return[c,c.clone()]});light(1-.24*k);g.instanceCount=[900,2000,n][Q.tier];u.rA.value=k;u.rP.value=innerHeight*R.getPixelRatio()/(2*Math.tan(cam.fov*DEG/2))}else if(base){light(1);base=null}},
+   if(k>0){if(!base)base=[U.uHzT,U.uHzO,U.uHzW,U.uHzN,U.uHk,hemi,sun].map(o=>{const c=o.value||o.color;return[c,c.clone()]});light(1-.24*k);g.instanceCount=[900,2000,n][Q.tier];u.rA.value=k;u.rP.value=innerHeight*R.getPixelRatio()/(2*Math.tan(cam.fov*DEG/2))}else if(base){light(1);base=null}},
   clear(){if(base){light(1);base=null}k=wet=0;U.uWt.value=0;M.visible=false}}})();
 
 // ----- survey flags with a small lamp: how geologists mark a stone, and how you find it from far away, even in the shade -----

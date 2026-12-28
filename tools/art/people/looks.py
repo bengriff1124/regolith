@@ -75,4 +75,11 @@ def look_rafi(H,G,h):
 def look_mei(H,G,h): bobbed(h,'#0f0c0c',54000,part=-.16,front=.54,temple=.36,low=.92,wave=.1,curl=.008);fine_brows(h,B_('#17110f'),.85,.75,360);fine_lashes(H,h,B_('#090606'),.8)
 def look_ines(H,G,h): bobbed(h,'#6a3219',56000,part=.14,low=1.9,wave=1.5,curl=.07,vol=.12);fine_brows(h,B_('#4a2614'),.9,1.1,380);fine_lashes(H,h,B_('#1a0f0a'),.95)
 def look_tobias(H,G,h): coils(h,'#110d0b',.06,60000,rad=.008,turns=2,front=.64,shape=lambda t,f:.035+.05*t);beard(h,'#120d0b',.022,15000,mus=.02,thin=1);fine_brows(h,B_('#0e0a08'),1.15,.75,440);fine_lashes(H,h,B_('#070505'),.7);frames(G,H,h,'#16181a',.245,.018,(1.16,1,.80))
+def look_nikhil(H,G,h):
+    short_sides(h,'#1d1817',.10,30000);wt=scalp(h,.64,.57,-.1,-.6)*smooth(.42,.6,h.hh);r,m=h.roots(32000,wt);strands('top',grow(h,r,m,.10+.30*mid(h,r),np.stack([.6+O(r),.8+O(r),.05+O(r)],1),K=14,grav=.26,lift=.26,gap=.02+rg.random(len(r))*.07*mid(h,r),clump=.45,nclump=900,wave=.4,curl=.02,frizz=.008),hair_mat('h','#231c1a',.27,.42,.35),.0032,.0010);fine_brows(h,B_('#15100e'),1.2,.8,460);fine_lashes(H,h,B_('#0a0706'),.75)
+    # the headset of the one who talks to the crew: a band over the hair, one ear cushion, a thin boom to the mouth
+    k=G['principled']('headset','#15181a',.45);s=1 if H['p']['turn']<0 else -1;a=np.linspace(-1.45,1.45,24);R=h.w*1.06;c=h.cy-.05;tube('band',[(np.sin(t)*R,c,h.ez+.02+(h.top-h.ez+.05)*np.cos(t)) for t in a],.035,k)
+    for q in(-1,1):
+        bpy.ops.mesh.primitive_cylinder_add(radius=.23,depth=.13,location=(q*R,c-.02,h.ez-.10),rotation=(0,math.pi/2,0));o=bpy.context.object;b=o.modifiers.new('b','BEVEL');b.width=.05;b.segments=4;o.data.materials.append(k)
+    m0=h.front(np.array([.30*s]),np.array([h.ez-.72]))[0][0]+np.array([0,-.12,0]);tube('boom',[(s*R*1.03,c-.1,h.ez-.18),(s*h.w*1.02,c-.6,h.ez-.52),m0+[s*.22,.08,.03],m0],.016,k);bpy.ops.mesh.primitive_uv_sphere_add(radius=.05,location=tuple(m0));o=bpy.context.object;bpy.ops.object.shade_smooth();o.data.materials.append(k)
 def look_greta(H,G,h): tied_back(h,'#c9c3b9',46000,gray='#8d857b');fine_brows(h,B_('#a2978a'),.85,.9,300);fine_lashes(H,h,B_('#6b5a4c'),.6)

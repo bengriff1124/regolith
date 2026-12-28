@@ -1,10 +1,10 @@
 // ===== Driving: four sprung wheels, grip that comes from weight, soft soil, and jumps that last longer on small worlds =====
-// The four pilots and their rovers. v top speed m/s, ac pull, grip, pow battery seconds, sci extra science, wr wheel radius
-const PILOTS=[
- {id:'pebble',n:'Wren Adeyemi',rv:'Pebble',perk:'Finds more in every sample: 15% more science',v:13.5,ac:1,grip:1.05,pow:330,sci:1.15,rack:6,wr:.46,paint:'#1f4f93',face:'wren'},
- {id:'mule',n:'Soren Lindqvist',rv:'Mule',perk:'Carries 8 samples and shrugs off bumps',v:11.5,ac:1.1,grip:1.15,pow:350,sci:1,rack:8,wr:.52,paint:'#e2ab1c',face:'soren',tough:.5,two:1},
- {id:'skipper',n:'Rafi Castellanos',rv:'Skipper',perk:'The fastest rover, and it flies the best jumps',v:17,ac:1.35,grip:1,pow:310,sci:1,rack:6,wr:.46,paint:'#dd4f17',face:'rafi'},
- {id:'lantern',n:'Mei Tanaka',rv:'Lantern',perk:'Nuclear battery: 90 more seconds on the ground',v:12.5,ac:1,grip:1.1,pow:430,sci:1,rack:6,wr:.48,paint:'#e9e7e0',face:'mei'}];
+// The four rovers. v top speed m/s, ac pull, grip, pow battery seconds, sci extra science, wr wheel radius, tough how much a knock hurts. The people are in 33_crew.js
+const RIGS=[
+ {id:'pebble',n:'Pebble',line:'Its small lab finds a little more in every sample',v:13.5,ac:1,grip:1.05,pow:330,sci:1.05,rack:6,wr:.46,paint:'#1f4f93'},
+ {id:'mule',n:'Mule',line:'Big wheels, tough, and room for 8 samples',v:11.5,ac:1.1,grip:1.15,pow:350,sci:1,rack:8,wr:.52,paint:'#e2ab1c',tough:.7},
+ {id:'skipper',n:'Skipper',line:'The fastest rover, and the best jumps',v:17,ac:1.35,grip:1,pow:310,sci:1,rack:6,wr:.46,paint:'#dd4f17'},
+ {id:'lantern',n:'Lantern',line:'A nuclear battery: 80 more seconds or longer on the ground',v:12.5,ac:1,grip:1.1,pow:430,sci:1,rack:6,wr:.48,paint:'#e9e7e0'}];
 // The way around water and cliffs: the cheapest path over 16 m squares to the target. Steep ground costs a lot, water is closed.
 const Route=(()=>{const N=128,C=16,D=new Int32Array(N*N),K0=new Uint8Array(N*N),NB=[[1,10],[-1,10],[N,10],[-N,10],[N+1,14],[N-1,14],[-N+1,14],[-N-1,14]],FAR=1e9;let key='',land='',ox=0,oz=0;const ix=(v,o)=>clamp(Math.round((v-o)/C)+N/2,1,N-2),wx=(i,o)=>(i-N/2)*C+o,cell=(x,z)=>ix(z,oz)*N+ix(x,ox),out=(x,z,m)=>Math.max(Math.abs(x),Math.abs(z))>m,dry=(x,z)=>Land.h(x,z)>Land.lake+.35,nv=new THREE.Vector3();
  // the steepest climb (height per distance) this rover manages here, with some to spare
@@ -28,7 +28,7 @@ const Rover=(()=>{
  const W4=[[-1.08,-1.45],[1.08,-1.45],[-1.08,1.45],[1.08,1.45]],su=[.3,.3,.3,.3],sp=[0,0,0,0];
  const REST=.62,LOW=.2,MASS=700,AREA=1.4,BULK=2500; // m of spring travel; the weight sits this far below the frame, m; kg; m² of drag area; kg/m³
  let safe=[8,8],last=safe,tow=0;
- function build(){if(X.m){scene.remove(X.m);X.m.traverse(o=>{const t=o.material&&o.material.map;if(t&&t.isCanvasTexture)t.dispose()})}X.m=makeRover(G.pilot,SAVE.looks[PILOTS[G.pilot].id]||{});Rig.fit(X.m);scene.add(X.m);X.lamp=X.lamp||new THREE.SpotLight('#fff2d6',0,70,.62,.6,1.2);scene.add(X.lamp,X.lamp.target)}
+ function build(){if(X.m){scene.remove(X.m);X.m.traverse(o=>{const t=o.material&&o.material.map;if(t&&t.isCanvasTexture)t.dispose()})}X.m=makeRover(G.pilot,SAVE.looks[RIGS[G.pilot].id]||{});Rig.fit(X.m);scene.add(X.m);X.lamp=X.lamp||new THREE.SpotLight('#fff2d6',0,70,.62,.6,1.2);scene.add(X.lamp,X.lamp.target)}
  function place(x,z,yaw){p.set(x,Land.h(x,z)+1.15,z);v.set(0,0,0);w.set(0,0,0);q.setFromAxisAngle(t.set(0,1,0),-yaw);X.steer=0;X.airT=0;X.boost=X.tryT=X.jam=X.back=X.wetT=tow=0;safe=last=[x,z];pose(0)}
  const yaw=()=>{f.set(0,0,-1).applyQuaternion(q);return Math.atan2(f.x,-f.z)};
  const grip=()=>soilOf().mu*X.stat.grip*(G.slick||1),roll=()=>soilOf().rr;
@@ -56,7 +56,7 @@ const Rover=(()=>{
 
  // The forces of one step of h seconds. Everything is per kilogram, so a force is also an acceleration.
  function push(h,g,c){
-  const S=X.stat,wr=S.wr,s=c.soil,mu=c.mu,ks=spring(g),cs=Math.sqrt(4*ks)/2;let on=0; // cs: half of critical damping
+  const S=X.stat,wr=S.wr,s=c.soil,mu=c.mu,ks=spring(g)*(S.spr||1),cs=Math.sqrt(4*ks)/2;let on=0; // cs: half of critical damping
   F.set(0,-g*(1-(G.w.rho||0)/BULK),0);T.set(0,0,0);up.set(0,1,0).applyQuaternion(q);f.set(0,0,-1).applyQuaternion(q);const fs=v.dot(f);
   // what the motors are asked for: a calm pull plus what the hill, the soil and the air take, up to their limits in force and in power
   const D=DRAG()*v.length(),hold=s.rr*g+g*f.y+D*Math.abs(fs);let ask=0,brake=0;

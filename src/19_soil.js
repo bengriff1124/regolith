@@ -1,5 +1,6 @@
 // ===== Soil: the close-up look of the ground, worked out on the graphics chip when a world loads =====
 // Three square tiles repeat over the land: TA (the main ground, 40 m), TB (the second ground, 40 m) and TM (grain, 2.6 m).
+// TF is a face of broken rock, for whatever is too steep to hold soil.
 // Each tile stores slope x, slope z, light (the shadow that grains and stones cast at this Sun height) and tone.
 // TA also has a height copy (TH), which moves the ground near the camera. NZ is plain noise. Nothing is downloaded.
 const Soil=(()=>{
@@ -83,6 +84,10 @@ vec2 surf(vec2 u){float h=0.,t=.5,m;vec3 id;
   vec2 w=warp(u,6.,.02,5);float e=plates(w,6.,.8,13,id),e2=plates(w+.3,19.,.8,14,id),tr=1.-smoothstep(.0,.13,e),t2=1.-smoothstep(.0,.10,e2);
   h=.06*fbm(u,6.,6,.5,8)-.13*tr-.025*t2+.012*ripple(u,vec2(40.,19.),2.4,6);t=.50+.10*fbm(u,14.,6,.6,17)-.10*tr-.04*t2;
   float s1=.5;m=max(max(stones(u,36.,.12+.3*tr,.04,.24,.3,42,s1),stones(u,90.,.25+.3*tr,.025,.10,.3,52,s1)),stones(u,230.,.45,.010,.04,.35,62,s1));if(m>.004){h+=m;t=.10+.35*s1;}}
+ else if(uK==12){ // a steep rock face, seen from the side: blocks between joints, some fallen out, chipped and grainy. v is up
+  vec2 w=warp(u,6.,.022,5);vec3 b;float e=plates(w*vec2(1.,2.),6.,.95,13,id),e2=plates(w*vec2(1.,2.)+.37,19.,1.,14,b);
+  h=.24*(id.x-.5)*smoothstep(.0,.12,e)-.03*(1.-smoothstep(.0,.02,e))*smoothstep(.0,.4,gn(u,7.,82))+.085*(b.x-.5)*smoothstep(.0,.07,e2)+.10*fbm(u,7.,5,.5,8)+.035*ridge(w,26.,5,.58,31);
+  t=.5+.16*(id.y-.5)+.12*(b.y-.5)+.13*fbm(u,14.,6,.62,17)-.05*(1.-smoothstep(.0,.03,e));}
  else{ // Titan: dune sand with soft ripples
   float a=ripple(u,vec2(6.,17.),1.1,18),b=ripple(u,vec2(38.,97.),2.6,19);h=a*.09+b*.010+.05*fbm(u,3.,3,.5,23);t=.40+.16*a+.08*b+.04*fbm(u,40.,4,.6,25);}
  return vec2(h,t);}
@@ -116,7 +121,7 @@ void main(){vec2 p=floor(gl_FragCoord.xy);float n=float(uN0),px=uSz/n,h=H(p);
  const RT=(n,mip,ty)=>new THREE.WebGLRenderTarget(n,n,{wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,depthBuffer:false,generateMipmaps:mip,
   minFilter:mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,anisotropy:ty||1});
  const run=(m,t)=>{const o=R.getRenderTarget(),x=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;me.material=m;R.setRenderTarget(t);R.render(sc,oc);R.setRenderTarget(o);R.shadowMap.autoUpdate=x};
- const SA=40,SM=2.6,T={};let key='',st=null;
+ const SA=40,SM=2.6,SF=12,T={};let key='',st=null;
  const tile=(k,n,kind,size,range,fine,keep)=>{const a=RT(n,!!keep);u1.uSz.value=size;u1.uRg.value=range;u1.uK.value=kind;u1.uFine.value=fine;run(m1,a);
   if(!T[k]||T[k].width!==n){T[k]&&T[k].dispose();T[k]=RT(n,true,8)}u2.uA.value=a.texture;u2.uN0.value=n;run(m2,T[k]);
   if(keep){T[keep]&&T[keep].dispose();T[keep]=a}else a.dispose();return T[k].texture};
@@ -124,6 +129,8 @@ void main(){vec2 p=floor(gl_FragCoord.xy);float n=float(uN0),px=uSz/n,h=H(p);
  function make(ka,kb,sunRad,lost){const s=U.uSun.value,n=typeof Q!=='undefined'&&Q.tier<2?1024:2048,id=[ka,kb,s.x.toFixed(3),s.y.toFixed(3),n].join();if(id===key&&!lost)return;key=id;st=[ka,kb,sunRad];
   if(!T.nz||lost){T.nz=RT(256,true,4);run(mn,T.nz);U.uNZ.value=T.nz.texture}
   u2.uS.value.copy(s);u2.uSoft.value=Math.max(.05,sunRad*2.5);u2.uAx.value=ka===4?1.4:1; // under a hazy sky only hollows show the shape
-  U.uTA.value=tile('a',n,ka,SA,1.6,0,'h');U.uTH.value=T.h.texture;U.uTB.value=tile('b',1024,kb,SA,1.6,0);U.uTM.value=tile('m',1024,ka,SM,.12,1)}
- for(const k of['uTA','uTB','uTM','uTH','uNZ'])U[k]={value:null};
+  U.uTA.value=tile('a',n,ka,SA,1.6,0,'h');U.uTH.value=T.h.texture;U.uTB.value=tile('b',1024,kb,SA,1.6,0);U.uTM.value=tile('m',1024,ka,SM,.12,1);
+  // steep faces: one tile for every world, 12 m wide. Its light comes from above, because it stands upright
+  if(!T.f||lost){u2.uS.value.set(.35,.75,.8);u2.uSoft.value=.35;u2.uAx.value=1.3;U.uTF.value=tile('f',Q.tier>1?1024:512,12,SF,1.6,0)}}
+ for(const k of['uTA','uTB','uTM','uTF','uTH','uNZ'])U[k]={value:null};
  return{make,SA,SM,run,mk,RT,redo(){if(st)make(...st,true)}}})();

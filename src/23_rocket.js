@@ -89,32 +89,68 @@ vec3 gas(vec3 p){float y=p.y,q=length(p.xz),R=uRad,hot=clamp(uP,0.,1.6);
  m.vertexShader=m.vertexShader.replace('p.y*=uHull.z;','p.y=mix(26.,-uHull.z,l);');m.uniforms.uHull.value.set(r*2.3,r*2.3,1.4,1);m.defines.OCC='.55';m.blending=THREE.CustomBlending;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor;M.onBeforeRender=()=>{m.uniforms.uK.value=HDR&&Q.tier?1:.42};GAS.push(m);return M}
 
 // ----- parts shared by the rocket and the launch site -----
-const SM=(()=>{const M={},f=(k,o)=>M[k]||(M[k]=new THREE.MeshStandardMaterial(o));return{
- get white(){return f('w',{color:'#dedcd6',roughness:.5})},get steel(){return f('s',{color:'#8d9396',roughness:.42,metalness:.85})},get dark(){return f('d',{color:'#1b1d1f',roughness:.75,metalness:.2})},
- get bell(){return f('b',{color:'#4b423c',roughness:.38,metalness:.9,side:THREE.DoubleSide})},get orange(){return f('o',{color:'#c8420f',roughness:.6})},get foil(){return f('f',{color:'#c98f3a',roughness:.32,metalness:1,normalMap:mGold.normalMap,normalScale:mGold.normalScale})},
- get gray(){return f('g',{color:'#767c7e',roughness:.7,metalness:.3})},get glass(){return f('gl',{color:'#07090c',roughness:.06,metalness:.4})},get conc(){return f('c',{color:'#8f8c84',roughness:.95})},
- get bldg(){return f('bl',{color:'#c9c8c2',roughness:.8})},get shield(){return f('sh',{color:'#3a2417',roughness:.9,emissive:'#ff5a1c',emissiveIntensity:0})}}})();
-const cnv=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
-// The skin of one stage: panels, rivets, welds, frost over the cold tank, soot, letters. Also gives a height picture for bumps.
+// Wear: what use does to a plain material. Paint rubs off to bare metal on edges (found from how fast the surface turns), rain and handling
+// leave streaks, polish comes and goes, engine bells show the colors of heated metal, the heat shield is made of tiles. Two reads of one small
+// picture, no extra textures. Light quality leaves it out. k: 0 paint, 1 bare metal, 2 engine bell, 3 heat shield, 4 concrete and walls, 5 paint with seams around the y axis
+const wear=(m,k)=>{m.userData.hz=1;m.customProgramCacheKey=()=>'wear'+(Q.tier?k:'');m.onBeforeCompile=s=>{hzUni(s);if(!Q.tier)return;s.uniforms.uNo={value:SpaceTex.noise};
+ s.vertexShader='varying vec3 wQ,wN;varying vec2 wU;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwQ=position;wN=normal;wU=uv;');
+ s.fragmentShader='#define WEAR '+k+'\nvarying vec3 wQ,wN;varying vec2 wU;uniform sampler2D uNo;float wR=0.,wM=0.,wG=1.;\n'+(k===5?SEAMS:'')+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+vec4 w1=texture2D(uNo,wQ.xz*.31+wQ.y*vec2(.23,.19)),w2=texture2D(uNo,vec2((wQ.x+wQ.z)*.85+wQ.y*.05,wQ.y*.07+wQ.x*.03));float wp=length(fwidth(wQ)),wn=w1.r*.6+w2.b*.4;vec3 cd=diffuseColor.rgb;
+#if WEAR==0||WEAR==5
+float cu=length(fwidth(wN))/max(wp,1e-4),up=1.-abs(normalize(wN).y),we=smoothstep(10.,17.,cu)*(1.-smoothstep(23.,28.,cu))*(1.-smoothstep(.015,.05,wp))*smoothstep(.36,.52,wn);
+cd*=(.88+.18*w1.r)*(1.-.18*up*smoothstep(.52,.8,w2.b));wR=(w1.g-.5)*.34;
+#if WEAR==5
+{vec4 e=seams(wQ,wp,.62,6.);cd*=e.x;wR+=e.y;we=max(we,e.z*smoothstep(.5,.66,wn));}
+#endif
+cd=mix(cd,vec3(.46,.46,.45),we);wM=we*.85;wR-=we*.14;
+#elif WEAR==1
+cd*=.80+.34*w1.r;wR=(w1.g-.45)*.5+.10*smoothstep(.5,.8,w2.b);
+#elif WEAR==2
+{float v=wU.y;vec3 h=mix(vec3(.30,.27,.25),vec3(.52,.38,.20),smoothstep(.18,.34,v));h=mix(h,vec3(.34,.20,.30),smoothstep(.34,.48,v+w1.r*.08));h=mix(h,vec3(.20,.25,.38),smoothstep(.50,.62,v+w1.r*.08));h=mix(h,vec3(.40,.38,.36),smoothstep(.66,.84,v));
+ float c=.5+.5*cos(wU.x*753.98);h*=mix(1.,.72+.4*c,1.-smoothstep(.01,.03,wp));float so=smoothstep(.45,.75,w2.b*.6+v*.42);cd=mix(h,vec3(.035,.032,.03),so*.75);if(!gl_FrontFacing){cd=vec3(.05,.045,.042)*(.7+.6*w1.r);so=1.;}wR=-.06+(w1.g-.5)*.3+so*.4;wM=-so*.6;}
+#elif WEAR==3
+{vec2 g=wQ.xz/.34;vec2 f=abs(fract(g)-.5);float e=.5-max(f.x,f.y),h=fract(sin(dot(floor(g),vec2(12.9,78.2)))*437.5),gp=(1.-smoothstep(.014,.014+max(wp*4.,.03),e))*min(1.,.02/max(wp,.004));
+ cd*=(.80+.35*h)*(.6+.8*w1.r)*(1.-.6*gp);cd=mix(cd,vec3(.03,.028,.026),smoothstep(.45,.7,w1.g)*.6);wR=.05-.15*h;wG=(.80+.3*h)*(.55+.9*w1.r)*(1.-.35*gp);}
+#else
+cd*=(.80+.32*w1.r)*(1.-.16*smoothstep(.5,.85,w2.b)*(1.-abs(normalize(wN).y)))*(.90+.18*w1.b);
+#endif
+diffuseColor.rgb=cd;`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+wR,.06,1.);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=clamp(metalnessFactor+wM,0.,1.);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=wG;')};return m};
+const SM=(()=>{const M={},f=(k,o,w)=>M[k]||(M[k]=w===undefined?new THREE.MeshStandardMaterial(o):wear(new THREE.MeshStandardMaterial(o),w));return{
+ get white(){return f('w',{color:'#dedcd6',roughness:.46},0)},get cap(){return f('wp',{color:'#dedcd6',roughness:.44},5)},get steel(){return f('s',{color:'#a2a6a7',roughness:.38,metalness:.92},1)},get dark(){return f('d',{color:'#1b1d1f',roughness:.7,metalness:.2},4)},
+ get bell(){return f('b',{color:'#4b423c',roughness:.36,metalness:.92,side:THREE.DoubleSide},2)},get orange(){return f('o',{color:'#c8420f',roughness:.52},0)},get foil(){return f('f',{color:'#c98f3a',roughness:.32,metalness:1,normalMap:mGold.normalMap,normalScale:mGold.normalScale})},
+ get gray(){return f('g',{color:'#767c7e',roughness:.62,metalness:.3},0)},get glass(){return f('gl',{color:'#07090c',roughness:.06,metalness:.4})},get conc(){return f('c',{color:'#8f8c84',roughness:.92},4)},
+ get bldg(){return f('bl',{color:'#c9c8c2',roughness:.8},4)},get shield(){return f('sh',{color:'#3a2417',roughness:.9,emissive:'#ff5a1c',emissiveIntensity:0},3)}}})();
+const cnv=(w,h,draw,data)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(!data)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+// The skin of one stage: painted panels, rivets, welds, bare metal on the ribbed rings and where paint wore off, frost over the cold tank, soot, letters.
+// Also gives a height picture for bumps, and a small one with roughness (green) and metal (blue).
 function skin(len,o){const w=1024,h=Math.min(2048,Math.round(len*60)),r=rng(o.seed),Y=m=>h-m/len*h,X0=a=>a/360*w;const B0=document.createElement('canvas');B0.width=w;B0.height=h;const b=B0.getContext('2d');b.fillStyle='#808080';b.fillRect(0,0,w,h);
+ const E0=document.createElement('canvas'),ez=.5;E0.width=w*ez;E0.height=h*ez;const e=E0.getContext('2d');e.scale(ez,ez);const mr=(ro,me,al=1)=>`rgba(0,${Math.round(ro*255)},${Math.round(me*255)},${al})`;e.fillStyle=mr(o.rough||.42,.03);e.fillRect(0,0,w,h);
  const map=cnv(w,h,x=>{x.fillStyle='#dcdad3';x.fillRect(0,0,w,h);
   // panels, each a slightly different white
-  for(let m=0;m<len;m+=2.05)for(let k=0;k<8;k++){const q=r()*.05;x.fillStyle=r()<.5?`rgba(70,72,74,${q})`:`rgba(255,255,255,${q*2.4})`;x.fillRect(k*w/8,Y(m+2.05),w/8,h/len*2.05)}
+  for(let m=0;m<len;m+=2.05)for(let k=0;k<8;k++){const q=r()*.13;x.fillStyle=r()<.6?`rgba(82,84,86,${q})`:`rgba(255,255,255,${q*2})`;x.fillRect(k*w/8,Y(m+2.05),w/8,h/len*2.05);e.fillStyle=mr(.30+r()*.30,.03);e.fillRect(k*w/8,Y(m+2.05),w/8,h/len*2.05)}
   for(let m=2.05;m<len;m+=2.05){x.fillStyle='rgba(60,62,64,.42)';x.fillRect(0,Y(m)-1,w,2);b.fillStyle='#5a5a5a';b.fillRect(0,Y(m)-1,w,2.4);x.fillStyle='rgba(50,52,54,.35)';b.fillStyle='#9a9a9a';for(let i=0;i<w;i+=8){x.fillRect(i,Y(m)-6,1.6,1.6);b.fillRect(i,Y(m)-6,2,2)}}
   for(let k=0;k<8;k++){x.fillStyle='rgba(60,62,64,.28)';x.fillRect(k*w/8,0,1.6,h);b.fillStyle='#626262';b.fillRect(k*w/8,0,2,h)}
+  // paint worn through to metal: along the seams, more often near the bottom, in small groups of chips
+  for(let i=0;i<len*13;i++){const m=2.05*(1+Math.floor(r()*r()*(len/2.05-1))),n=2+r()*7,c=r()*w,v=r()<.72;for(let j=0;j<n;j++){const X=v?c+(r()-.5)*60:Math.round(c/w*8)*w/8+(r()-.5)*7,V=v?Y(m)+(r()-.5)*7:Y(m)+(r()-.5)*90,p=1+r()*r()*5,q=1+r()*2;x.fillStyle='#8f9192';x.fillRect(X,V,p,q);e.fillStyle=mr(.3,.9);e.fillRect(X-.5,V-.5,p+1,q+1);b.fillStyle='#6c6c6c';b.fillRect(X,V,p,q)}}
+  for(const[a0,a1]of o.metal||[]){const t=Y(a1),d=Y(a0)-t;for(let i=0;i<w;i+=16){const g=Math.round(186+r()*30);x.fillStyle=`rgb(${g},${g+1},${g})`;x.fillRect(i,t,16,d);e.fillStyle=mr(.24+r()*.2,.93);e.fillRect(i,t,16,d)}for(let i=0;i<260;i++){x.fillStyle=`rgba(${r()<.5?'70,66,62':'214,216,216'},${r()*.12})`;x.fillRect(r()*w,t+r()*d,8+r()*60,1.5)}x.fillStyle='rgba(40,40,42,.7)';x.fillRect(0,t-1,w,2.5);x.fillRect(0,t+d-1,w,2.5)}
   for(const[a0,a1]of o.ribs||[]){for(let i=0;i<w;i+=9){x.fillStyle='rgba(40,42,44,.20)';x.fillRect(i,Y(a1),3.4,Y(a0)-Y(a1));b.fillStyle='#d0d0d0';b.fillRect(i+4,Y(a1),4,Y(a0)-Y(a1))}}
-  for(const[a0,a1,c]of o.bands||[]){x.fillStyle=c;x.fillRect(0,Y(a1),w,Y(a0)-Y(a1))}
+  for(const[a0,a1,c]of o.bands||[]){x.fillStyle=c;x.fillRect(0,Y(a1),w,Y(a0)-Y(a1));e.fillStyle=mr(.4,.02);e.fillRect(0,Y(a1),w,Y(a0)-Y(a1));for(let i=0;i<90;i++){const p=1+r()*7,X=r()*w,V=Y(r()<.5?a0:a1)-1.5+(r()-.5)*3;x.fillStyle='#9a9c9c';x.fillRect(X,V,p,2.4);e.fillStyle=mr(.3,.9);e.fillRect(X,V,p,2.4)}}
   // black squares show from far away whether the rocket is rolling
-  for(const[a0,a1]of o.checks||[])for(const k of[0,2])for(let j=0;j<2;j++){x.fillStyle='#1c1e20';x.fillRect(((k+j)%4)*w/4,Y(a0+(a1-a0)*(j+1)/2),w/4,(Y(a0)-Y(a1))/2)}
+  for(const[a0,a1]of o.checks||[])for(const k of[0,2])for(let j=0;j<2;j++){x.fillStyle='#1c1e20';x.fillRect(((k+j)%4)*w/4,Y(a0+(a1-a0)*(j+1)/2),w/4,(Y(a0)-Y(a1))/2);e.fillStyle=mr(.5,.02);e.fillRect(((k+j)%4)*w/4,Y(a0+(a1-a0)*(j+1)/2),w/4,(Y(a0)-Y(a1))/2)}
   // frost: thin, bluish white, patchy, with runs where it slid down
-  for(const[a0,a1]of o.frost||[]){const t=Y(a1),d=Y(a0)-t;x.save();x.beginPath();x.rect(0,t,w,d);x.clip();x.fillStyle='rgba(236,243,250,.5)';x.fillRect(0,t+5,w,d-10);for(let i=0;i<900;i++){const q=8+r()*46;x.fillStyle=`rgba(${r()<.7?'248,252,255':'176,188,198'},${.05+r()*.09})`;x.beginPath();x.ellipse(r()*w,t+r()*d,q*.55,q*(1+r()*1.6),0,0,TAU);x.fill()}
+  for(const[a0,a1]of o.frost||[]){const t=Y(a1),d=Y(a0)-t;x.save();x.beginPath();x.rect(0,t,w,d);x.clip();x.fillStyle='rgba(236,243,250,.5)';x.fillRect(0,t+5,w,d-10);e.fillStyle=mr(.86,0,.88);e.fillRect(0,t+5,w,d-10);for(let i=0;i<900;i++){const q=8+r()*46;x.fillStyle=`rgba(${r()<.7?'248,252,255':'176,188,198'},${.05+r()*.09})`;x.beginPath();x.ellipse(r()*w,t+r()*d,q*.55,q*(1+r()*1.6),0,0,TAU);x.fill()}
    for(let i=0;i<120;i++){x.fillStyle=`rgba(120,132,142,${.08+r()*.12})`;x.fillRect(r()*w,t+r()*d*.8,1+r()*2,20+r()*110)}x.restore()}
   for(let i=0;i<220;i++){x.fillStyle=`rgba(80,74,66,${r()*.06})`;x.fillRect(r()*w,r()*h,1+r()*3,30+r()*180)}
-  if(o.soot){const g=x.createLinearGradient(0,h,0,Y(o.soot));g.addColorStop(0,'rgba(30,27,25,.82)');g.addColorStop(.35,'rgba(52,46,42,.34)');g.addColorStop(1,'rgba(60,54,50,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}
+  if(o.soot){const top=Y(o.soot),lay=(c,A,B)=>{const g=c.createLinearGradient(0,h,0,top);g.addColorStop(0,A(.86));g.addColorStop(.3,A(.42));g.addColorStop(1,A(0));c.fillStyle=g;c.fillRect(0,0,w,h);
+    // tongues of soot where the exhaust curled back up the hull
+    for(const[u,l,p,q]of B){const g=c.createLinearGradient(0,h,0,h-l);g.addColorStop(0,A(q));g.addColorStop(.55,A(q*.6));g.addColorStop(1,A(0));c.fillStyle=g;for(const U0 of[u-w,u,u+w]){c.beginPath();c.moveTo(U0-p,h);c.quadraticCurveTo(U0-p*.7,h-l*.6,U0,h-l);c.quadraticCurveTo(U0+p*.7,h-l*.6,U0+p,h);c.fill()}}};
+   const B=Array.from({length:46},()=>[r()*w,(h-top)*(.35+r()*.95),10+r()*46,.08+r()*.20]);lay(x,a=>`rgba(26,23,21,${a})`,B);lay(e,a=>mr(.88,0,a),B)}
   if(o.text){const f=o.text[2]/(TAU*2.1)*w,F=`800 ${f}px "Saira Semi Condensed","Arial Narrow",Arial`;for(const a of[62,242]){x.save();x.translate(X0(a),Y(o.text[1]));x.rotate(-Math.PI/2);x.font=F;x.fillStyle='#20262c';x.textAlign='left';x.textBaseline='middle';x.fillText(o.text[0],0,0,len*60*.5);x.restore()}}
   for(let i=0;i<(o.hatch||0);i++){const u=r()*w,v=Y(1.5+r()*(len-3));x.strokeStyle='rgba(50,52,54,.55)';x.lineWidth=1.6;x.strokeRect(u,v,46,34)}
- });map.wrapS=THREE.RepeatWrapping;const bump=new THREE.CanvasTexture(B0);bump.wrapS=THREE.RepeatWrapping;bump.anisotropy=4;
- return new THREE.MeshStandardMaterial({map,bumpMap:bump,bumpScale:1.4,roughness:o.rough||.46,metalness:.04})}
+ });map.wrapS=THREE.RepeatWrapping;const bump=new THREE.CanvasTexture(B0);bump.wrapS=THREE.RepeatWrapping;bump.anisotropy=4;const orm=new THREE.CanvasTexture(E0);orm.wrapS=THREE.RepeatWrapping;orm.anisotropy=4;
+ return new THREE.MeshStandardMaterial({map,bumpMap:bump,bumpScale:1.4,roughnessMap:orm,metalnessMap:orm,roughness:1,metalness:1})}
+// the same shape, with v running evenly along the profile, for pictures that must not be stretched
+const evenV=(g,P)=>{const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setY(i,L[Math.round(u.getY(i)*(P.length-1))]/L[P.length-1]);return g};
 const lathe=(P,n=48)=>new THREE.LatheGeometry(P.map(p=>new THREE.Vector2(...p)),n);
 // an engine bell with the true curve: a narrow throat, then a wide bell that straightens at the end
 const bell=(r,h,n=26)=>{const P=[[r*.5,h*1.32],[r*.5,h*1.16],[r*.27,h]];for(let i=1;i<=9;i++){const t=i/9;P.push([r*(.27+.73*Math.pow(t,.62)),h*(1-t)])}return lathe(P,n)};
@@ -123,7 +159,7 @@ const pipe=(pts,r,n=20)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.m
 // ----- the rocket: our own design. First stage 34 m, second stage, cargo ring with the lander, crew capsule with an escape tower -----
 function makeRocket(){const S1=new THREE.Group(),S2=new THREE.Group(),S3=new THREE.Group(),S4=new THREE.Group(),{add,cyl,sph,box,bar,bake}=K,W0=SM.white,D=SM.dark,S=SM.steel,O=SM.orange,cs=(a,q,y)=>[Math.cos(a)*q,y,Math.sin(a)*q];
  const team=(SAVE.team||'Homeward').toUpperCase();
- const A=skin(32,{seed:5,frost:[[14.4,28.6]],ribs:[[11.2,14.2],[29,32]],bands:[[10.6,11.1,'#c8420f'],[28.7,29,'#c8420f']],soot:9,text:[team,15.2,1.5],hatch:7});
+ const A=skin(32,{seed:5,frost:[[14.4,28.6]],ribs:[[11.2,14.2],[29,32]],metal:[[0,2.05],[11.2,14.2],[29,32]],bands:[[10.6,11.1,'#c8420f'],[28.7,29,'#c8420f']],soot:9,text:[team,15.2,1.5],hatch:7});
  add(S1,cyl(2.1,2.1,32,56,true),A,0,17,0);add(S1,lathe([[2.1,33],[2.13,33.05],[2.13,33.4],[2.1,33.5],[2.1,35.3],[1.2,35.32]],56),D,0,0,0);
  for(let i=0;i<48;i++){const a=i/48*TAU;add(S1,box(.05,1.7,.05,.01),D,...cs(a,2.13,34.4))}
  // boat tail, heat shield plate, engines on a ring and one in the middle, with feed pipes
@@ -137,7 +173,7 @@ function makeRocket(){const S1=new THREE.Group(),S2=new THREE.Group(),S3=new THR
  {const a=1.75,p=q=>cs(a,q,0);add(S1,pipe([[p(2.1)[0],14.6,p(2.1)[2]],[p(2.42)[0],13.9,p(2.42)[2]],[p(2.42)[0],8,p(2.42)[2]],[p(2.42)[0],2.6,p(2.42)[2]],[p(2.15)[0],1.6,p(2.15)[2]]],.17,30),S);for(const y of[4,6.5,9,11.5])add(S1,box(.5,.1,.5,.02),D,...cs(a,2.3,y),0,-a)}
  for(const a of[.785,2.356,3.927,5.498]){add(S1,box(.34,.8,.5,.08),W0,...cs(a,2.2,32.2),0,-a);for(const s of[-.24,.24])add(S1,cyl(.05,.09,.16,10),S,...cs(a,2.4,32.2+s),0,0,Math.PI/2)}
  // ---- second stage ----
- const B1=skin(9.4,{seed:9,frost:[[1.2,7.4]],ribs:[[7.7,9.2]],checks:[[7.7,9.2]],bands:[[7.5,7.68,'#c8420f']],hatch:3});
+ const B1=skin(9.4,{seed:9,frost:[[1.2,7.4]],ribs:[[7.7,9.2]],metal:[[0,1.1]],checks:[[7.7,9.2]],bands:[[7.5,7.68,'#c8420f']],hatch:3});
  add(S2,cyl(2.1,2.1,9.4,56,true),B1,0,4.7,0);add(S2,lathe([[2.1,0],[1.95,-.12],[1.5,-.3],[.6,-.42],[.05,-.45]],40),SM.foil);
  add(S2,bell(1.0,1.75,36),SM.bell,0,-2.35,0);add(S2,new THREE.TorusGeometry(1,.03,6,36),S,0,-2.34,0,Math.PI/2);for(let i=0;i<3;i++){const a=i/3*TAU;bar(S2,S,cs(a,1.4,-.25),cs(a,.34,-.75),.05);add(S2,sph(.33,16),SM.foil,...cs(a+1,1.35,-.42))}
  for(const a of[.1,3.24])add(S2,box(.2,8.6,.26,.07),SM.gray,...cs(a,2.15,4.7),0,-a);
@@ -145,7 +181,7 @@ function makeRocket(){const S1=new THREE.Group(),S2=new THREE.Group(),S3=new THR
  const C=skin(2.6,{seed:14,hatch:2,rough:.4});add(S2,cyl(2.1,2.1,2.6,56,true),C,0,10.7,0);for(let i=0;i<8;i++){const a=i/8*TAU+.2;add(S2,box(.05,1.7,1.0,.02),i%2?W0:SM.foil,...cs(a,2.14,10.7),0,-a)}
  for(let i=0;i<4;i++){const a=i*Math.PI/2+.785;add(S2,box(.3,.5,.5,.06),SM.gray,...cs(a,2.2,11.6),0,-a);for(const s of[-1,1])add(S2,cyl(.05,.1,.18,10),S,...cs(a,2.38,11.6+s*.2))}
  add(S2,lathe([[2.1,12],[2.12,12.06],[2.12,12.3],[2.0,12.38]],56),D);
- add(S3,lathe([[2.0,12.38],[1.96,12.7],[.98,14.75],[.8,14.98],[.62,15.05]],56),W0);for(const a of[1.0,2.0,-1.1]){const q=1.44,o=add(S3,sph(.2,14),SM.glass,...cs(a,q,13.75));o.scale.set(.5,1.2,1);o.rotation.set(0,-a,.44)}
+ add(S3,lathe([[2.0,12.38],[1.96,12.7],[.98,14.75],[.8,14.98],[.62,15.05]],56),SM.cap);for(const a of[1.0,2.0,-1.1]){const q=1.44,o=add(S3,sph(.2,14),SM.glass,...cs(a,q,13.75));o.scale.set(.5,1.2,1);o.rotation.set(0,-a,.44)}
  add(S3,box(.06,1.15,.8,.05),SM.gray,...cs(.45,1.56,13.55),0,-.45,.44);add(S3,lathe([[1.27,14.15],[1.31,14.13],[1.27,14.26]],48),O);
  add(S3,cyl(1.98,1.9,.12,40),SM.shield,0,12.4,0);
  // escape tower: a lattice, a solid motor with tilted nozzles, a pointed cap
@@ -200,11 +236,13 @@ function makeSite(){const g=new THREE.Group(),q=new THREE.Group(),{add,box,cyl,s
 
 // ----- capsule, the size of real ones: 3.9 m wide. The shield points down -----
 function makeCapsule(){const g=new THREE.Group(),{add,cyl,sph,box,bake}=K,cs=(a,q,y)=>[Math.cos(a)*q,y,Math.sin(a)*q],tilt=.505;
- // heat tiles, darker and streaked near the shield where hot gas licks up
- const map=cnv(1024,512,(x,w,h)=>{const r=rng(6);x.fillStyle='#c4beb2';x.fillRect(0,0,w,h);for(let j=0;j<14;j++)for(let i=0;i<40;i++){const k=.03+r()*.10;x.fillStyle=r()<.6?`rgba(50,42,34,${k})`:`rgba(255,250,240,${k})`;x.fillRect((i+(j%2)/2)*w/40,j*h/14,w/40,h/14)}
-  x.strokeStyle='rgba(40,34,28,.45)';x.lineWidth=1.4;for(let j=0;j<=14;j++){x.beginPath();x.moveTo(0,j*h/14);x.lineTo(w,j*h/14);x.stroke();for(let i=0;i<40;i++){const u=(i+(j%2)/2)*w/40;x.beginPath();x.moveTo(u,j*h/14);x.lineTo(u,(j+1)*h/14);x.stroke()}}
-  const b=x.createLinearGradient(0,h,0,0);b.addColorStop(0,'rgba(34,24,17,.92)');b.addColorStop(.3,'rgba(70,50,34,.5)');b.addColorStop(1,'rgba(90,70,50,.06)');x.fillStyle=b;x.fillRect(0,0,w,h);for(let i=0;i<260;i++){x.fillStyle=`rgba(40,26,16,${r()*.20})`;const l=60+r()*h*.8;x.fillRect(r()*w,h-l,2+r()*7,l)}});
- add(g,lathe([[1.93,.16],[1.95,.3],[1.88,.5],[.86,2.36],[.74,2.52]],64),new THREE.MeshStandardMaterial({map,roughness:.82}));
+ // heat tiles, each a little different, with gaps between them. Scorched near the shield, where hot gas licks up the side: soft tongues that thin out
+ const T=d=>{const r=rng(6);return(x,w,h)=>{x.fillStyle=d?'#a0a0a0':'#c6c1b6';x.fillRect(0,0,w,h);const nx=48,ny=15,W1=w/nx,H1=h/ny;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const X=(i+(j%2)/2)*W1,k=r(),l=r();if(d){const v=Math.round(132+k*50);x.fillStyle=`rgb(${v},${v},${v})`}else x.fillStyle=l<.07?'rgba(74,68,60,.55)':k<.6?`rgba(60,50,40,${k*.24})`:`rgba(255,252,244,${(k-.6)*.7})`;for(const o of[0,-w])x.fillRect(X+o+1,j*H1+1,W1-2,H1-2)}
+  x.fillStyle=d?'#303030':'rgba(48,41,35,.5)';for(let j=0;j<=ny;j++){x.fillRect(0,j*H1-1,w,2);for(let i=0;i<nx;i++)x.fillRect((i+(j%2)/2)*W1-1,j*H1,2,H1)}if(d)return;
+  const b=x.createLinearGradient(0,h,0,0);b.addColorStop(0,'rgba(28,21,17,.95)');b.addColorStop(.16,'rgba(44,33,25,.72)');b.addColorStop(.5,'rgba(84,66,50,.28)');b.addColorStop(1,'rgba(90,74,58,.05)');x.fillStyle=b;x.fillRect(0,0,w,h);
+  for(let i=0;i<34;i++){const u=r()*w,l=h*(.35+r()*.6),p=14+r()*38,a=.08+r()*.16;for(let k=3;k>0;k--){const g=x.createLinearGradient(0,h,0,h-l);g.addColorStop(0,`rgba(34,25,19,${a})`);g.addColorStop(.5,`rgba(46,34,26,${a*.6})`);g.addColorStop(1,'rgba(60,46,36,0)');x.fillStyle=g;for(const U0 of[u-w,u,u+w]){x.beginPath();x.moveTo(U0-p*k/3,h);x.quadraticCurveTo(U0-p*k/4,h-l*.6,U0,h-l*(1.1-k*.1));x.quadraticCurveTo(U0+p*k/4,h-l*.6,U0+p*k/3,h);x.fill()}}}}};
+ const map=cnv(1024,512,T(0)),bump=cnv(1024,512,T(1),1);map.wrapS=bump.wrapS=THREE.RepeatWrapping;
+ {const P=[[1.93,.16],[1.95,.3],[1.88,.5],[.86,2.36],[.74,2.52]];add(g,evenV(lathe(P,64),P),new THREE.MeshStandardMaterial({map,bumpMap:bump,bumpScale:1.6,roughness:.78}))}
  add(g,cyl(.74,.74,.3,36),SM.gray,0,2.64,0);add(g,cyl(.5,.56,.22,30),SM.steel,0,2.86,0);add(g,new THREE.TorusGeometry(.5,.05,8,32),SM.dark,0,2.96,0,Math.PI/2);
  add(g,lathe([[0,-.62],[.5,-.585],[1,-.47],[1.45,-.28],[1.78,-.04],[1.93,.12],[1.95,.22]],64),SM.shield);add(g,new THREE.TorusGeometry(1.945,.035,8,64),SM.dark,0,.25,0,Math.PI/2);
  for(const a of[.35,1.15,2.5,-1.2]){const o=add(g,cyl(.2,.22,.07,24),SM.steel,...cs(a,1.40,1.42));o.rotation.set(0,-a,-Math.PI/2+tilt,'YXZ');const w=add(g,cyl(.155,.155,.09,24),SM.glass,...cs(a,1.42,1.43));w.rotation.copy(o.rotation)}
