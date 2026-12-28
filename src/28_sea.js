@@ -10,7 +10,7 @@ const Sea=(()=>{const N=24,G0=2*Math.PI,V2=(a=0,b=0)=>new THREE.Vector2(a,b),V4=
   trap:{L:[29,9.7,2.3],n:[[3,16],[3,16],[3,20]],U:4,g:8.0,to:.6,peak:1.7,amp:.55,base:.006},
   // radar found waves of at most about 1 cm, 20 cm long, on the seas of Titan (Grima 2017)
   titan:{L:[4.7,1.9,1.1],n:[[4,16],[3,14],[3,16]],U:.5,g:1.352,to:.9,peak:.5,amp:.5,base:.00004}};
-let cost=0;
+let cost=0,lid=null;
  let cur='',W=null,RT=null,pr=null,mir=null,tick=0,tierWas=-1,g=9.81;
  const u={swA:{value:null},swB:{value:null},swC:{value:null},swSky:{value:null},swMir:{value:null},swO:{value:[V4(),V4(),V4()]}, // offset of the camera in the tile, tiles per km, spread of slopes
   swN:{value:V4()},   // 1: tiles are on; meters up for the march; 1: mirror on; base spread
@@ -64,8 +64,10 @@ void main(){vec2 x=u,d=vec2(0.);
 
  // once per frame while Earth is in view. su: numbers of the big shader, X: km flown, h: km up, y: height of the water in the scene, near: 1 if water is close by
  function frame(su,bg,flat,quad0,fg,back,ship,X,h,y,near){if(cur!=='ocean')make('ocean');const on=h<14;if(on){tiles();place(X*1000+cam.position.x,cam.position.z)}
+  // the capsule floats: it goes up and down with the waves, and a lid without color hides what is under water
+  const fl=on&&y>-.5;if(fl){const w=at(X*1000,0);ship.position.y+=(w-.15-ship.position.y)*.2;if(!lid){lid=new THREE.Mesh(new THREE.PlaneGeometry(9,9).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({colorWrite:false}));lid.renderOrder=-50}lid.position.y=w;fg.add(lid)}else if(lid&&lid.parent){fg.remove(lid);ship.position.y=0}
   if(tick%4===0)sky(bg,flat,quad0,su);u.swSky.value=pr.texture;
-  const m=near&&Q.tier>1&&h<.14;if(m)mirror(fg,y,[back]);else u.swMir.value=blank;u.swN.value.set(on?1:0,near&&Q.tier>1&&h<.2?h*1000:0,m?1:0,0);
+  const m=near&&Q.tier>1&&h<.14;if(m)mirror(fg,y,lid?[back,lid]:[back]);else u.swMir.value=blank;u.swN.value.set(on?1:0,near&&Q.tier>1&&h<.2?h*1000:0,m?1:0,0);
   const s=Splash.at;if(s)u.swP.value.set((s.x-cam.position.x)/1000,(s.z-cam.position.z)/1000,s.t,s.b);else u.swP.value.w=0;tick++}
 
  // ----- lakes: once per frame while the land is drawn -----
