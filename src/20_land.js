@@ -178,6 +178,10 @@ float hh(vec2 w){vec2 p=w/4.,i=floor(p),f=p-i;return mix(mix(tx(i),tx(i+vec2(1,0
  ph:`float soilLight(vec3 n,vec3 v,vec3 l,float k){float a=max(dot(n,l),0.),b=max(dot(n,v),0.),g=acos(clamp(dot(v,l),-1.,1.));
  return mix(1.,1.08/(a+b+.16),k*.75)*(1.+k*.75/(1.+tan(min(g,3.)*.5)/.09)+k*.12*cos(g));}
 `,
+ // Light inside ice: it enters on the lit side, scatters, and leaves around the corner, a little bluer because ice takes red first.
+ // k: how clear the ice is. Thin edges seen against the Sun pass more. It ignores shadows on purpose: light does get under them this way
+ ice:k=>`if(${k}>.004){vec3 iL=directionalLights[0].direction;float iN=dot(normal,iL),iW=max(0.,(iN+.55)/1.55)-max(iN,0.),iE=1.-abs(dot(normal,geometryViewDir)),iB=pow(max(0.,-dot(iL,geometryViewDir)),3.);
+reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vec3(.40,.70,1.)*.3183*${k}*(iW*.9+iB*iE*iE*.8);}`,
  // the same uniform may be asked for by two pieces of shader text: keep the first, with full precision
  uniq:f=>{const seen={};return f.replace(/^[ \t]*uniform\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+([^;]+);/gm,(a,ty,names)=>{const L=names.split(',').map(x=>x.trim()).filter(x=>!seen[x]&&(seen[x]=1));
   return L.length?`uniform highp ${ty} ${L.join(',')};`:''})},
@@ -198,11 +202,22 @@ const Ground=(()=>{const n=128,g=new THREE.BufferGeometry(),p=[],ix=[];for(let j
  const NS=32,sec=Array.from({length:NS},()=>[]);for(let i=0;i<hole.length;i+=3){let x=0,z=0;for(let k=0;k<3;k++){x+=p[hole[i+k]*3];z+=p[hole[i+k]*3+2]}sec[Math.floor((Math.atan2(z,x)/TAU+1)*NS)%NS].push(hole[i],hole[i+1],hole[i+2])}
  const run=[0];for(let i=0;i<NS*2;i++)run.push(run[i]+sec[i%NS].length);
  g.setIndex(ix);g2.setIndex([].concat(...sec,...sec));g2.setDrawRange(0,hole.length);const L=[];
- const X={uPal:{value:Array.from({length:7},()=>new THREE.Color())},uLy:{value:0},uPh:{value:0},uQl:{value:2},uDsp:{value:new THREE.Vector2(.5,0)},uAir:{value:0},uOf:{value:new THREE.Vector2()}};
+ const X={uPal:{value:Array.from({length:7},()=>new THREE.Color())},uLy:{value:0},uPh:{value:0},uQl:{value:2},uDsp:{value:new THREE.Vector2(.5,0)},uAir:{value:0},uIce:{value:0},uFz:{value:0},uOf:{value:new THREE.Vector2()}};
  const TAP=`
 // the tile without a visible repeat: two shifted copies, and slow noise picks between them
 vec4 tap(highp sampler2D t,vec2 u,vec2 dx,vec2 dy,float k){float l=k*9.,i=floor(l),f=smoothstep(.36,.64,l-i);vec2 a=fract(sin(vec2(3.1,7.3)*i)*7.),b=fract(sin(vec2(3.1,7.3)*(i+1.))*7.);
  if(f<=0.||uQl<.5)return textureGrad(t,u+a,dx,dy);if(f>=1.)return textureGrad(t,u+b,dx,dy);return mix(textureGrad(t,u+a,dx,dy),textureGrad(t,u+b,dx,dy),f);}
+`;
+ // Steep faces. face: broken rock in three sizes (56 m, 12 m, 2.9 m), seen from one side: slope along, slope up, light, tone.
+ // beds: layers of rock with their own thickness and hardness: tone, how the edge leans, shade under the ledge. Thin ones fade out far away
+ const FACE=`
+vec4 face(vec2 p,float d){vec2 x=dFdx(p),y=dFdy(p);vec4 a=textureGrad(uTF,p/12.,x/12.,y/12.),b=vec4(.5,.5,1.,.5),e=b;
+ if(uQl>.5)b=textureGrad(uTF,p.yx/56.+.3,x.yx/56.,y.yx/56.).yxzw;float n=1.-smoothstep(16.,50.,d);if(uQl>.5&&n>0.)e=mix(e,textureGrad(uTF,p/2.9+.6,x/2.9,y/2.9),n);
+ return vec4((a.xy-.5)*2.+(b.xy-.5)*1.5+(e.xy-.5)*1.3,sqrt(a.z)*mix(1.,b.z,.12)*mix(1.,e.z,.5),a.w+b.w*.4+e.w-.7);}
+float hb(float i){return fract(sin(i*12.9898+4.1)*4375.85);}
+vec3 bed(float q,float s){float w=fwidth(q),k=1.-smoothstep(.25,.9,w),i=floor(q),f=q-i,h=hb(i+s),o=max(0.,h-hb(i-1.+s)); // o: this bed stands out over the one below
+ return vec3(mix(.5,h,k),k*(smoothstep(.72,1.,f)*(.3+h)-(1.-smoothstep(0.,.22,f))*o*1.3),k*smoothstep(.84-w,1.,f)*max(0.,hb(i+1.+s)-h));}
+vec3 beds(float y){float q=y/5.2;q+=.32*sin(q*1.9)+.18*sin(q*2.3+1.);vec3 a=bed(q,0.);if(uQl<.5)return a;vec3 b=bed(q*5.5+.25*sin(q*13.),37.);return vec3((a.x*.6+b.x*.4-.5)*2.+.5,a.y*1.3+b.y*.8,a.z+b.z*.8);}
 `;
  for(let l=0;l<10;l++){const st=.25*(1<<l),o={value:new THREE.Vector2()},box={value:new THREE.Vector4(1,1,-1,-1)},m=new THREE.MeshStandardMaterial({roughness:.97,metalness:0,envMapIntensity:.25});
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,X,{uO:o,uS:{value:st},uB:box});
@@ -214,8 +229,8 @@ float hd(vec2 w){return hh(w)+min(dsp(w),.03);}
 vec2 od=mod(q,2.);vec2 w0=uO+q*uS;float y0=hd(w0);float y1=mo>0.?.5*(hd(w0-od*uS)+hd(w0+od*uS)):y0;
 vec3 transformed=vec3(w0.x,mix(y0,y1,mo),w0.y);vWP=transformed;`);
    s.fragmentShader=`uniform float uLy,uPh,uQl,uLake,uAir;uniform highp vec2 uOf;uniform vec3 uPal[7];uniform vec4 uB;uniform highp vec3 uSun;
-uniform highp sampler2D uTA,uTB,uTM,uNZ,uMat;float gRf=.97,gSpc=1.;
-`+BAKED+'\n'+LANDFX.haze()+LANDFX.ph+LANDFX.hap+TAP+sunShadow(s.fragmentShader).replace('#include <color_fragment>',`if(vWP.x>uB.x&&vWP.x<uB.z&&vWP.z>uB.y&&vWP.z<uB.w)discard;
+uniform highp sampler2D uTA,uTB,uTM,uTF,uNZ,uMat;float gRf=.97,gSpc=1.,gWet=0.;uniform float uIce,uFz;
+`+BAKED+'\n'+LANDFX.haze()+LANDFX.ph+LANDFX.hap+TAP+FACE+sunShadow(s.fragmentShader).replace('#include <color_fragment>',`if(vWP.x>uB.x&&vWP.x<uB.z&&vWP.z>uB.y&&vWP.z<uB.w)discard;
 vec2 wp=vWP.xz;vec3 vv=cameraPosition-vWP;float dst=length(vv);vv/=dst;
 vec4 nt=texture2D(uN,wp/4096.+.5/1024.),mt=texture2D(uMat,wp/4096.+.5/1024.);vec3 gn;gn.xz=nt.rg*2.-1.;gn.y=sqrt(max(.05,1.-dot(gn.xz,gn.xz)));
 vec4 z1=texture2D(uNZ,wp/697.),z2=texture2D(uNZ,wp/83.+.37),z3=texture2D(uNZ,wp/3911.+.6);
@@ -228,28 +243,29 @@ vec3 c=mix(mix(uPal[0],uPal[1],a.w),mix(uPal[2],uPal[3],b.w),kb);
 // grain, only where it can be seen
 float nr=1.-smoothstep(14.,46.,dst);if(nr>0.){vec4 e=uQl>.5?tap(uTM,wp/2.6,dx/2.6,dy/2.6,fract(z2.a*2.)):textureGrad(uTM,wp/2.6,dx/2.6,dy/2.6);sl+=(e.xy-.5)*2.5*nr*.8;sh*=mix(1.,e.z,nr*.85);c*=mix(1.,.42+1.16*e.w,nr);}
 // steep faces are looked at from the side, so nothing is stretched. Layers show there
-vec3 cn=vec3(0);if(cw>.01){bool sx=abs(gn.x)>abs(gn.z);vec2 sp=sx?wp.yx:wp;sp=vec2(sx?wp.y:wp.x,vWP.y*1.6);vec2 ex=dFdx(sp),ey=dFdy(sp);
- vec4 s=textureGrad(uTA,sp/31.,ex/31.,ey/31.);vec2 s2=(s.xy-.5)*2.5;
- float ly=texture2D(uNZ,vec2(sp.x*.0016+.2,vWP.y*.021)).y*.6+texture2D(uNZ,vec2(sp.x*.004+.7,vWP.y*.083)).z*.4;ly=smoothstep(.40,.58,ly);
- vec3 cc=mix(uPal[4],uPal[5],clamp(mix(s.w,ly*.85+s.w*.5-.18,uLy),0.,1.));c=mix(c,cc,cw*.85);sl=mix(sl,vec2(0),cw*.8);
- cn=(sx?vec3(0,s2.y,s2.x):vec3(s2.x,s2.y,0))*cw*.8;cn.y+=(ly-.45)*uLy*cw*.9;sh=mix(sh,sqrt(s.z),cw);}
+vec3 cn=vec3(0);if(cw>.01){vec4 s,fz=vec4(0),fw=vec4(0);vec2 fa=abs(gn.xz);float fx=smoothstep(.38,.62,fa.x/(fa.x+fa.y+1e-4)+(z2.w-.5)*.12),vy=vWP.y*1.5;if(uQl<.5)fx=step(.5,fx);
+ if(fx>.01)fz=face(vec2(wp.y,vy),dst);if(fx<.99)fw=face(vec2(wp.x,vy),dst);
+ s=mix(fw,fz,fx);cn=vec3(fw.x*(1.-fx),s.y,fz.x*fx)*cw*.85;
+ float ly=.5,lc=1.;if(uLy>.01){vec3 bd=beds(vWP.y+(z1.x-.5)*7.+(z2.x-.5)*1.1+dot(wp,vec2(.021,-.013)));float ot=uLy*smoothstep(.30,.55,z2.z*.6+z1.y*.5-.02);ly=mix(.5,bd.x,min(1.,ot*1.5));cn.y+=bd.y*ot*cw*.9;lc=1.-min(.85,bd.z*1.4*ot*cw);}
+ c=mix(c,mix(uPal[4],uPal[5],clamp((s.w-.5)*1.25+ly,0.,1.)),cw*.9);sl*=1.-cw*.85;sh=mix(sh,s.z*lc,cw);}
 // stain, bright rays, slow changes from place to place
-c=mix(c,uPal[6]*(.55+.9*tn),clamp(mt.b*(.25+1.4*z2.y)-.3*(1.-tn),0.,.9));
+c=mix(c,uPal[6]*(.55+.9*tn),clamp(mt.b*(.25+1.4*z2.y)-.3*(1.-tn),0.,.9)*(1.-uFz*cw)); // frost slides off steep rock
 c*=mt.r*2.*(.74+.52*z1.x)*(.86+.28*z3.y)*(.9+.2*z2.x);
 if(uAir>.5)c=mix(c,uPal[1]*.82,.22*smoothstep(.42,.75,z1.y)*gn.y*(1.-kb)); // settled dust
-float wet=uLake>-999.?1.-smoothstep(.1,1.6,vWP.y-uLake+(z2.x-.5)*1.2):0.;c*=1.-.5*wet;gRf=mix(.97,.5,wet);${LANDFX.ev}
+// the shore: soaked and shiny at the line, damp and dark a little higher, dry above
+float wh=vWP.y-uLake+(z2.x-.5)*1.2,wet=uLake>-999.?1.-smoothstep(.1,1.9,wh):0.;gWet=uLake>-999.?1.-smoothstep(.0,.55,wh+(tn-.4)*1.1):0.;c*=1.-.58*wet;gRf=mix(mix(.97,.6,wet),.2,gWet);${LANDFX.ev}
 vec3 gb=gn;gn=normalize(vec3(gn.x/gn.y+sl.x*(1.-.6*wet),1.,gn.z/gn.y+sl.y*(1.-.6*wet))+cn);if(dot(gn,vv)<.0)gn=normalize(gn-vv*dot(gn,vv)*1.02);
 float gSun=nt.b*mix(1.,sh,.92)*soilLight(gn,vv,uSun,uPh);
 c*=mix(1.,nt.a,.55)*(.55+.55*nt.a);diffuseColor.rgb=max(c,vec3(.004));gSpc=mix(.35,1.,wet);`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=gRf;')
-    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=gSpc;')
+    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=gSpc;').replace('#include <lights_fragment_end>',`radiance*=1.+3.5*gWet;\n${LANDFX.ice('uIce*nt.b')}\n#include <lights_fragment_end>`)
     .replace('#include <normal_fragment_begin>','vec3 normal=normalize((viewMatrix*vec4(gn,0.)).xyz);vec3 nonPerturbedNormal=normal;')
     .replace('#include <normal_fragment_maps>','');s.fragmentShader=LANDFX.uniq(LANDFX.end(s.fragmentShader))};
   const M=new THREE.Mesh(l?g2:g,m);M.frustumCulled=false;M.receiveShadow=true;scene.add(M);L.push({M,o,box,st})}
  let first=0,vis=true;const none=[9,9,-9,-9];
  // fewer fine rings on slower devices: 25 cm, 50 cm or 2 m steps
  function level(){const f=[3,1,0][Q.tier];X.uQl.value=Q.tier;if(f===first)return;first=f;L.forEach((l,i)=>{l.M.geometry=i===f?g:g2;l.M.visible=vis&&i>=f;if(i<=f)l.box.value.set(...none)})}
- return{L,phase:X.uPh,look(w,k){(GROUND[w.id]||GROUND.moon).forEach((c,i)=>X.uPal.value[i].set(c));if(w.id==='mars'&&G.site===1)X.uPal.value[6].set('#dfe7ea');X.uLy.value=k[2];X.uOf.value.set(G.site*11.3+w.id.length*5.1,G.site*17.9+w.g*3);X.uPh.value=[1,.35,0,.55,0][w.id==='prox'?0:w.kind];X.uAir.value=w.id==='mars'?1:0;
+ return{L,phase:X.uPh,look(w,k){(GROUND[w.id]||GROUND.moon).forEach((c,i)=>X.uPal.value[i].set(c));if(w.id==='mars'&&G.site===1)X.uPal.value[6].set('#dfe7ea');X.uLy.value=k[2];X.uOf.value.set(G.site*11.3+w.id.length*5.1,G.site*17.9+w.g*3);X.uPh.value=[1,.35,0,.55,0][w.id==='prox'?0:w.kind];X.uAir.value=w.id==='mars'?1:0;X.uIce.value=w.kind===3?.3:0;X.uFz.value=w.id==='trap'||w.id==='mars'&&G.site===1?1:0;
    const dp={0:[.53,1],2:[.56,1],10:[.54,1],4:[.5,1],6:[.55,1],8:[.53,1],5:[.53,1]}[k[0]]||[.5,1];X.uDsp.value.set(...dp)},
   move(x,z){level();let pv=null;for(let i=first;i<L.length;i++){const l=L[i],s=l.st*2;l.o.value.set(Math.round(x/s)*s,Math.round(z/s)*s);if(pv){const h=pv.st*62.2;l.box.value.set(pv.o.value.x-h+.01,pv.o.value.y-h+.01,pv.o.value.x+h-.01,pv.o.value.y+h-.01)}pv=l}},
   cull(){if(Sight.half>3){g2.setDrawRange(0,hole.length);return}const w=Sight.half+.12,a=Math.floor((Sight.az-w)/TAU*NS),b=Math.floor((Sight.az+w)/TAU*NS),s=((a%NS)+NS)%NS,n=Math.min(NS,b-a+1);g2.setDrawRange(run[s],run[s+n]-run[s])},
@@ -262,7 +278,7 @@ const STONE={moon:['#8f8b84','#77736d','#a5a098','#7d7a74'],mars:['#655c54','#50
 const STONES={moon:['sharp',1,.60],mars:['worn',1.5,.60],titan:['round',1.1,.44],europa:['ice',1,.62],venus:['slab',.9,.52],prox:['sharp',1.2,.6],trap:['worn',1.1,.55],lhs:['sharp',1.2,.6]};
 
 // Rock surface: grain from the ground's own small tile, dust on top, soil and shade where it meets the ground
-const RockFX={u:{uDu:{value:new THREE.Color()},uSo:{value:new THREE.Color()},uDa:{value:.5},uFr:{value:0}},
+const RockFX={u:{uDu:{value:new THREE.Color()},uSo:{value:new THREE.Color()},uDa:{value:.5},uFr:{value:0},uIce:{value:0}},
  make(o={}){const m=onLand(new THREE.MeshStandardMaterial(Object.assign({roughness:.94,envMapIntensity:.3},o))),f=m.onBeforeCompile;
   m.onBeforeCompile=s=>{f(s);Object.assign(s.uniforms,U,RockFX.u,{uPh:Ground.phase});
    s.vertexShader=LANDFX.h+'varying vec3 vOP;varying float vUp;\n'+s.vertexShader.replace('#include <project_vertex>',`mat4 om=modelMatrix;
@@ -271,7 +287,7 @@ om=modelMatrix*instanceMatrix;
 #endif
 vOP=transformed*vec3(length(om[0].xyz),length(om[1].xyz),length(om[2].xyz));vUp=(om*vec4(transformed,1.)).y;vUp-=hh((om*vec4(transformed,1.)).xz);
 #include <project_vertex>`);
-   s.fragmentShader=s.fragmentShader.replace('uniform sampler2D uN;','uniform sampler2D uN;\nuniform highp sampler2D uTM,uTA;uniform highp vec3 uDu,uSo,uSun;uniform float uDa,uPh,uFr;varying vec3 vOP;varying float vUp;\n'+LANDFX.haze()+LANDFX.ph);
+   s.fragmentShader=s.fragmentShader.replace('uniform sampler2D uN;','uniform sampler2D uN;\nuniform highp sampler2D uTM,uTA;uniform highp vec3 uDu,uSo,uSun;uniform float uDa,uPh,uFr,uIce;varying vec3 vOP;varying float vUp;\n'+LANDFX.haze()+LANDFX.ph);
    s.fragmentShader=s.fragmentShader.replace('float gSun=1.;',`$&
 vec3 q0=normalize(cross(dFdx(vOP),dFdy(vOP))),q1=abs(q0);vec2 ru=q1.y>q1.x&&q1.y>q1.z?vOP.xz:q1.x>q1.z?vOP.zy:vOP.xy;
 vec4 r1=texture2D(uTM,ru/2.1),r2=texture2D(uTM,ru/.55+.3),r3=texture2D(uTM,ru/8.3+.6);`)
@@ -284,7 +300,7 @@ diffuseColor.rgb*=.5+.5*smoothstep(-.05,.4,vUp);
 vec3 rv=normalize(cameraPosition-vWP);gSun*=mix(.55,1.,smoothstep(-.02,.2,vUp))*soilLight(wn,rv,uSun,uPh*.7);`)
     .replace('#include <lights_physical_fragment>',`diffuseColor.rgb=max(diffuseColor.rgb,vec3(.003));
 #include <lights_physical_fragment>
-material.specularColor*=mix(.4,1.,uFr);`);
+material.specularColor*=mix(.4,1.,uFr);`).replace('#include <lights_fragment_end>',LANDFX.ice('uIce')+'\n#include <lights_fragment_end>');
    s.fragmentShader=LANDFX.uniq(LANDFX.end(s.fragmentShader))};return m}};
 
 // Loose rocks, scattered the same way every time from a number for each 40 m square. Big ones are solid.
@@ -310,7 +326,7 @@ const Rocks=(()=>{const mat=RockFX.make(),o=new THREE.Object3D(),col=new THREE.C
  function geos(st){for(const m of[...I,...N1,...F1]){scene.remove(m);m.geometry.dispose();m.dispose()}I=[];LOD.forEach((L,l)=>{for(let s=0;s<V;s++){const m=new THREE.InstancedMesh(rockGeo(s+l*0+1,L.d,st),mat,L.n);m.receiveShadow=l<2;m.frustumCulled=false;m.visible=vis;scene.add(m);I.push(m)}});N1=[];F1=[];for(let t=0;t<2*V;t++)N1.push(caster(I[t].geometry,LOD[t/V|0].n,false));for(let s=0;s<V;s++)F1.push(caster(I[2*V+s].geometry,LOD[0].n+LOD[1].n,true));for(const m of I)m.setColorAt(0,col)}
  let vis=true;
  function set(w){const u=RockFX.u,c=STONE[w.id]||STONE.moon;pal=c.slice(0,3).map(q=>new THREE.Color(q));u.uDu.value.set(c[3]);u.uSo.value.copy(new THREE.Color((GROUND[w.id]||GROUND.moon)[0])).lerp(new THREE.Color((GROUND[w.id]||GROUND.moon)[1]),.42);
-  u.uDa.value={moon:.35,mars:.75,titan:.35,europa:.25,venus:.25,trap:.4}[w.id]||.35;u.uFr.value=w.kind===3?1:0;mat.roughness=w.kind===3?.5:.94;
+  u.uDa.value={moon:.35,mars:.75,titan:.35,europa:.25,venus:.25,trap:.4}[w.id]||.35;u.uFr.value=w.kind===3?1:0;u.uIce.value=w.kind===3?.7:w.id==='titan'?.25:0;mat.roughness=w.kind===3?.5:.94;
   cfg=STONES[w.id]||STONES.moon;if(style!==cfg[0]||!I.length){style=cfg[0];geos(style)}key=''}
  function move(x,z,force){if(!I.length)return;const S=20,k=Math.floor(x/S)+','+Math.floor(z/S)+Q.tier;if(k===key&&!force)return;key=k;const ci=Math.floor(x/B),cj=Math.floor(z/B),RR=[4,6,8][Q.tier];cn=I.map(()=>0);D=I.map(()=>[]);solid=[];
   const wrapN=a=>((a%102)+102)%102,full=Q.tier>1?1:.7,lk=Land.lake;
