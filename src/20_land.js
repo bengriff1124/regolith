@@ -116,9 +116,9 @@ const Land=(()=>{
 
  // The far hills, the river valleys, the gullies and the slides were worked out once, with running water where a world has or had some
  // (tools/art/erode.py), and saved as the difference to the land above. Here that is unpacked: numbers from a range coder, then wavelets.
- function unpack(q,b64){const B=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),L=6,V=new Float32Array(N*N),PR=new Uint16Array(1200).fill(2048);S=new Uint32Array([0xffffffff,B[0]<<24|B[1]<<16|B[2]<<8|B[3]]),V1=new Int32Array(N*N);let pos=4; // S: range and value; V1: sizes without sign
-  const bit=i=>{const p=PR[i];let r=S[0],v=S[1],b;const t=(r>>>12)*p;if(v<t){r=t;PR[i]=p+(4096-p>>5);b=0}else{v-=t;r-=t;PR[i]=p-(p>>5);b=1}
-   while(r<16777216){r*=256;v=(v*256+B[pos++])}S[0]=r;S[1]=v;return b};
+ function unpack(q,b64){const B=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),L=6,V=new Float32Array(N*N),PR=new Uint16Array(1200).fill(2048),RV=new Uint32Array([0xffffffff,B[0]<<24|B[1]<<16|B[2]<<8|B[3]]),V1=new Int32Array(N*N);let pos=4; // RV: range and value; V1: sizes without sign
+  const bit=i=>{const p=PR[i];let r=RV[0],v=RV[1],b;const t=(r>>>12)*p;if(v<t){r=t;PR[i]=p+(4096-p>>5);b=0}else{v-=t;r-=t;PR[i]=p-(p>>5);b=1}
+   while(r<16777216){r*=256;v=(v*256+B[pos++])}RV[0]=r;RV[1]=v;return b};
   const num=c=>{let k=1;for(;k<15;k++)if(!bit(256+c*16+k))return k;let n=1,x=1;while(bit(1023+n))n++;for(let i=n-1;i>0;i--)x=x*2+bit(1100);return x+14};
   const CT=Uint8Array.from({length:64},(_,s)=>(s<3?s:s<5?3:s<8?4:s<14?5:s<30?6:7)*3);
   const band=(y0,x0,n,l)=>{const T=Math.min(16,n),z0=l===0?88:l===1?112:136;for(let ty=0;ty<n;ty+=T)for(let tx=0;tx<n;tx+=T){if(!bit(l*2+16))continue;
