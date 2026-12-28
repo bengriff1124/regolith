@@ -1,0 +1,13 @@
+// The crew, the seats, the test drive and who talks on the radio. An old save must still work. node tools/crew_test.cjs   Exits with 1 when something is wrong
+const {chromium}=require('playwright');(async()=>{const root=require('path').join(__dirname,'..'),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:390,height:844}});let bad=0;p.on('pageerror',e=>{bad=1;console.log('PAGE ERROR',e.stack.slice(0,500))});
+await p.route('**/three.min.js',r=>r.fulfill({path:root+'/tools/three.min.js',contentType:'application/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());await p.addInitScript('window.regoStop=true;localStorage.setItem("regolith.v1",JSON.stringify({pilot:2,q:0,guide:{orbit:1},looks:{skipper:{paint:"#0f7a72"}}}))');
+await p.goto('file://'+root+'/dist/index.html');await p.waitForFunction('window.rego&&!document.getElementById("load").classList.contains("on")',null,{timeout:60000});
+const o=await p.evaluate(()=>{const d=rego,T=d.Team,G=d.G,o={},run=s=>{for(let i=0;i<s*30;i++)d.step(1/30)},q=s=>document.querySelector(s),msg=()=>q('#sayT').textContent+' / '+[...['nikhil','odessa','soren','rafi','wren','mei']].find(k=>q('#sayF img')&&q('#sayF img').src===FACES[k]);
+o.old=[...T.duo];T.seat('soren',0);o.soren0=[...T.duo];T.seat('wren',1);T.seat('wren',0);o.swap=[...T.duo];o.up=T.up.map(c=>c.id);
+d.testDrive();o.trk=G.trk.map(t=>[t.k.n,Math.round(t.x),Math.round(t.z)]);run(.2);o.m1=msg();let n=0;while(G.mode==='drive'&&n++<6000){d.inp.go=1;d.step(1/30)}d.inp.go=0;o.end=[G.mode,G.trI,Math.round(G.t),q('#card h2').textContent,G.air];[...document.querySelectorAll('#cardB button')].pop().click();o.back=G.mode;
+d.goMap();d.MapS.w=1;d.MapS.draw();o.team=q('.team').innerText;q('#map [data-a=go]').click();run(.3);o.launch=msg();d.world(d.W('mars'),0,5);G.w=d.W('mars');d.startLand();run(.2);o.land=msg();d.startDrive();o.hello='';for(let i=0;i<40&&!o.hello;i++){run(1);if(/on the ship above/.test(msg()))o.hello=msg()}return o});
+const ok=(t,x)=>{if(!x)bad=1;console.log(x?'ok ':'BAD',t)};
+ok('an old save keeps its driver',o.old[0]==='rafi');ok('two seats, two people',new Set(o.swap).size===2&&o.swap[0]==='wren');ok('two stay on the ship',o.up.length===2);
+ok('the test drive ends and goes back to the hangar',o.end[1]>=3&&o.back==='hangar');ok('the flight director gives the go',/go for launch.*odessa/.test(o.launch));
+ok('the landing starts with how to land',/Hold Engine/.test(o.land)&&/rafi/.test(o.land));ok('then the ship says hello',/minutes.*rafi/.test(o.hello));
+if(bad)console.log(JSON.stringify(o,null,1));await b.close();process.exit(bad)})();

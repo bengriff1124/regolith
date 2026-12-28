@@ -21,6 +21,8 @@ Plain scripts, no bundler. `tools/build.sh` joins `src/*.html` and `src/*.js` in
 | 10_core.js | helpers, save, sound |
 | 12_worlds.js, 14_stars.js | solar system; other stars and galaxies |
 | 18_light.js, 21_sky.js, 44_view.js | renderer, `Post` (HDR, bloom, film curve), shadows, haze; sky and `LOOK` per world, quality `Q`; cameras and what is drawn |
+| 18_scatter.js, 28_sea.js, 28_clouds.js | sky light worked out per landing; waves, lake and sea mirror; clouds with depth at launch and on the way home |
+| data/data_land.js | hills, valleys and erosion of every site, baked by `tools/art/erode.py`; `Land` unpacks it |
 | 19_soil.js, 20_land.js, 24_ground.js | close-up soil; terrain, rocks, lakes; boulders, samples, dust devils, plumes |
 | 22_models.js, 23_rocket.js | rovers, suit, lander, drones, dust, tracks; rocket, plumes, capsule, parachutes |
 | 26_pic.js | `Pic`: the film pictures, two for each sample (`MAP`), drawn in code |
@@ -32,6 +34,7 @@ Plain scripts, no bundler. `tools/build.sh` joins `src/*.html` and `src/*.js` in
 | 31_space.js | launch site and planets from orbit |
 | 36_colony.js, 38_galaxy.js | settlements and genes; flying in a galaxy |
 | 40_career.js, 42_learn.js | money, gear, rivals; lesson cards |
+| 33_crew.js, 43_hangar.js | the four astronauts, CapCom and who flies (`Team`); hangar and test drive. `SETUP` (wheels, springs, gears, load) is in 40_career.js |
 | 46_films.js | `Lab`: the hands-on tests, the film player, reading aloud |
 | 48_howto.js, 49_story.js | help and versions; opening story |
 | 50_app.js | screens, mission flow, cameras, input, loop |

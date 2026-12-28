@@ -85,7 +85,7 @@ Looked up among them: [98% of the water used again on the space station](https:/
 
 ## Bent on purpose
 - Hills, dunes and Europa's double ridges are lower and closer together than the real ones, so a rover can cross them. Ground detail smaller than spacecraft have seen on Europa is a guess.
-- The launch coast is simplified and its clouds are made up.
+- The launch coast is simplified.
 - Venus and Titan show cloud from orbit, because that is what an eye would see.
 - The engines hold for 0.6 seconds before liftoff. Real rockets hold for longer.
 - At Shackleton the Sun stands at its true height, about 1.5°, but shadows are drawn lighter than they would be, so that players can see the ground.
@@ -135,7 +135,19 @@ Checked against general knowledge of mission photos and measurements; the number
 - **Venus:** so much carbon dioxide that the gas alone scatters blue light away within a few hundred metres and red light within one or two kilometres.
 - **Earth from the Moon** is drawn at its true width of 1.9°, **Jupiter from Europa** at 12°, each with the phase that the sun gives it. Coastlines and Jupiter's belts are at their real latitudes; clouds are made up.
 
+- **Sky colors** come from a calculation: how gas scatters (Rayleigh), how dust and drops scatter (Mie), and light that scatters more than once. Mars dust values are general knowledge.
+- **Titan:** the haze is about 4.5 deep in green light ([Tomasko 2008](https://experts.arizona.edu/en/publications/a-model-of-titans-aerosols-based-on-measurements-made-inside-the-/)). Fog needs liquid methane on the ground; Cassini saw it near the south pole ([Brown 2009](https://arxiv.org/abs/0908.4087)).
+- **Sea:** 72 waves follow the rule for deep water (waves twice as long run 1.4 times as fast). How steep they are grows with the wind, as [Cox and Munk](https://data-ww3.ifremer.fr/BIB/Cox_Munk_JOSA1954.pdf) measured from photos in 1954. We assume a wind of 8 m/s. The mix of wave lengths and the share of whitecaps are general knowledge.
+- **Titan's lakes:** waves about 1 cm high and 20 cm long ([University of Texas](https://www.jsg.utexas.edu/news/2017/07/calm-lakes-on-titan-could-mean-smooth-landing-for-future-space-probes/)).
+- **Shape of the land:** running water wore down Mars long ago and wears down Titan now (as liquid methane). On the Moon and Europa there is no rain: slopes only slide and creep.
+- **Clouds at launch:** heaps from 1 to 2.7 km and a thin layer at about 5 km. The heights are general knowledge.
+
 Bent on purpose:
+- The picture is finished like film: slightly blue shadows, warm highlights, grain, a soft edge and some motion blur.
+- Haze near the ground on Mars is thicker than the dust in the sky, because the hills stand closer than real ones. The sky beside the sun is dimmed, so that it does not turn white.
+- Fog at Titan's northern lakes is likely, but nobody has seen it there. Fog and lake waves on TRAPPIST-1 e are a guess, and the red of its star is partly evened out.
+- Launch clouds are made up. Cloud close to the ship is thinner than real cloud, so that you can always see the rocket, and the hole behind it opens faster and wider.
+- Rock layers and soot are drawn, not measured. The light inside ice ignores shadows.
 - Every world is exposed like a photo, so dim Titan and bright Europa both look well lit. The camera opens up in the shade.
 - On Titan and Venus the sky is drawn about half as bright, compared to the ground, as it should be.
 - Kua'kua's star is 16° wide. Its shadows are drawn a little sharper than such a star would give.
