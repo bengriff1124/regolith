@@ -50,8 +50,15 @@ function view(d){const m=G.mode,por=innerHeight>innerWidth;let fov=por?66:56;
  if(shk>.01&&!G.inGal&&!calm)Shake.cam(d)
  if(Math.abs(cam.fov-fov)>.01){cam.fov=m==='cam'?fov:lerp(cam.fov,fov,Math.min(1,d*6));cam.updateProjectionMatrix()}
  if(!G.inGal)Work.after(d)}
+// What the camera follows, for the motion blur: place, turn, middle and half size of a box around it (without the soil under it), number of samples.
+// Nothing for photos, menus and work with the arm: those pictures stay still.
+const Fol={k:'',p:null,q:new THREE.Quaternion(),c:[0,0,0],s:[1,1,1],n:8},still=new THREE.Quaternion();
+function followed(m){if(snap||!G.w)return null;const F=Fol;let o=null;F.n=rec?16:8;F.k=m+G.w.id+G.site;
+ if(m==='drive'&&(o=Rover.m)){const p=o.position,y0=Math.max(-1.03,Land.h(p.x,p.z)-p.y+.03);F.c=[0,(y0+2)/2,-.05];F.s=[1.4,(2-y0)/2,2.2];F.q.copy(o.quaternion);F.p=p;return F}
+ if(m==='land'&&(o=Lander.m)){F.c=[-1,13.5,-1];F.s=[16,13.8,16];F.q.copy(o.quaternion);F.p=o.position;return F}
+ if(m==='drone'){F.c=[0,0,0];F.s=[1.3,.65,1.3];F.q.copy(still);F.p=Drone;return F}return null}
 function draw(){const m=G.mode,sp=m==='climb'||m==='cruise'||m==='entry'||(m==='pause'&&(G.was==='climb'||G.was==='entry'));if(sp){const o=m==='entry'||G.was==='entry'&&m==='pause'?G.E:fly;if(!o)return;if(m!=='cruise')Q.scene('qf');Sky.land(false);R.toneMappingExposure=1;Post.ao=0;const E=o===G.E||o.E,w=o.w;const h=o===G.E&&o.done?o.fall!==undefined?o.fall:2600-o.dt*300:o.h;Space.draw(h,E?6371:w.R,E?7800:w.H,E?'#1c4a8c':w.sky.top,E?'#a9c8e6':w.sky.hor,o.x||0);return}
  Q.scene('qa');if(G.inGal){R.toneMappingExposure=1;Post.ao=0;return Galaxy.draw()}if(m==='lab'||(m==='menu'&&!$('title').classList.contains('on')))return;
  const c=cam.position;Ground.move(c.x,c.z);if(m!=='land'||G.L.h<150)Rocks.move(c.x,c.z);const f=m==='land'?Lander.m.position:m==='drone'?Drone:m==='drill'&&Work.on?Work.at:m==='wreck'?Wreck.at:Rover.p;Sky.land(true);Sight.update();Work.cull();Ground.cull();
  cam.getWorldDirection(vA);const l=Math.hypot(vA.x,vA.z)||1,far=m==='land'&&G.L.h>60;shadowAt(f.x,far?Land.h(f.x,f.z):f.y,f.z,vA.x/l,vA.z/l);Rocks.cull(sun.target.position);
- contact();R.toneMappingExposure=iris(f);Post.ao=Post.land;Post.begin();R.render(scene,cam);Post.end()}
+ contact();R.toneMappingExposure=iris(f);Post.ao=Post.land;Post.follow=followed(m);Post.begin();R.render(scene,cam);Post.end()}
