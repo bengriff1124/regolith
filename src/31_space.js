@@ -20,12 +20,15 @@ const Space=(()=>{const fg=new THREE.Scene(),bg=new THREE.Scene(),flat=new THREE
  const u={uV:{value:new THREE.Matrix3()},uF:{value:new THREE.Vector2()},uPx:{value:.001},uR:{value:6371},uH:{value:1},uS:{value:V3(0,1,0)},uM:{value:new THREE.Matrix3()},uX:{value:0},uQ:{value:new THREE.Vector4()},
   uMap:{value:null},uCl:{value:null},uT1:{value:null},uT2:{value:null},uMp:{value:0},uCp:{value:0},uG:{value:new THREE.Color()},uE:{value:new THREE.Color()},uSr:{value:.0047},uT:U.uT,
   uB:{value:V3()},uMi:{value:V3()},uAl:{value:V3(1,1,1)},uA:{value:new THREE.Vector4()},uAt:{value:0},uSt:{value:1}};
- const VERT='varying vec3 vD;uniform highp mat3 uV;uniform highp vec2 uF;void main(){vD=uV*vec3(position.xy*uF,-1.);gl_Position=vec4(position.xy,1.,1.);}';
+ Object.assign(u,Sea.u);
+ const VERT='attribute vec3 aD;varying vec3 vD;uniform highp mat3 uV;uniform highp vec2 uF;void main(){vD=uV*vec3(position.xy*uF,-1.)+aD;gl_Position=vec4(position.xy,1.,1.);}';
  const FRAG=`varying vec3 vD;uniform mat3 uM;uniform float uPx,uR,uH,uX,uMp,uCp,uSr,uT,uAt,uSt;uniform vec3 uS,uB,uMi,uAl;uniform vec3 uG,uE;uniform vec4 uQ,uA;uniform sampler2D uMap,uCl,uT1,uT2;
 const float PI=3.14159265;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec2 geo(vec3 N){vec3 g=uM*N;return vec2(atan(g.y,g.x)/(2.*PI)+.5,asin(clamp(g.z,-1.,1.))/PI+.5);}
 float mu0(vec3 n){return max(0.,dot(n,uS));}
+#if KIND==5
+${Sea.GLSL}#endif
 #ifdef AIR
 // how much air there is at height a (x: gas, y: haze), and above it
 vec2 dens(float a){
@@ -88,15 +91,16 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
 #elif KIND==5
   vec4 w=detail(uT2,p,fp,256.);vec3 m=mix(uG,mapAt(N,fp).rgb,uMp);float sea=smoothstep(.0,.05,m.b-m.r)*smoothstep(.35,.2,m.r);al=m*mix(.55+.45*w.r,1.,sea);al=mix(al,al*vec3(.55,.75,1.),sea*.4);
   if(uQ.z>0.){vec2 q=uQ.xy+P.xz;vec4 st=site(q,fp);float k=uQ.z*smoothstep(26.,9.,length(q));al=mix(al,st.rgb,k);sea=mix(sea,st.a,k);}
-  vec3 sun=sunAt(0.,dot(N,uS));vec2 q2=(p+uQ.xy*uQ.z);float ws=smoothstep(3.,.002,fp);vec2 s=(vec2(w.b,w.a)-1.)*mix(.10,.16*ws+.02,sea);
-  vec2 rip=(texture2DLodEXT(uT2,q2*31.+uT*.011,max(0.,log2(fp*7900.))).ba-.5)+(texture2DLodEXT(uT2,q2*7.3-uT*.004,max(0.,log2(fp*1900.))).ba-.5);s+=sea*rip*.11*sqrt(g);
+  vec3 sun=sunAt(0.,dot(N,uS));vec2 q2=(p+uQ.xy*uQ.z);vec2 s=(vec2(w.b,w.a)-1.)*.10*(1.-sea);
+  float sv=.044,wc=0.;if(sea>0.){vec2 ps=P.xz;vec4 wv=seaWaves(ps,rd,gX,gY,sv);s+=sea*wv.yz;sv*=.75+.5*w.r;
+   // foam where a crest gets too sharp (about half a percent of the sea in this wind), and light that shines through thin crests
+   float br=wv.w-.40;if(br>-.12)wc=smoothstep(0.,.16,br+(textureLod(uT2,ps*83.,max(0.,log2(fp*21000.))).b-.5)*.24);al+=sea*vec3(.004,.034,.032)*clamp(wv.x*.9+.2,0.,1.5);al=mix(al,vec3(.62,.66,.68),wc*sea);sea*=1.-wc*.9;}
   Ns=normalize(N-Xt*s.x-Zt*s.y);float sh=1.;
 #ifdef CLOUDS
   sh=1.-.62*cloud(p+uS.xz/max(uS.y,.2)*2.5,N,fp);
 #endif
   col=al*uE*(sun*mu0(Ns)*sh+vec3(.10,.15,.24)*smoothstep(-.1,.3,dot(N,uS)))/PI;
-  if(sea>0.){float F=.02+.98*pow(1.-max(0.,-dot(rd,Ns)),5.);F=min(F,.62);vec3 h=normalize(uS-rd);float rg=mix(.16,.20,ws),nh=max(0.,dot(Ns,h)),D=exp((nh*nh-1.)/(nh*nh*rg*rg))/(PI*rg*rg*nh*nh*nh*nh);
-   col+=sea*(F*uE*vec3(.075,.115,.17)*smoothstep(-.05,.3,dot(N,uS))+uE*sun*sh*D*(.02+.98*pow(1.-max(0.,dot(uS,h)),5.))*.25/max(g,.12)*smoothstep(0.,.1,m0));}
+  if(sea>0.)col=mix(col,seaLight(col,rd,Ns,N,P,sv,uE*sun*sh*smoothstep(0.,.1,m0),uS,smoothstep(-.05,.3,dot(N,uS))),sea);
 #elif KIND==6
   // no picture exists: one plain color, with only a trace of grain near the ground
   float gr=detail(uT2,p,fp,256.).r;al*=1.+(gr-1.)*.10;
@@ -144,7 +148,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
- const mats={},quad=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)));quad.frustumCulled=false;bg.add(quad);
+ const mats={},quad=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)).setAttribute('aD',new THREE.Float32BufferAttribute(new Float32Array(9),3)));quad.frustumCulled=false;bg.add(quad);
  function material(kind,air,mapW){const k=[kind,air,mapW,Q.tier].join();if(!mats[k]){const D={KIND:kind,STEPS:[7,10,14][Q.tier]};if(air)D.AIR=1;if(mapW)D.MAP=mapW+'.';if(kind===5)D.CLOUDS=1;
    mats[k]=new THREE.ShaderMaterial({defines:D,uniforms:u,vertexShader:VERT,fragmentShader:FRAG,depthTest:false,depthWrite:false})}return mats[k]}
 
@@ -219,9 +223,10 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   L.position.copy(u.uS.value).multiplyScalar(200);L.target.position.set(0,mode==='launch'?24:0,0);L.position.add(L.target.position);const q=mode==='launch'?74:14,c=L.shadow.camera;if(c.right!==q){c.left=c.bottom=-q;c.right=c.top=q;c.near=40;c.far=360;c.updateProjectionMatrix()}
   if(smoke){const s=smoke.userData.u;s.uSunV.value.copy(u.uS.value).transformDirection(cam.matrixWorldInverse);s.uUpV.value.set(0,1,0).transformDirection(cam.matrixWorldInverse);s.uSunC.value.copy(L.color).multiplyScalar(1.12);s.uSkyC.value.setRGB(.24,.31,.41).multiplyScalar(.35+.65*a);trail.material.uniforms.uSv.value.copy(s.uSunV.value)}
   live(h,move);const n0=U.uN.value;U.uN.value=lit;
+  if(E5())Sea.frame(u,bg,flat,quad,fg,back,ship,X0,hc,-h-gy,mode==='home'||X0>.45);
   // on slower machines the ground and sky are drawn smaller and stretched; the ship stays sharp
   let lo=false;if(sk<1&&HDR){R.getDrawingBufferSize(vs);const x=Math.ceil(vs.x*sk),y=Math.ceil(vs.y*sk);if(!low)low=new THREE.WebGLRenderTarget(x,y,{type:THREE.HalfFloatType,depthBuffer:false});else if(low.width!==x||low.height!==y)low.setSize(x,y);R.setRenderTarget(low);R.render(bg,flat);R.setRenderTarget(null);lo=true}
-  up.uniforms.t.value=lo?low.texture:null;back.material=lo?up:quad.material;Post.begin();R.render(fg,cam);Post.end();U.uN.value=n0}
+  up.uniforms.t.value=lo?low.texture:null;back.material=lo?up:quad.material;Post.begin();R.render(fg,cam);Post.end();Sea.done();U.uN.value=n0}
  const v2c=new THREE.Color(),E5=()=>!w0,vs=new THREE.Vector2(),up=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null}},vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});let low=null;
  // the backdrop goes first in the same pass as the ship, so the smooth edges are worked out once
  const back=new THREE.Mesh(quad.geometry,up);back.frustumCulled=false;back.renderOrder=-100;fg.add(back);
