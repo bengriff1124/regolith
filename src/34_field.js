@@ -35,17 +35,20 @@ const Shots=(()=>{const v=new THREE.Vector3(),c=document.createElement('canvas')
 
 // The scout drone. With air it flies on rotors; without air it hops on small jets.
 const Drone=(()=>{let m=null,kind=-1;const D={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,t:0,out:0};
- function launch(){const w=G.w,air=w.rho>0?1:0;if(kind!==air){if(m)scene.remove(m);m=makeDrone(air);kind=air}scene.add(m);D.x=Rover.p.x;D.z=Rover.p.z;D.y=Rover.p.y+2.4;D.vx=D.vz=0;D.vy=2;D.yaw=Rover.yaw();D.t=lvx('drone',[40,55,70,90])*(air?1:.75);D.max=D.t;D.out=1;G.mode='drone';Learn.note(air?(w.id==='mars'?'thinair':'thickair'):'vacuumfly')}
- function step(d,i){const w=G.w,air=w.rho>0;D.t-=d;D.yaw+=i.x*d*1.5;const s=Math.sin(D.yaw),c=-Math.cos(D.yaw);
+ function launch(){const w=G.w,air=w.rho>0?1:0;if(kind!==air){if(m)scene.remove(m);m=makeDrone(air);kind=air}scene.add(m);D.x=Rover.p.x;D.z=Rover.p.z;D.y=Rover.p.y+2.4;D.vx=D.vz=0;D.vy=2;D.yaw=Rover.yaw();D.dead=D.low=0;D.t=lvx('drone',[40,55,70,90])*(air?1:.75);D.max=D.t;D.out=1;G.mode='drone';Learn.note(air?(w.id==='mars'?'thinair':'thickair'):'vacuumfly')}
+ // an empty battery, or a hill in the way: it falls and breaks
+ function smash(why){D.out=0;scene.remove(m);const V=Math.max(3,Math.hypot(D.vx,D.vy,D.vz)*.6);Wreck.scrap(D.x,D.y-.4,D.z,V,14,.28,['#33373a','#d9d7d0','#c8420f']);Wreck.dust(D.x,D.z,V,40);Snd.thud();shk=.4;G.noDrone=1;D.gone=1.8;say(why,'warn')}
+ function step(d,i){if(D.gone>0){if((D.gone-=d)<=0){D.gone=0;G.mode='drive';buttons()}return}const w=G.w,air=w.rho>0;D.t-=d;if(D.t<10&&!D.low){D.low=1;say('The drone battery is almost empty. Tap Come home, or it will fall.','warn')}
+  if(D.t<=0){D.t=0;D.vy-=w.g*d;const k=air?Math.exp(-d*Math.min(1,w.rho*.12)):1;D.vx*=k;D.vz*=k;D.vy*=k;D.x+=D.vx*d;D.y+=D.vy*d;D.z+=D.vz*d;m.position.set(D.x,D.y,D.z);m.rotation.x+=d*1.7;m.rotation.z+=d*1.1;if(D.y<Math.max(Land.h(D.x,D.z),Land.lake)+.4)smash('The drone fell and broke: its battery was empty. The rover has no other one.');return}D.yaw+=i.x*d*1.5;const s=Math.sin(D.yaw),c=-Math.cos(D.yaw);
   // rotor lift grows with air density; thin air also means slow brakes, because there is little to push against
   const dragK=air?clamp(Math.sqrt(w.rho)*.9,.22,2.4):0,acc=air?clamp(3+w.rho,3,6):4.2,f=-i.y*acc;D.vx+=s*f*d;D.vz+=c*f*d;const up=i.go?1:i.brk?-1:0,vyT=up*(air?5:4);D.vy+=clamp((vyT-D.vy)*2.4,-w.g*1.2,acc)*d;
   const hold=Math.abs(i.y)<.1?(air?dragK+.35:.32):dragK*.45;D.vx*=1-Math.min(.9,hold*d);D.vz*=1-Math.min(.9,hold*d);const V=Math.hypot(D.vx,D.vz),mx=air?16:14;if(V>mx){D.vx*=mx/V;D.vz*=mx/V}
-  D.x+=D.vx*d;D.y+=D.vy*d;D.z+=D.vz*d;const g=Math.max(Land.h(D.x,D.z),Land.lake);if(D.y<g+.7){D.y=g+.7;D.vy=Math.max(0,D.vy)}if(D.y>g+90)D.vy=Math.min(D.vy,0);
+  D.x+=D.vx*d;D.y+=D.vy*d;D.z+=D.vz*d;const g=Math.max(Land.h(D.x,D.z),Land.lake);if(D.y<g+.7){if(Math.hypot(D.vx,D.vz)>8&&D.y<g+.35)return smash('The drone flew into the ground and broke. The rover has no other one.');D.y=g+.7;D.vy=Math.max(0,D.vy)}if(D.y>g+90)D.vy=Math.min(D.vy,0);
   m.position.set(D.x,D.y,D.z);m.rotation.set((s*D.vx+c*D.vz)*-.03,-D.yaw,-i.x*.2,'YXZ');for(const r of m.userData.rot)r.rotation.y+=d*47;if(!air&&(up>0||Math.abs(i.y)>.2)&&Math.random()<.5)Dust.put(D.x,D.y-.2,D.z,(Math.random()-.5)*2,-5,(Math.random()-.5)*2,.1,.35);
   for(const p of G.pois)if(!p.known||p.hidden){if(Math.hypot(p.x-D.x,p.z-D.z)<110){p.known=1;if(p.hidden){p.hidden=0;say(`The drone found something rare: ${p.k.n.toLowerCase()}.`);Snd.ok();addSci(40,'Rare find')}}}
-  if(D.t<=0||Math.hypot(D.x-Rover.p.x,D.z-Rover.p.z)>900)home()}
+  if(Math.hypot(D.x-Rover.p.x,D.z-Rover.p.z)>900)home()}
  function home(){if(!D.out)return;D.out=0;scene.remove(m);if(G.mode==='drone'){G.mode='drive';buttons()}say('The drone is back on the rover.')}
- return Object.assign(D,{launch,step,home,hide(){D.out=0;if(m)scene.remove(m)}})})();
+ return Object.assign(D,{launch,step,home,hide(){D.out=D.gone=0;if(m)scene.remove(m)}})})();
 
 // Points. Everything you earn goes through here, and G.tal keeps what each part of the mission brought
 const PART={climb:'Flying',entry:'Flying',land:'Landing',drill:'Samples',survey:'Samples',lab:'Lab'};

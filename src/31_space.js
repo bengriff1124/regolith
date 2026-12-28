@@ -150,7 +150,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
 
  // ----- what flies: lights, launch site, smoke, the stage that falls away -----
  const L=new THREE.DirectionalLight('#fff4e2',3.6),Hm=new THREE.HemisphereLight('#bcd0e6','#556',.5),fire=new THREE.PointLight('#ff9a52',0,0,1.6);fg.add(L,L.target,Hm,fire);L.castShadow=true;L.shadow.mapSize.set(2048,2048);L.shadow.bias=-.0004;L.shadow.normalBias=.08;
- let ship=null,fl=[],site=null,smoke=null,trail=null,drop=null,w0=null,mode='',S0=V3(),M0=new THREE.Matrix4(),tL=0,was=0,lastH=0,env={},open=0,emit=0,air=null,hadA=0;
+ let ship=null,fl=[],site=null,smoke=null,trail=null,drop=null,w0=null,mode='',S0=V3(),M0=new THREE.Matrix4(),tL=0,was=0,lastH=0,lastX=0,env={},open=0,emit=0,air=null,hadA=0;
  const day=new THREE.Color(),blk=new THREE.Color(0),lit=new THREE.DataTexture(new Uint8Array([128,255,255,255]),1,1);lit.needsUpdate=true;
  const sunT=V3(),v=V3(),v2=V3(),rot=new THREE.Matrix4();
  // small surroundings for reflections: sky above, world below
@@ -180,11 +180,11 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   if(ship)fg.remove(ship);ship=obj;fl=flames||[];fg.add(ship);if(drop){fg.remove(drop.m);drop=null}
   fg.environment=E?(launch?around('day','#3f6fae','#a9c4dc','#6f6a5a'):around('orbit','#05070c','#5b86b8','#5f7f9f')):around(id,'#030304',air?'#'+new THREE.Color(w.sky.hor).multiplyScalar(.5).getHexString():'#060606','#'+u.uG.value.clone().multiplyScalar(.6).getHexString());
   if(launch&&!site){site=makeSite();smoke=makeSmoke([70,130,210][Q.tier]);trail=makeTrail()}
-  if(site){fg.remove(site,smoke,trail);smoke.userData.clear()}if(launch){fg.add(site,smoke,trail);site.userData.arms.forEach(o=>o.rotation.y=0)}hadA=launch;open=0;was=0;emit=0;lastH=0;tL=U.uT.value;
+  if(site){fg.remove(site,smoke,trail);smoke.userData.clear()}if(launch){fg.add(site,smoke,trail);site.userData.arms.forEach(o=>o.rotation.y=0)}hadA=launch;open=0;was=0;emit=0;lastH=lastX=0;tL=U.uT.value;
   if(star)setTimeout(()=>{if(G.mode==='climb'&&w0===w)say('Nobody has a picture of this ground, so from up here we show a plain ball.')},4200);
   Sky.star(w&&w.sky.rad);U.uSun.value.copy(S0)}
  // ----- once per frame: arms, smoke, falling stage, fire light -----
- function live(h,k){const now=U.uT.value,d=clamp(now-tL,0,.06);tL=now;const F=fl[0],P=F?F.material.uniforms.uP.value:0;if(F){F.visible=P>.015}
+ function live(h,move){const now=U.uT.value,d=clamp(now-tL,0,.06);tL=now;const F=fl[0],P=F?F.material.uniforms.uP.value:0;if(F){F.visible=P>.015}
   const gl=ship.userData.gl;if(gl){const q=gl.material.uniforms.uP.value;gl.visible=q>.02&&G.E&&!G.E.done;SM.shield.emissiveIntensity=gl.visible?Math.pow(q,1.5)*2.6:0;fire.position.set(0,-2.6,0).applyQuaternion(ship.quaternion);fire.color.set('#ff8a55');fire.intensity=gl.visible?q*60:0;return}
   if(mode==='climb'){if(F&&w0.rho<.1)F.material.uniforms.uW.value=Math.max(F.material.uniforms.uW.value,.86);fire.position.set(0,-1.2,0).applyQuaternion(ship.quaternion);fire.color.set('#9fb4ff');fire.intensity=P*(air?14:6);return}
   if(mode!=='launch')return;const A=ship.userData.a,up=A.visible;SM.bell.emissive.set('#ff6a2a');SM.bell.emissiveIntensity=P*(up?.8:.35);
@@ -192,17 +192,17 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   // stage one falls away, slowly turning, while the upper stage coasts clear
   if(hadA&&!up){const m=A.clone();m.visible=true;const g=new THREE.Group();g.add(m);m.position.y=-17;drop={m:g,t:0,v:0};g.quaternion.copy(ship.quaternion);g.position.set(0,17,0).applyQuaternion(ship.quaternion);fg.add(g);for(let i=0;i<26;i++){const a=Math.random()*TAU,q=v.set(Math.cos(a)*(9+Math.random()*12),(Math.random()-.5)*9,Math.sin(a)*(9+Math.random()*12)).applyQuaternion(ship.quaternion);v2.set(0,35,0).applyQuaternion(ship.quaternion);smoke.userData.put(v2.x,v2.y,v2.z,q.x,q.y,q.z,.8,5,1.1,.35,1,.2)}}hadA=up;
   if(drop){drop.t+=d;drop.v+=d*16;v.set(0,-1,0).applyQuaternion(ship.quaternion);drop.m.position.addScaledVector(v,(3+drop.v)*d);drop.m.rotateX(d*.11);drop.m.rotateZ(d*.05);if(drop.t>9){fg.remove(drop.m);drop=null}}
-  const U2=smoke.userData,near=h<2600;site.visible=near;site.position.y=-h;
+  const U2=smoke.userData,near=h<2600,sx=-move*6371e3;site.visible=near;site.position.set(sx,-h,0);
   if(P>.02)open=Math.min(1,open+d*.9);site.userData.arms.forEach((o,i)=>o.rotation.y=open*open*(3-2*open)*(i===3?1.9:1.45));
   // before launch: cold oxygen boils off and drifts from the vents. At ignition: the trench throws out steam on both sides
-  const dy=h-lastH;lastH=h;for(const p of U2.P)p.y-=dy;const full=[.45,.75,1][Q.tier];emit+=d;
+  const dy=h-lastH,dx=sx-lastX;lastH=h;lastX=sx;for(const p of U2.P){p.y-=dy;p.x+=dx}const full=[.45,.75,1][Q.tier];emit+=d;
   if(P<.02&&near&&h<5){if(emit>.11/full){emit=0;const hi=Math.random()<.5;U2.put(hi?1.9:-1.4,hi?43.6:28.5,hi?.9:1.7,1.6+Math.random(),-.7,.5,.45,1.5,2.4,.5,1,.5);if(Math.random()<.6)U2.put(-1.5,-1.4,2,1.2,-.5,1.4,.6,1.4,2.6,.4,1,.5)}}
   else if(near&&P>.05&&h<420){const e=.016/full,kq=Math.exp(-h/150);while(emit>e){emit-=e;const s=Math.random()<.86?-1:.6,z=s*(16+Math.random()*9),f=(46+Math.random()*50)*(.35+.65*kq);if(Math.random()<.72*kq+.05)U2.put((Math.random()-.5)*7,-h-1.8,z,(Math.random()-.5)*34,4+Math.random()*16,s*f,3+Math.random()*3,13+Math.random()*8,3.4+Math.random()*3,.86,1,1.0,1.7);
      else if(h<240){const a=Math.random()*TAU,q=8+Math.random()*16;U2.put(Math.cos(a)*3,-h-2,Math.sin(a)*3,Math.cos(a)*q*1.6,1+Math.random()*3,Math.sin(a)*q*1.6,2,7,2.6,.6,.95,1.1,1.2)}}
    // ice shaken off the cold tank
    if(h<120&&Math.random()<.6*full){const a=Math.random()*TAU;U2.put(Math.cos(a)*2.3,14+Math.random()*14,Math.sin(a)*2.3,Math.cos(a)*1.4,-9,Math.sin(a)*1.4,.10+Math.random()*.12,.5,1.1,.9,1.1,.1,-14)}}
   else emit=0;
-  smoke.position.set(0,0,0);U2.u.uGr.value=-4-h;v.set(0,-9,0).applyQuaternion(ship.quaternion);U2.u.uFire.value.set(v.x,v.y,v.z,near?P*.55*Math.exp(-h/260):0);U2.step(d,-4-h);
+  smoke.position.set(0,0,0);U2.u.uGr.value=-4-h;v.set(0,-9,0).applyQuaternion(ship.quaternion);U2.u.uFire.value.set(v.x,v.y,v.z,near?P*.55*Math.exp(-h/260):0);if(Crash.hit){Crash.glow(U2.u.uFire.value);const g=U2.u.uFire.value;fire.position.set(g.x,g.y,g.z);fire.color.set('#ff9a4a');fire.intensity=900*g.w}else U2.step(d,-4-h);
   const ta=smooth(60,420,h)*(1-smooth(9e3,26e3,h))*(up?1:0)*clamp(P);trail.visible=ta>.01;trail.material.uniforms.uA.value=ta*.8;trail.quaternion.copy(ship.quaternion)}
  // h: metres up. Rk: planet radius in km. move: angle flown around the planet
  function draw(h,Rk,H,skyTop,skyHor,move){const cp=cam.position,gy=mode==='launch'?4:0,hc=Math.max(1e-3,(h+cp.y+gy)/1000);
@@ -225,4 +225,4 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
  const v2c=new THREE.Color(),E5=()=>!w0,vs=new THREE.Vector2(),up=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null}},vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});let low=null;
  // the backdrop goes first in the same pass as the ship, so the smooth edges are worked out once
  const back=new THREE.Mesh(quad.geometry,up);back.frustumCulled=false;back.renderOrder=-100;fg.add(back);
- return{setup,draw,redo,fg,L,map:k=>map(k),get ship(){return ship},get fl(){return fl}}})();
+ return{setup,draw,redo,fg,L,map:k=>map(k),get ship(){return ship},get smoke(){return smoke},get fl(){return fl}}})();

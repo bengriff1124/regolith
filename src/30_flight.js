@@ -55,9 +55,9 @@ const Climb=(()=>{
   d*=o.warp;const n=Math.ceil(d/.25);d/=n;
   for(let i=0;i<n&&!o.done;i++){
    const S=o.st[o.stage],r=o.R+o.h,v=Math.hypot(o.vx,o.vy),rho=rhoAt(o,o.h),thin=o.rho0?1-Math.min(1,rho/1.225):1;
-   o.g=guide(o);o.th=clamp(o.th+steer*.030*d*(easy?1:1.25),-.2,2.6);if(easy){let k=1; // in Beginner the computer keeps the nose near the way, and pulls it up when a stick held to the right would cost the climb
+   o.g=guide(o);o.th=clamp(o.th+steer*.030*d*(easy?1:1.25),o.E&&!easy?-2.8:-.2,o.E?2.8:2.6);if(easy){let k=1; // in Beginner the computer keeps the nose near the way, and pulls it up when a stick held to the right would cost the climb
     if(o.E){const u=Math.min(o.h*.03,700*(1-clamp(o.vx/o.vo))**2);k=clamp((o.vy-u)/(20+u*.3),-1,1)}o.th=clamp(o.th,o.g-.15,o.g+.15*k)}
-   {const up=.1+Math.max(0,o.h-(o.E?0:o.w.from*1e3))/400;o.th=clamp(o.th,-up,up)} // near the ground it stays upright, so it cannot tip over on the pad
+   if(!o.doom&&!(o.E&&o.vy<-5&&o.top>60)){const up=.1+Math.max(0,o.h-(o.E?0:o.w.from*1e3))/400;o.th=clamp(o.th,-up,up)} // near the ground it stays upright, so it cannot tip over on the pad
    if(easy&&Math.abs(steer)<.1||o.auto)o.th+=(o.g-o.th)*Math.min(1,.22*d);
    // Engines push harder and use fuel better in space. They throttle down where the air pushes hardest, and before the crew feels more than 4 g.
    const slow=clamp(1.35-(o.q||0)/9e4,.68,1);let F=o.prop>0?S.F*thr*slow*lerp(S.sl,1,thin):0;if(F/o.m>4*G0)F=4*G0*o.m;
@@ -89,9 +89,9 @@ const Entry=(()=>{const RE=6371e3,MU=398600e9,BC=360,LD=.32,NOSE=5;
   for(let i=0;i<n&&!o.done;i++){
    const r=RE+o.h,v=Math.hypot(o.vx,o.vy),rho=1.225*Math.exp(-o.h/7200),D=.5*rho*v*v/BC;let want=st;
    // Beginner: the computer flies, and your stick moves the path it aims for: up for thinner air, down for thicker air. So it always answers, and it stays safe.
-   if(easy||o.auto){const Gn=D/G0,k=o.auto?0:st;
+   if(easy&&!o.force||o.auto){const Gn=D/G0,k=o.auto?0:st;
     want=v>7600?clamp((o.vy<-1+k*12?(Gn-3.6+k*1.5)*.7:-1)-(o.vy+30-k*45)*.012,-1,1):clamp((Gn-3.4+k*1.5)*.7,-.6,1);if(want<0)want*=.6}
-   if(D/G0>(easy?6:8.5))want=1;
+   if(D/G0>(o.force?9:easy?6:8.5))want=1;
    o.lift+=(want-o.lift)*Math.min(1,.35*d); // rolling the capsule takes a few seconds
    const L=D*LD*o.lift,g=MU/(r*r),vx=o.vx,vy=o.vy;
    o.vx+=(-D*vx/v-L*vy/v-vx*vy/r)*d;o.vy+=(-D*vy/v+L*vx/v-g+vx*vx/r)*d;
@@ -134,11 +134,12 @@ const Lander=(()=>{const M=1500,A=12,VOL=2;let m=null,flame,ch,P; // kg when ful
   P.stop=P.vy<0?P.vy*P.vy/(2*net):0;
   if(help&&P.fuel>0){
    // The helper keeps the fall below a speed that it can still stop from with two thirds of the engine
+   // In Beginner the engine works only while you hold it, and the computer finds the right push. Nobody at the button means that nothing slows the fall
    const cap=w.star?(w.rho?5:6)+h*.06:1e9,safe=Math.min(cap,Math.sqrt(1.5*1.5+2*.64*net*Math.max(0,h-4))),v=-P.vy;
    if(v>=safe*.97)P.burn=1;else if(v<safe*.7&&h>14||P.vy>-.5)P.burn=0;
-   if(P.burn)thr=Math.max(thr,clamp((g+(safe<cap&&h>5?.64*net:0)+(v-safe)*1.5)/a,.15,1))}
+   const need=P.burn?clamp((g+(safe<cap&&h>5?.64*net:0)+(v-safe)*1.5)/a,.15,1):0;P.need=need;if(P.auto)thr=Math.max(thr,need);else if(thr)thr=Math.max(need,clamp((g+(v-Math.max(1.2,.6*safe))*1.2)/a,.1,1))}
   // where the air alone cannot land you, the parachute is let go before the engine takes over
-  if(P.chute===1&&w.id!=='titan'&&(inp.go||inp.brk||P.burn||h<(w.id==='mars'?300:110)))P.chute=2;
+  if(P.chute===1&&w.id!=='titan'&&(inp.go||inp.brk||P.auto&&P.burn||h<(w.id==='mars'?300:110)))P.chute=2;
   P.thr+=(thr-P.thr)*Math.min(1,d*5);if(P.fuel<=0)P.thr=0;   // an engine needs about a fifth of a second to answer
   P.fuel=Math.max(0,P.fuel-P.thr*d*burnRate(easy)/(P.tank||1)); // tank: bigger tanks last longer
   if(help&&Math.hypot(ix,iy)<.12){
@@ -157,8 +158,11 @@ const Lander=(()=>{const M=1500,A=12,VOL=2;let m=null,flame,ch,P; // kg when ful
   P.x+=P.vx*d;P.y+=P.vy*d;P.z+=P.vz*d;
   if(P.y-gnd(P.x,P.z)<=.05){P.hit=Math.hypot(P.vy,Math.hypot(P.vx,P.vz)*.8);P.off=Math.hypot(P.x,P.z);P.y=gnd(P.x,P.z);P.wet=P.y>Land.h(P.x,P.z);P.done=1;P.vx=P.vy=P.vz=0;P.thr=0}
   pose();return P}
+ // seconds left, and too fast for the legs even with full engine from now on
+ const lost=(d=0)=>{if(P.done||P.vy>-4)return 0;const net=P.F*M/P.m-P.w.g,h=Math.max(0,P.h-.3),lim=LIMIT(),v2=P.vy*P.vy-(P.fuel>0?2*Math.max(0,net)*h:0);return h< -P.vy*1.9&&v2>lim*lim};
+ const LIMIT=()=>lvx('legs',[3,4,5,6])+4;
  function pose(){m.position.set(P.x,P.y,P.z);m.rotation.set(P.tz,0,-P.tx);flame.material.uniforms.uP.value=P.thr;flame.material.uniforms.uW.value=P.w.rho>.5?0:.8;
   flame.visible=P.thr>.02;ch.visible=P.chute===1&&!P.done;if(P.done)m.rotation.set(0,0,0)}
- return{start,step,term,load,get P(){return P},get m(){return m},
+ return{start,step,term,load,lost,LIMIT,get P(){return P},get m(){return m},
   park(x=0,z=0){if(!m)start(W('moon'));scene.add(m);m.position.set(x,Land.h(x,z),z);m.rotation.set(0,0,0);flame.visible=ch.visible=false},
   hide(){if(m)scene.remove(m)}}})();

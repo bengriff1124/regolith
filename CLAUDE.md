@@ -7,7 +7,7 @@ Sibling of the storm-chasing game Dryline, with the same way of working.
 - Everything about other stars and galaxies carries a label: measured, worked out, or not known yet (`ev` 0, 1, 2 in `src/14_stars.js`). A guess is never written as a fact. The game never "finds" life.
 - Facts change. Look them up before adding or editing one, and add the source to `docs/SCIENCE.md`.
 - Text is short, plain and in sentence case, for a reader of about 10. No emoji. People and companies in the game are invented; no real brands or names of living people.
-- Nobody loses. There is no game over.
+- Accidents are real: what the player does wrong, or leaves undone, happens and looks real (`45_crash.js`). The crew always gets out in a way real crews could, a plain card says why, and the player can go on. There is no game over, and nobody is hurt badly.
 - Phone and laptop matter equally. Check 390x844, 844x390 and a laptop size.
 - Every change a player notices gets a line in `VERSIONS` and a corrected `HOWTO` in `src/48_howto.js`.
 - Old saves (`regolith.v1` in localStorage) must keep working. Read with defaults.
@@ -54,5 +54,5 @@ A new sample needs two pictures in `Pic.MAP`, and a list in `GAS` or `EL` when i
 Points go through `addSci` (`34_field.js`), which also fills the end report. `Course` pays for holding the course, `RINGS` is the landing target. `Streak` multiplies stones, dodged rocks and events (`Streak.pay`), and `GOLD`/`limits` set the medals of each world. After changing points, compare with `tools/bot.cjs` and `STONES=1 tools/bot.cjs`: the flight computer alone should not reach gold. New cards (`Learn.note`) wait in `SAVE.cards` until they are read.
 
 ## Before you finish
-- After changes to driving, also run `node tools/reverse_test.cjs` (backing up, and getting away from a rock) and `node tools/drive_test.cjs` (lakes, blocks, storms, leftovers). After changes to the climb, run `node tools/launch_test.cjs` (letting go, steering wrong, short taps). After changes to any flight, run `node tools/flight_test.cjs` (a badly flown lift-off, landing, galaxy and ride home). After changes to touch, keys or the back button, run `node tools/input_test.cjs`. After changes to screens or saving, run `node tools/screens_test.cjs`.
+- After changes to driving, also run `node tools/reverse_test.cjs` (backing up, and getting away from a rock) and `node tools/drive_test.cjs` (lakes, blocks, storms, leftovers). After changes to the climb, run `node tools/launch_test.cjs` (letting go, steering wrong, short taps). After changes to any flight, run `node tools/flight_test.cjs` (a badly flown lift-off, landing, galaxy and ride home). After changes to touch, keys or the back button, run `node tools/input_test.cjs`. After changes to screens or saving, run `node tools/screens_test.cjs`. After changes to anything that can crash, run `node tools/crash_test.cjs`.
 Run `tools/build.sh`, `node tools/physics_test.cjs`, `node tools/entry_test.cjs`, `python3 tools/shader_test.py` (after any shader change), `tools/bot.cjs`, `tools/lab_test.cjs`, both `tools/taps.cjs` runs, and look at pictures of what you changed.

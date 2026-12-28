@@ -108,7 +108,7 @@ const Rover=(()=>{
   for(let k=0;k<N;k++){
    on=push(h,g,c);
    const by=Land.h(p.x,p.z)+.3; // the body scrapes the ground
-   if(p.y<by){p.y=by;if(v.y<0){const hit=-v.y;if(hit>5)hurt((hit-5)*.05);v.y*=-.15}v.x*=1-h*2;v.z*=1-h*2}
+   if(p.y<by){p.y=by;if(v.y<0){const hit=-v.y;if(hit>5)hurt((hit-5)**2*.02);v.y*=-.15}v.x*=1-h*2;v.z*=1-h*2}
    v.addScaledVector(F,h);
    // air drag against the wind: nothing on the Moon, a wall on Venus
    if(G.w.rho){const wi=G.w.wind||0;t.set(wi,0,wi*.4).sub(v);v.addScaledVector(t,Math.min(.5,DRAG()*t.length()*h))}
@@ -128,7 +128,7 @@ const Rover=(()=>{
   if(tow){const a=Land.h(safe[0],safe[1])>wl+.2?safe:[5,-9],dx=a[0]-p.x,dz=a[1]-p.z,l=Math.hypot(dx,dz);if((tow+=d)>15)place(a[0],a[1],yw);else if(l<1.5||dep<-.6)tow=X.wetT=0;else{v.x=dx/l*3.5;v.z=dz/l*3.5}}
   if(on<1)X.airT+=d;else{if(X.airT>.55)X.landed=X.airT;X.airT=0}
   X.on=on;X.sp=Math.hypot(v.x,v.z)*(v.x*Math.sin(yw)-v.z*Math.cos(yw)<0?-1:1);
-  up.set(0,1,0).applyQuaternion(q);X.flip=(up.y<.45||on<1&&p.y<Land.h(p.x,p.z)+.8)&&V<3?X.flip+d:0;if(X.flip>1.4){place(p.x,p.z,yw);X.flip=0;X.righted=1}
+  up.set(0,1,0).applyQuaternion(q);X.flip=(up.y<.45||on<1&&p.y<Land.h(p.x,p.z)+.8)&&V<3?X.flip+d:0;if(X.flip>1.4){place(p.x,p.z,yw);X.flip=0;X.righted=1;hurt(.15)}
   if(G.mode==='drive'){if(DRAG()*V*V>.35)Learn.note('thickdrive');if(!o.easy&&X.slips[2]>.6&&soil.sink>.02&&X.sp<3&&(X.dig=(X.dig||0)+d)>2)Learn.note('sand')}
   // dust and tracks. A spinning wheel throws more dust, and throws it backwards.
   for(let i=0;i<4;i++){r.set(W4[i][0],0,W4[i][1]).applyQuaternion(q);const x=p.x+r.x,z=p.z+r.z,down=su[i]<REST-.03,sl=X.slips[i];
@@ -136,7 +136,7 @@ const Rover=(()=>{
    if(on&&down&&Math.random()<(Math.abs(X.sp)+sl*8)*d*(Q.tier?1.6:.7)){const k=clamp(Math.abs(X.sp)/12+sl*.4),b=c.go?sl*3:0;
     Dust.put(x-Math.sin(yw)*.4,Land.h(x,z)+.12,z+Math.cos(yw)*.4,v.x*.25-Math.sin(yw)*b+(Math.random()-.5)*1.2,.5+k*(1.2+Math.random()*1.6),v.z*.25+Math.cos(yw)*b+(Math.random()-.5)*1.2,.16+k*.2,.2+k*.25)}}
   pose(d)}
- function rock(x,z,R,y){const dx=p.x-x,dz=p.z-z,l=Math.hypot(dx,dz),m=R+1.25;if(l<m&&p.y-1.2<y+R*.75){const nx=dx/(l||1),nz=dz/(l||1),vn=v.x*nx+v.z*nz;p.x=x+nx*m;p.z=z+nz*m;if(vn<0){v.x-=vn*1.25*nx;v.z-=vn*1.25*nz;if(vn<-3)hurt((-vn-3)*.022)}}}
+ function rock(x,z,R,y){const dx=p.x-x,dz=p.z-z,l=Math.hypot(dx,dz),m=R+1.25;if(l<m&&p.y-1.2<y+R*.75){const nx=dx/(l||1),nz=dz/(l||1),vn=v.x*nx+v.z*nz;p.x=x+nx*m;p.z=z+nz*m;if(vn<0){v.x-=vn*1.25*nx;v.z-=vn*1.25*nz;if(vn<-3)hurt((-vn-3)**2*.011)}}}
  function hurt(x){x*=X.stat.tough;if(x<=0)return;X.hp=Math.max(0,X.hp-x);X.bang=Math.max(X.bang||0,x);Snd.thud();if(!calm&&navigator.vibrate)try{navigator.vibrate(40)}catch(e){}}
  function pose(d){const m=X.m;if(!m)return;m.position.copy(p);m.quaternion.copy(q);const{wheels}=m.userData;wheels.forEach((o,i)=>{X.spin=X.spin||[0,0,0,0];X.spin[i]-=sp[i]*d/X.stat.wr;o.st.position.set(o.x,-su[i],o.z);o.st.rotation.y=i<2?-X.steer:X.steer*X.rear;o.w.rotation.x=X.spin[i];o.arm.position.set(o.x*.62,-su[i]*.5+.02,o.z);o.arm.rotation.set(0,Math.PI/2,Math.atan2(su[i],.75)*Math.sign(-o.x)*-1,'YXZ')});
   f.set(0,0,-1).applyQuaternion(q);X.lamp.position.copy(p).addScaledVector(f,1.7);X.lamp.position.y+=.35;X.lamp.target.position.copy(p).addScaledVector(f,16);const dark=Land.shade(p.x,p.z)<.3||G.w&&(G.w.kind===4);X.lamp.intensity+=((dark?90:0)-X.lamp.intensity)*.08}

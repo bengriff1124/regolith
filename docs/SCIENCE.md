@@ -103,7 +103,12 @@ Looked up among them: [98% of the water used again on the space station](https:/
 
 Way into orbit: the flight computer works out the rest of the climb ahead of time and lets the nose sink evenly to level, as real guidance does. Bent on purpose: the lander's first orbit is low (Mars about 110 km, Titan about 270 km, where its haze would really still slow a ship); a real ship would then raise it with a second, short burn.
 
-Stopped launch: real crew rockets carry an escape tower that pulls the capsule away, as Soyuz did in 1983 on the pad and in 2018 (with its other escape motors) at about 50 km. Bent on purpose: in the game a new rocket is ready at once, and the tower stays on longer than a real one.
+Crashes: the machines break, and the crew gets out the way real crews did or could.
+- Rocket: an escape tower pulls the capsule away with about 12 g, as on [Soyuz T-10-1](https://en.wikipedia.org/wiki/Soyuz_T-10-1) in 1983, seconds before the rocket exploded. A [fireball](https://en.wikipedia.org/wiki/Boiling_liquid_expanding_vapor_explosion) grows with the cube root of the fuel left. Sound comes later than light, at 340 m/s.
+- Lander: the top half has its own engine and can leave the lower half behind at any time, as planned for the [Apollo lunar module](https://en.wikipedia.org/wiki/Apollo_Lunar_Module) (never needed). Fuel and oxidizer are both on board, so they burn without air. Without air there is only a short flash and no smoke, and every piece flies a clean arc.
+- Rover: Moon crews stayed close enough to [walk back](https://en.wikipedia.org/wiki/Lunar_Roving_Vehicle) if the rover broke.
+- Capsule: too steep means a hard push and torn parachutes. [Apollo 15](https://en.wikipedia.org/wiki/Apollo_15) lost one of three in 1971, and its crew was fine.
+- Bent on purpose: the fireball is smaller than a real one, the tower stays on longer, a second parachute tears, the capsule drifts down close to the fire so that you can see that the crew is safe, and a new machine is ready at once.
 
 ## Light, sky and air
 Checked against general knowledge of mission photos and measurements; the numbers sit in `LOOK` in `src/21_sky.js`.

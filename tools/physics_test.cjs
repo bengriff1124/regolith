@@ -45,7 +45,7 @@ for(const id of IDS){const w=W(id),row={world:w.n,gravity:w.g};table.push(row);
  else{L.y=2000;L.vy=0;L.h=2000;let t=0;while(L.y>1000){Lander.step(dt,{x:0,y:0,go:0,brk:0},0);t+=dt}
   check(`${w.n}: free fall of 1000 m, seconds`,t,Math.sqrt(2*1000/w.g),.02);row.falls='speeds up'}
  // the helper lands it softly, and burning fuel makes it lighter
- const B=Lander.start(w);let t=0;while(!B.done&&t<300){Lander.step(1/30,{x:0,y:0,go:0,brk:0},1);t+=1/30}
+ const B=Lander.start(w);let t=0;while(!B.done&&t<300){Lander.step(1/30,{x:0,y:0,go:1,brk:0},1);t+=1/30}
  range(`${w.n}: helper landing speed`,B.hit,.8,2.2);range(`${w.n}: helper landing distance`,B.off,0,11.9);range(`${w.n}: landing time`,t,20,75);
  check(`${w.n}: mass after landing`,B.m,1500*(1-Lander.load(w,1)*(1-B.fuel)),.001);row.landing=t.toFixed(0)+' s, '+B.hit.toFixed(1)+' m/s, '+B.off.toFixed(0)+' m, fuel '+Math.round(B.fuel*100)+'%';
 
