@@ -7,8 +7,8 @@
 const LOOK={
  moon:{T:.15,I:1,sc:[1,.97,.92],soft:.0093,rad:.00465,ao:.5,fill:.022},
  // dust gives back red light and swallows blue, so the sky is butterscotch. It sends blue forward in a narrower cone: a bluish glow by the sun
- mars:{T:.15,sc:[1,.965,.92],soft:.0065,rad:.0031,b:[1.5e-4,1.65e-4,1.85e-4],H:11100,ao:.65,
-  air:{R:3390,Hg:11.1,Hd:11.1,tg:[.001,.002,.005],td:[.55,.55,.55],w:[.98,.885,.715],g:[.63,.69,.76],A:[.28,.16,.08]}},
+ mars:{T:.15,sc:[1,.90,.78],soft:.0065,rad:.0031,b:[1.5e-4,1.65e-4,1.85e-4],H:11100,ao:.65,
+  air:{R:3390,Hg:11.1,Hd:11.1,tg:[.001,.002,.005],td:[.55,.55,.55],w:[.98,.865,.70],g:[.63,.69,.76],A:[.28,.16,.08]}},
  // thick haze: the light comes from everywhere, most of it from above. No sun disc, hardly a shadow. Blue is lost first
  titan:{T:.085,sky:.5,sc:[1,1,1],soft:.5,b:[1.3e-4,2.3e-4,4.2e-4],H:21000,ao:1,
   air:{R:2575,Hg:20,Hd:50,tg:[.2,.4,.8],td:[3,4.1,5],w:[.968,.915,.81],g:[.62,.65,.68],A:[.15,.1,.05]}},
@@ -18,7 +18,7 @@ const LOOK={
   air:{R:6052,Hg:15.9,Hd:15.9,tg:[7.8,15,24],wg:[.9997,.9988,.9968],td:[.01,.01,.01],w:[1,1,1],g:[.1,.1,.1],A:[.12,.1,.06],cap:[.30,.27,.20]}},
  prox:{T:.13,I:1,sc:[1,.66,.40],soft:.0296,rad:.0148,ao:.5,fill:.03},
  trap:{T:.16,sc:[1,.62,.36],soft:.0378,rad:.0189,b:[1.0e-4,1.25e-4,1.8e-4],H:9270,ao:.7,
-  air:{R:5860,Hg:9.27,Hd:2.5,tg:[.045,.105,.255],td:[.2,.2,.2],w:[.98,.95,.93],g:[.7,.7,.7],A:[.15,.12,.1]}},
+  air:{R:5860,Hg:9.27,Hd:2.5,tg:[.045,.105,.255],td:[.34,.34,.34],w:[.99,.97,.95],g:[.7,.7,.7],A:[.15,.12,.1]}},
  lhs:{T:.075,I:1,sc:[1,.70,.46],soft:.2,rad:.141,ao:.5,fill:.03}};
 
 const Sky=(()=>{

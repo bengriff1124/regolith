@@ -25,7 +25,7 @@ const WORLDS=[
  fit:{water:3,air:1,warm:2,shelter:2,energy:3,chem:4},line:'Once it had rivers and lakes. Today it is a cold desert with very thin air.',
  sky:{top:'#a07a5c',hor:'#d8a77c',fog:.00042,sun:'#ffe6c8',sunI:3.1,amb:.55,stars:0},sunEl:26,
  sites:[{n:'Jezero delta',d:'A river once ran into a lake here and left mud behind.',rate:{chem:3,water:2,shelter:1},s:['mud','perc','air'],seed:41,craters:40,amp:42,butte:1,sunEl:26},
-  {n:'Arcadia plain',d:'A smooth northern plain with ice just under the ground.',rate:{water:3,energy:2,chem:1},soil:{mu:.7,rr:.11,sink:.035},s:['icec','perc','air'],seed:53,craters:60,amp:14,dunes:1.2,sunEl:22},
+  {n:'Arcadia plain',d:'A smooth northern plain with ice just under the ground.',rate:{water:3,energy:2,chem:1},soil:{mu:.7,rr:.11,sink:.035},s:['icec','perc','air'],seed:53,craters:60,amp:14,dunes:1.2,sunEl:20,sunAz:-45},
   {n:'Gale crater',d:'Layers of old lake bed at the foot of a mountain.',rate:{chem:3,water:2,energy:1},s:['mud','perc','berry'],seed:67,craters:46,amp:52,butte:1,dunes:1,sunEl:12,sunAz:-13}],
  marks:['butte','devil','robot','lander','boulder','ridge'],
  samples:[

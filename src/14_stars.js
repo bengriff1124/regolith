@@ -26,7 +26,7 @@ WORLDS.push(
  facts:[[0,'It has 0.92 times the width and about 0.7 times the mass of Earth, so it is rocky. Its gravity is 82% of ours.'],[1,'It gets about two thirds as much light as Earth. With some greenhouse gas, water could stay liquid.'],[2,'Whether it has air or water. The first Webb telescope results, from 2025, fit bare rock and also nitrogen air. In this flight we try the nitrogen idea.']],
  sky:{top:'#6f7f92',hor:'#c9b3a0',fog:.0005,sun:'#ffb487',sunI:2.9,amb:.75,stars:0,rad:.0189},sunEl:30,lake:'#0d1a22',
  sites:[{n:'Under the star',d:'If this planet has a sea, it could be open water here. That is a big if.',rate:{water:3,air:2,energy:2},s:['air','ice','test'],seed:241,craters:16,amp:22,lake:1,sunEl:54},
-  {n:'Seven sisters hills',d:'The other six planets pass close by. Some look as big as our Moon.',rate:{energy:3,chem:3,air:2},s:['dense','tide','air'],seed:251,craters:26,amp:50,butte:1,sunEl:28},
+  {n:'Seven sisters hills',d:'The other six planets pass close by. Some look as big as our Moon.',rate:{energy:3,chem:3,air:2},s:['dense','tide','air'],seed:251,craters:26,amp:50,butte:1,sunEl:28,sunAz:-50},
   {n:'Twilight ring',d:'A ring of endless evening between the hot and the cold side.',rate:{water:2,shelter:3,air:3,chem:2},s:['ice','test','dense'],seed:257,craters:22,amp:38,sunEl:10,sunAz:-13}],
  marks:['boulder','robot','lander','ridge','star'],
  samples:[
