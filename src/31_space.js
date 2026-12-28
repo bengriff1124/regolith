@@ -20,13 +20,8 @@ const Space=(()=>{const fg=new THREE.Scene(),bg=new THREE.Scene(),flat=new THREE
  const u={uV:{value:new THREE.Matrix3()},uF:{value:new THREE.Vector2()},uPx:{value:.001},uR:{value:6371},uH:{value:1},uS:{value:V3(0,1,0)},uM:{value:new THREE.Matrix3()},uX:{value:0},uQ:{value:new THREE.Vector4()},
   uMap:{value:null},uCl:{value:null},uT1:{value:null},uT2:{value:null},uMp:{value:0},uCp:{value:0},uG:{value:new THREE.Color()},uE:{value:new THREE.Color()},uSr:{value:.0047},uT:U.uT,
   uB:{value:V3()},uMi:{value:V3()},uAl:{value:V3(1,1,1)},uA:{value:new THREE.Vector4()},uAt:{value:0},uSt:{value:1}};
-<<<<<<< HEAD
- Object.assign(u,Sea.u);
+ Object.assign(u,Sea.u,Clouds.u);
  const VERT='attribute vec3 aD;varying vec3 vD;uniform highp mat3 uV;uniform highp vec2 uF;void main(){vD=uV*vec3(position.xy*uF,-1.)+aD;gl_Position=vec4(position.xy,1.,1.);}';
-=======
- Object.assign(u,Clouds.u);
- const VERT='varying vec3 vD;uniform highp mat3 uV;uniform highp vec2 uF;void main(){vD=uV*vec3(position.xy*uF,-1.);gl_Position=vec4(position.xy,1.,1.);}';
->>>>>>> team/j-clouds
  const FRAG=`varying vec3 vD;uniform mat3 uM;uniform float uPx,uR,uH,uX,uMp,uCp,uSr,uT,uAt,uSt;uniform vec3 uS,uB,uMi,uAl;uniform vec3 uG,uE;uniform vec4 uQ,uA;uniform sampler2D uMap,uCl,uT1,uT2;
 const float PI=3.14159265;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -185,13 +180,8 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
-<<<<<<< HEAD
  const mats={},quad=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)).setAttribute('aD',new THREE.Float32BufferAttribute(new Float32Array(9),3)));quad.frustumCulled=false;bg.add(quad);
- function material(kind,air,mapW){const k=[kind,air,mapW,Q.tier].join();if(!mats[k]){const D={KIND:kind,STEPS:[7,10,14][Q.tier]};if(air)D.AIR=1;if(mapW)D.MAP=mapW+'.';if(kind===5)D.CLOUDS=1;
-=======
- const mats={},quad=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)));quad.frustumCulled=false;bg.add(quad);
  function material(kind,air,mapW){const k=[kind,air,mapW,Q.tier].join();if(!mats[k]){const D={KIND:kind,STEPS:[7,10,14][Q.tier]};if(air)D.AIR=1;if(mapW)D.MAP=mapW+'.';if(kind===5){D.CLOUDS=1;if(Clouds.on())D.VOL=1}
->>>>>>> team/j-clouds
    mats[k]=new THREE.ShaderMaterial({defines:D,uniforms:u,vertexShader:VERT,fragmentShader:FRAG,depthTest:false,depthWrite:false})}return mats[k]}
 
  // ----- what flies: lights, launch site, smoke, the stage that falls away -----
@@ -269,11 +259,8 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   L.position.copy(u.uS.value).multiplyScalar(200);L.target.position.set(0,mode==='launch'?24:0,0);L.position.add(L.target.position);const q=mode==='launch'?74:14,c=L.shadow.camera;if(c.right!==q){c.left=c.bottom=-q;c.right=c.top=q;c.near=40;c.far=360;c.updateProjectionMatrix()}
   if(smoke){const s=smoke.userData.u;s.uSunV.value.copy(u.uS.value).transformDirection(cam.matrixWorldInverse);s.uUpV.value.set(0,1,0).transformDirection(cam.matrixWorldInverse);s.uSunC.value.copy(L.color).multiplyScalar(1.12);s.uSkyC.value.setRGB(.24,.31,.41).multiplyScalar(.35+.65*a);trail.material.uniforms.uSv.value.copy(s.uSunV.value)}
   live(h,move);const n0=U.uN.value;U.uN.value=lit;
-<<<<<<< HEAD
-  if(E5())Sea.frame(u,bg,flat,quad,fg,back,ship,X0,hc,-h-gy,mode==='home'||X0>.45);
-=======
   Clouds.frame(!w0,(h+gy)/1000,X0,fl[0]?fl[0].material.uniforms.uP.value:0,sk);
->>>>>>> team/j-clouds
+  if(E5())Sea.frame(u,bg,flat,quad,fg,back,ship,X0,hc,-h-gy,mode==='home'||X0>.45);
   // on slower machines the ground and sky are drawn smaller and stretched; the ship stays sharp
   let lo=false;if(sk<1&&HDR){R.getDrawingBufferSize(vs);const x=Math.ceil(vs.x*sk),y=Math.ceil(vs.y*sk);if(!low)low=new THREE.WebGLRenderTarget(x,y,{type:THREE.HalfFloatType,depthBuffer:false});else if(low.width!==x||low.height!==y)low.setSize(x,y);R.setRenderTarget(low);R.render(bg,flat);R.setRenderTarget(null);lo=true}
   up.uniforms.t.value=lo?low.texture:null;back.material=lo?up:quad.material;Post.begin();R.render(fg,cam);Post.end();U.uN.value=n0}
