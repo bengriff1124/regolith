@@ -191,7 +191,7 @@ void main(){vec3 c=V(u),s=vec3(0.);gl_FragColor=vec4(0.);if(own(c))return;vec4 o
 float rnd(uvec3 q){q=q*1664525u+1013904223u;q.x+=q.y*q.z;q.y+=q.z*q.x;q.z+=q.x*q.y;q^=q>>16u;q.x+=q.y*q.z;q.y+=q.z*q.x;return float((q.x>>8u)&65535u)/65535.+float((q.y>>8u)&65535u)/65535.-1.;}
 void main(){vec2 d=u-.5;vec3 c=texture2D(t,u).rgb;
  #ifdef FULL
- vec2 e=d*dot(d,d)*.0045;c.r=texture2D(t,u-e).r;c.b=texture2D(t,u+e).b; // the lens bends red a little less than blue
+ vec2 e=d*max(0.,dot(d,d)-.1)*.0045;c.r=texture2D(t,u-e).r;c.b=texture2D(t,u+e).b; // the lens bends red a little less than blue
  if(g>0.){vec4 q=texture2D(m,u);if(q.a>.02)c=mix(c,q.rgb/q.a,smoothstep(0.,.8,q.a));}
  #endif
  if(a>0.){float q=(texture2D(o,u+p*vec2(-1.,-1.)).r+texture2D(o,u+p*vec2(1.,-1.)).r+texture2D(o,u+p*vec2(-1.,1.)).r+texture2D(o,u+p).r)*.25;c*=mix(1.,q,a);}
@@ -224,7 +224,7 @@ void main(){vec2 d=u-.5;vec3 c=texture2D(t,u).rgb;
    u.x.value.compose(f.p,f.q,o3).multiply(bx.makeTranslation(...f.c)).multiply(bx.makeScale(...f.s)).invert().multiply(cam.matrixWorld);
    u.k.value=Math.min(1.5,1/100/d);u.n.value=f.n;u.f.value.set(cam.near,cam.far,h*cam.aspect,h);u.p.value.set(1/W,1/H);u.t.value=rt.texture;u.z.value=rt.depthTexture;ok=turn>.01||c2.length()>.15}
   if(d!==0||k!==pk){pV.copy(cam.matrixWorldInverse);pP.copy(cam.projectionMatrix);pp.copy(c1);pq.copy(q1);pt=now;pk=k}return ok}
- const A={bloom:.1,ao:0,grain:.03,from:1.4, // from: how bright a thing must be before it glows. follow: what the camera follows, set for each picture
+ const A={bloom:.3,ao:0,grain:.03,from:1.4, // from: how bright a thing must be before it glows. follow: what the camera follows, set for each picture
   follow:null, // ao: how strongly creases are darkened; the drawing code turns it on for the land only
   size(){const v=R.getDrawingBufferSize(new THREE.Vector2()),k=v.x+'x'+v.y+'q'+Q.tier;if(k===key)return;key=k;W=v.x;H=v.y;drop()},
   begin(){on=!bad&&Q.tier>0;if(on&&!rt)make();on=on&&!bad;R.setRenderTarget(on?rt:null);R.setClearColor(R.getClearColor(cc),R.getClearAlpha());R.clear()}, // the clear color is stored for the target in use,
