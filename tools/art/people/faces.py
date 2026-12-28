@@ -20,6 +20,7 @@ P={
  'mei':dict(g='female',race=dict(asian=1),old=.1,skin='young_lightskinned_female_diffuse3',tint=(.97,.92,.86),gain=.95,iris='brown',turn=13,morph={**smile(a,.55),'head/head-oval':.4},suit='#aeb4b2'),
  'ines':dict(g='female',race=dict(caucasian=.9,asian=.1),old=.3,skin='middleage_lightskinned_female_diffuse',tint=(.92,.85,.78),gain=.95,iris='green',turn=-15,morph={**smile(c,.55),'nose/nose-hump-incr':.25,'head/head-oval':.3},suit='#5b6a52'),
  'tobias':dict(g='male',race=dict(african=1),old=.16,skin='young_darkskinned_male_diffuse',tint=(1.,.98,.95),gain=1.15,iris='brown',turn=15,morph={**smile(f,.5),'head/head-oval':.25,'chin/chin-width-incr':.25},suit='#3c6a66'),
+ 'nikhil':dict(g='male',race=dict(caucasian=.55,asian=.25,african=.2),old=.34,skin='middleage_lightskinned_male_diffuse',tint=(.72,.60,.48),gain=.95,iris='brown',shade=.2,turn=14,morph={**smile(c,.5),'head/head-oval':.35,'nose/nose-hump-incr':.2},suit='#2f3d4c'),
  'greta':dict(g='female',race=dict(caucasian=1),old=.72,skin='old_lightskinned_female_diffuse',tint=(1.,.94,.9),gain=.93,iris='lightblue',turn=-13,morph={**smile(c,.55),'nose/nose-volume-incr':.15,'head/head-oval':.4},suit='#7a5a3a'),
 }
 def nodes(m): m.use_nodes=True;return m.node_tree.nodes,m.node_tree.links

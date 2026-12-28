@@ -103,6 +103,19 @@ Looked up among them: [98% of the water used again on the space station](https:/
 
 Way into orbit: the flight computer works out the rest of the climb ahead of time and lets the nose sink evenly to level, as real guidance does. Bent on purpose: the lander's first orbit is low (Mars about 110 km, Titan about 270 km, where its haze would really still slow a ship); a real ship would then raise it with a second, short burn.
 
+Crew: jobs follow real missions.
+- Four people, one ship: a commander, a pilot and two mission specialists, all trained for each other's work, as on [Artemis II](https://www.nasa.gov/feature/our-artemis-crew). Two land and the others stay in orbit; Apollo landed two and left one.
+- The driver drives, and the second person reads the map and helps with samples, as on the [lunar roving vehicle](https://www.nasa.gov/image-article/taking-ride-moon-lunar-roving-vehicle/) (there the commander always drove; here you choose).
+- [CapCom](https://www.nasa.gov/history/alsj/apollo.capcoms.html) is the single voice from the control room to the crew. The [flight director](https://en.wikipedia.org/wiki/Flight_controller) leads the room and asks every position for go or no-go before launch.
+- Radio to Mars takes 3 to 22 minutes one way. NASA's [studies of delay](https://ntrs.nasa.gov/citations/20230002268) say that decisions must then move from the ground to the crew, so in the game the two on the ship do the talking from Mars on. On the Moon the delay is 1.3 seconds and CapCom stays.
+- Bent on purpose: what each person does best is a number that we chose. The radio from the ship never drops, though a real ship goes behind the planet on every orbit.
+
+Setup of a rover: what engineers of real rovers choose between. The sizes of the effects (7 to 40 percent) are ours, the directions are real.
+- Wheels: [Moon cars](https://en.wikipedia.org/wiki/Lunar_Roving_Vehicle) rolled on woven wire with titanium treads. Mars rovers have aluminum wheels with ridges; rocks [tore holes](https://illumin.usc.edu/nasas-memory-wheels) in Curiosity's. NASA's [superelastic tire](https://technology.nasa.gov/patent/LEW-TOPS-99) is made of nickel-titanium springs that go back to their shape.
+- Springs: soft ones take bumps better and let the body lean more. The game changes the real spring stiffness of the four wheels.
+- Gears trade force for speed. More force only helps while the wheels hold: the most a wheel can push is grip × weight. In weak gravity (Moon, Europa, Titan) the wheels slip first, so gears and load hardly change the start there. The driving code gives this result by itself, and `tools/physics_test.cjs` checks it.
+- Load: more mass means less acceleration from the same motors (the game takes 10 percent off the pull) and more energy in every bump (15 percent more damage).
+
 Crashes: the machines break, and the crew gets out the way real crews did or could.
 - Rocket: an escape tower pulls the capsule away with about 12 g, as on [Soyuz T-10-1](https://en.wikipedia.org/wiki/Soyuz_T-10-1) in 1983, seconds before the rocket exploded. A [fireball](https://en.wikipedia.org/wiki/Boiling_liquid_expanding_vapor_explosion) grows with the cube root of the fuel left. Sound comes later than light, at 340 m/s.
 - Wrong way: a [range safety](https://en.wikipedia.org/wiki/Range_safety) team destroys a rocket that leaves its corridor, so that it cannot fall on people. Launches from this coast go east over the sea, and the turning Earth gives them up to 0.46 km/s for free.

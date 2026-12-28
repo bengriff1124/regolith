@@ -193,12 +193,13 @@ def pebble():
     seat(m, -.27, .14, .1); console(m, -.24, .42, -.78, .4, (0, 1)); frame(m, [(-.5, -.12, -.5), (-.5, -.02, -.62), (-.02, -.02, -.62), (-.02, -.12, -.5)], .014, 'alu', .04)
     m.add(sheet(lambda u, v: ((u - .5) * (1.02 - .12 * v), -.13 + .27 * np.sin(v * 1.5) , -1.62 + .5 * v + .05 * (2 * u - 1) ** 2), 13, 8, .012), 'paint')     # sloping nose
     blanket(m, .8, .2, .36, 'foil', 0, -.05, -1.28, puff=.018, seed=4)
-    # laboratory next to the driver: ovens, an inlet with a lid, a small arm that lies along the side
-    blanket(m, .4, .42, .62, 'quilt', .27, .1, .12, puff=.014, seed=7); panel(m, .4, .02, .62, 'white', .27, .325, .12, screws=False); louvers(m, .16, .4, .35, .34, .18)
-    m.add(lathe([(.075, 0), (.06, .05), (.045, .05), (.02, .01), (0, .01)], 18), 'ti', .16, .335, -.06); m.add(cyl(.066, .066, .012, 18, .004), 'orange', .16, .41, .03, rx=-1.1); label(m, .16, .12, .27, .12, -.206, 0, PI, 0, 9)
-    frame(m, [(.42, -.1, -.45), (.42, .22, -.45)], .035, 'white', n=14); m.add(cyl(.05, .05, .13, 16), 'dark', .42, .24, -.45, rz=PI / 2); frame(m, [(.48, .25, -.45), (.49, .29, -1.05)], .026, 'white', n=12); m.add(cyl(.042, .042, .12, 14), 'dark', .47, .29, -1.05, rz=PI / 2)
-    frame(m, [(.42, .29, -1.05), (.41, .3, -.62)], .021, 'white', n=12); m.add(cyl(.036, .036, .1, 14), 'dark', .41, .3, -.6, rz=PI / 2); m.add(cyl(.045, .05, .1, 16), 'silver', .37, .35, -.62); m.add(cyl(.014, .02, .1, 10), 'steel', .37, .43, -.62)
-    cable(m, [(.46, .05, -.42), (.5, .24, -.42), (.52, .3, -.75), (.5, .33, -1.05), (.42, .34, -.9), (.4, .33, -.65)], 'cableb', .008)
+    seat(m, .27, .14, .1)
+    # small laboratory hung outside, between the wheels: ovens, an inlet with a lid. The small arm lies along the side
+    blanket(m, .22, .34, .6, 'quilt', .72, .0, .14, puff=.014, seed=7); panel(m, .22, .02, .6, 'white', .72, .185, .14, screws=False)
+    m.add(lathe([(.075, 0), (.06, .05), (.045, .05), (.02, .01), (0, .01)], 18), 'ti', .72, .195, -.02); m.add(cyl(.066, .066, .012, 18, .004), 'orange', .72, .27, .07, rx=-1.1); label(m, .16, .12, .834, .02, .14, 0, PI / 2, 0, 9)
+    for z in (-.08, .36): frame(m, [(.5, -.12, z), (.72, -.19, z)], .016, 'alu', n=8)
+    frame(m, [(.56, -.1, -.45), (.56, .16, -.45)], .035, 'white', n=14); m.add(cyl(.05, .05, .13, 16), 'dark', .56, .18, -.45, rz=PI / 2); frame(m, [(.61, .19, -.45), (.60, .22, -.9)], .026, 'white', n=12); m.add(cyl(.042, .042, .12, 14), 'dark', .58, .22, -.9, rz=PI / 2)
+    frame(m, [(.55, .22, -.9), (.55, .23, -.6)], .021, 'white', n=12); m.add(cyl(.036, .036, .1, 14), 'dark', .55, .23, -.6, rz=PI / 2)
     # back: electronics in blankets, sample rack, antenna and mast
     blanket(m, 1.0, .34, .6, 'quilt', 0, .04, 1.16, puff=.02, seed=11); panel(m, .98, .02, .56, 'white', 0, .225, 1.14, screws=False); louvers(m, .5, .2, -.2, .24, .98)
     panel(m, .84, .2, .02, 'paint', 0, .06, 1.475); rack(m, 6, .05, .26, 1.3, .118, .3)
@@ -206,7 +207,7 @@ def pebble():
     strapd(m, 1.02, .34, .6, 0, .04, 1.16, .2)
     mast(m, .47, -.15, 1.5, -.62); camera(m, .47, 1.68, -.62, .25); mast(m, -.43, .2, 1.12, 1.24, .018); dish(m, -.43, 1.26, 1.24, .56, (-.25, .85, .5)); whip(m, .5, .28, .95, .95)
     tools(m, -.6, .02, .5, -1); label(m, .09, .09, .5, .02, 1.487, tile=8, mat='decald')
-    m.plate = [0, .06, 1.489, .72, .135, 0]; m.seats = [[-.27, .14, .1]]; return m
+    m.plate = [0, .06, 1.489, .72, .135, 0]; m.seats = [[-.27, .14, .1], [.27, .14, .1]]; return m
 
 def mule():
     m = Model(); rail_deck(m, .44, -1.6, 1.65, 'steel'); floor(m, .96, -1.35, .5); side_tub(m, .58, -.95, .5, .24); looms(m, .37)
@@ -236,8 +237,9 @@ def mule():
     m.plate = [0, .09, 1.6475, .78, .146, 0]; m.seats = [[-.28, .14, .06], [.28, .14, .06]]; return m
 
 def skipper():
-    m = Model(); rail_deck(m, .36, -1.6, 1.55, 'ti'); floor(m, .62, -1.2, .4); front(m, .4, ((-.3, .02), (.3, .02)), 'trim'); rear(m, -.1, .42)
-    seat(m, 0, .14, .08, .72); console(m, 0, .42, -.82, .34, (3,), -.5)
+    m = Model(); rail_deck(m, .36, -1.6, 1.55, 'ti'); floor(m, .9, -1.2, .4); front(m, .4, ((-.3, .02), (.3, .02)), 'trim'); rear(m, -.1, .42)
+    for x in (-.255, .255): seat(m, x, .14, .08, .62)
+    console(m, 0, .42, -.82, .34, (3,), -.5)
     # open space frame of thin tubes
     for s in (-1, 1):
         frame(m, [(s * .3, -.18, -1.62), (s * .36, .12, -1.2), (s * .5, .26, -.7), (s * .54, .24, .3), (s * .46, .34, .74), (s * .34, .1, 1.5)], .021, 'trim', .2, 10); frame(m, [(s * .36, -.2, -1.1), (s * .56, -.12, -.6), (s * .56, -.12, .3), (s * .36, -.2, .75)], .021, 'trim', .16, 10)
@@ -255,7 +257,7 @@ def skipper():
     m.add(box(.12, .05, .2, .01), 'dark', 0, 1.39, .66); camera(m, 0, 1.56, .66, 0, .72); whip(m, .3, 1.2, .72, .8); m.add(lathe([(0, 0), (.09, .01), (.1, .035), (.07, .06), (0, .07)], 20), 'white', -.22, 1.29, .7)
     for s in (-1, 1): cable(m, [(s * .2, .2, .8), (s * .34, .3, .82), (s * .42, .6, .76), (s * .33, 1.05, .74), (s * .1, 1.33, .7)], 'cableb', .008)
     looms(m, .27, -1.2, 1.2); tools(m, .5, .12, 1.0, 1)
-    m.plate = [0, .05, 1.5125, .66, .124, 0]; m.seats = [[0, .14, .08]]; return m
+    m.plate = [0, .05, 1.5125, .66, .124, 0]; m.seats = [[-.255, .14, .08], [.255, .14, .08]]; return m
 
 def lantern():
     m = Model(); rail_deck(m, .42, -1.6, 1.55); floor(m, .84, -1.35, .45); looms(m); front(m, .5, ((-.38, .03), (.38, .03))); rear(m)
@@ -265,8 +267,9 @@ def lantern():
         m.add(box(.03, .3, 1.24, .01, 1, .12), 'white', s * .56, .02, -.12, 0, 0, -s * .1)
         for i in range(9): m.add(box(.012, .28, .02, .003), 'alu', s * .578, .02, -.66 + i * .135, 0, 0, -s * .1, detail=1)
         frame(m, [(s * .545, -.17, .52), (s * .53, .19, .5), (s * .53, .19, -.74), (s * .545, -.17, -.76)], .013, 'trim', .05)
-    # instrument stack by the driver
-    case(m, .36, .3, .5, 'paint', .28, .02, -.1); blanket(m, .36, .2, .46, 'foil', .28, .28, -.1, puff=.016, seed=3); m.add(cyl(.09, .1, .16, 20), 'white', .28, .46, -.02); m.add(lathe([(.085, 0), (.08, .04), (.05, .075), (0, .09)], 20), 'glass', .28, .54, -.02)
+    seat(m, .27, .14, .1)
+    # instruments on the nose, in front of the crew's feet
+    case(m, .34, .16, .32, 'grey', .27, .19, -1.32); m.add(cyl(.08, .09, .12, 20), 'white', .27, .33, -1.32); m.add(lathe([(.075, 0), (.07, .035), (.045, .065), (0, .08)], 20), 'glass', .27, .39, -1.32); blanket(m, .3, .12, .3, 'foil', -.22, .17, -1.32, puff=.014, seed=3)
     # nuclear battery: a warm cylinder with eight fins, held away from the crew in a cage
     c = A([0, .43, 1.08]); R = rot(-.12)
     m.add(lathe([(0, -.36), (.1, -.36), (.13, -.33), (.13, .33), (.1, .36), (.05, .37), (.05, .41), (0, .41)], 24), 'quiltg', *c, R=R)
@@ -280,7 +283,7 @@ def lantern():
     mast(m, .44, -.15, 1.72, .56, .026); m.add(cyl(.09, .09, .02, 18), 'dark', .44, 1.98, .56); m.add(cyl(.075, .075, .18, 18, .01), 'lamp', .44, 1.87, .56); m.add(cyl(.09, .09, .03, 18), 'dark', .44, 1.765, .56)
     for a in ring(6): m.add(tube([(.44 + np.cos(a) * .088, 1.77, .56 + np.sin(a) * .088), (.44 + np.cos(a) * .088, 1.98, .56 + np.sin(a) * .088)], .005, 5), 'dark')
     mast(m, .47, -.15, 1.2, -.66, .02); camera(m, .47, 1.37, -.66, .2, .9); mast(m, -.46, .24, .98, .84, .018); dish(m, -.46, 1.12, .84, .54, (-.3, .85, .45)); whip(m, -.5, .2, 1.4, .9); tools(m, -.6, -.06, 1.1, -1)
-    m.plate = [-.06, .0, 1.5575, .7, .131, 0]; m.seats = [[-.27, .14, .1]]; return m
+    m.plate = [-.06, .0, 1.5575, .7, .131, 0]; m.seats = [[-.27, .14, .1], [.27, .14, .1]]; return m
 
 # ---------- lander: 6 m tall, engine exit near y=.3, foot pads at 3.6 m. Hatch, ladder and big windows look to +z ----------
 def nozzle(m, r0, r1, h, y, mat='bell', x=0, z=0, R=None, n=28):

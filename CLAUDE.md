@@ -45,6 +45,8 @@ Plain scripts, no bundler. `tools/build.sh` joins `src/*.html` and `src/*.js` in
 
 Phones: `Q` in `21_sky.js` picks the quality by itself (saved in `SAVE.qa`, and `SAVE.qf` for launches and rides home). When the graphics are lost, the game pauses and builds its pictures again (`webglcontextrestored` in `20_land.js`): anything else drawn into a target once must be made again there.
 
+The hangar (`43_hangar.js`) has its own scene, `G.mode='hangar'`. `RIGS` (`32_rover.js`) are the rovers, `G.pilot`/`SAVE.pilot` is the rover's number (old saves). `CREW` and `Team` (`33_crew.js`) are the people: `Team.duo` = [driver, navigator], saved in `SAVE.duo`. `Team.voice()` picks who talks on the radio. `G.test` is the test drive. `Crew.stand` bends the seated suit upright. One rover can be baked again with `tools/art/patch.py`.
+
 People: portraits are `FACES[id]`, faces inside helmets are `HEADS[id]` (`tools/art/people`: `faces.py`, then `finish.py`; `faces.py --visor`, then `heads.py`). `Crew` in `22_people.js` puts them in the suit and moves the body.
 
 Screens: a tap builds the screen again, and `show(id, view)` puts the scroll position and the keyboard focus back. Always end with `show`, and give `view` when two pages share one screen. `tools/scroll_test.cjs` checks it.
