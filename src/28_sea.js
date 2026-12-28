@@ -5,11 +5,12 @@
 // so that the spread of all slopes stays what Cox and Munk measured (.003 + .00512 * wind).
 const Sea=(()=>{const N=24,G0=2*Math.PI,V2=(a=0,b=0)=>new THREE.Vector2(a,b),V4=()=>new THREE.Vector4();
  // L: size of the tiles in m. U: wind in m/s. g: gravity. to: where the wind blows to. peak: length of the biggest waves in m. amp: 1 is a full-grown sea
- const SET={ocean:{L:[263,37,5.3],n:[[1.6,15],[2.4,17],[2.7,22]],U:8,g:9.81,to:2.75,peak:56,amp:1,base:.021},
+ const SET={ocean:{L:[557,71,8.3],n:[[3.4,27],[3.5,24],[2.8,27]],U:8,g:9.81,to:2.75,peak:56,amp:1,base:.021},
   // 600 m of water is too short for big waves: about 6 cm high and 1 to 2 m long with a light wind
   trap:{L:[29,9.7,2.3],n:[[3,16],[3,16],[3,20]],U:4,g:8.0,to:.6,peak:1.7,amp:.55,base:.006},
-  // radar found the seas of Titan flat to a few millimeters
-  titan:{L:[23,7.1,1.9],n:[[2,14],[3,16],[3,20]],U:.5,g:1.352,to:.9,peak:3,amp:.05,base:.00002}};
+  // radar found waves of at most about 1 cm, 20 cm long, on the seas of Titan (Grima 2017)
+  titan:{L:[4.7,1.9,1.1],n:[[4,16],[3,14],[3,16]],U:.5,g:1.352,to:.9,peak:.5,amp:.5,base:.00004}};
+let cost=0;
  let cur='',W=null,RT=null,pr=null,mir=null,tick=0,tierWas=-1,g=9.81;
  const u={swA:{value:null},swB:{value:null},swC:{value:null},swSky:{value:null},swMir:{value:null},swO:{value:[V4(),V4(),V4()]}, // offset of the camera in the tile, tiles per km, spread of slopes
   swN:{value:V4()},   // 1: tiles are on; meters up for the march; 1: mirror on; base spread
@@ -27,12 +28,12 @@ void main(){vec2 x=u,d=vec2(0.);
  s/=max(.45,1.-c*chop);gl_FragColor=vec4(h*e.y*.5+.5,clamp(s*.5+.5,0.,1.),c*.5+.5);}`});
  const quad=new THREE.Mesh(tri,wm);quad.frustumCulled=false;sc.add(quad);
  const rng1=s=>()=>{s=s*16807%2147483647;return s/2147483647};
- function make(name){cur=name;const S=SET[name],r=rng1(name.length*7919+5),kp=G0/S.peak,cox=.0081;g=S.g;W=S.L.map((L,c)=>{const [a,b]=S.n[c],o=[],used={},dl=Math.log(b/a)/N;let v=0,H=0;
+ function make(name){cur=name;const S=SET[name],r=rng1(name.length*7919+5),kp=G0/S.peak,cox=.0081;g=S.g;W=S.L.map((L,c)=>{const[a,b]=S.n[c],o=[],used={},dl=Math.log(b/a)/N;let v=0,H=0;
    for(let i=0;i<N;i++){let nx=0,nz=0;for(let t=0;t<40;t++){const n=a*Math.exp((i+r())*dl),th=S.to+(r()+r()+r()-1.5)*(c?1.5:1.0);nx=Math.round(n*Math.cos(th));nz=Math.round(n*Math.sin(th));if((nx||nz)&&!used[nx+','+nz])break}used[nx+','+nz]=1;
     const k=G0*Math.hypot(nx,nz)/L,A=Math.sqrt(cox*dl)/k*Math.exp(-.625*(kp/k)**2)*S.amp;v+=A*A*k*k/2;H+=A*A/2;o.push({nx,nz,k,A,w:Math.sqrt(S.g*k),p:r()*G0})}
    return{L,o,v,H:Math.sqrt(H)*4.2}});tick=0}
  const target=(n,m)=>new THREE.WebGLRenderTarget(n,m,{type:type(),depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping});
- function tiles(){const t=Q.tier,n=t?128:64;if(tierWas!==t){tierWas=t;if(RT)RT.forEach(q=>q.dispose());RT=[0,1,2].map(()=>{const q=target(n,n);q.texture.anisotropy=[2,4,8][t];return q});u.swA.value=RT[0].texture;u.swB.value=RT[1].texture;u.swC.value=RT[2].texture;tick=0}
+ function tiles(){const t=Q.tier,n=t?128:96;if(tierWas!==t){tierWas=t;if(RT)RT.forEach(q=>q.dispose());RT=[0,1,2].map(()=>{const q=target(n,n);q.texture.anisotropy=[2,4,8][t];return q});u.swA.value=RT[0].texture;u.swB.value=RT[1].texture;u.swC.value=RT[2].texture;tick=0}
   const now=U.uT.value;quad.material=wm;
   for(let c=0;c<3;c++){if(!t&&tick&&(c>1||(tick+c)%2))continue;const q=W[c];q.o.forEach((o,i)=>wu.w.value[i].set(o.nx,o.nz,o.A,(o.p-o.w*now)%G0));wu.e.value.set(1/q.L,1/q.H);wu.chop.value=t||!tick?1:0;R.setRenderTarget(RT[c]);R.render(sc,oc)}
   R.setRenderTarget(null)}
@@ -56,15 +57,24 @@ void main(){vec2 x=u,d=vec2(0.);
   // cut off everything under the water (Lengyel's slanted near plane)
   pl.set(nM,-y-lift).applyMatrix4(mc.matrixWorldInverse);const e=mc.projectionMatrix.elements;q4.set((Math.sign(pl.normal.x)+e[8])/e[0],(Math.sign(pl.normal.y)+e[9])/e[5],-1,(1+e[10])/e[14]);
   const k=2/(pl.normal.x*q4.x+pl.normal.y*q4.y+pl.normal.z*q4.z+pl.constant*q4.w);e[2]=pl.normal.x*k;e[6]=pl.normal.y*k;e[10]=pl.normal.z*k+1;e[14]=pl.constant*k;mc.projectionMatrixInverse.copy(mc.projectionMatrix).invert();
-  const was=hide.map(o=>o.visible);hide.forEach(o=>o.visible=false);u.swMir.value=blank;R.getClearColor(cc);const al=R.getClearAlpha();R.setRenderTarget(mir);R.setClearColor(0,0);R.clear();R.render(scn,mc);R.setRenderTarget(null);R.setClearColor(cc,al);hide.forEach((o,i)=>o.visible=was[i]);
-  u.swMir.value=mir.texture;R.shadowMap.autoUpdate=false} // the shadows are drawn now, and the main picture uses the same ones: call done() after it
- const vs=new THREE.Vector2(),done=()=>{R.shadowMap.autoUpdate=true};
+  hide=hide.concat(scn.children.filter(o=>o.isPoints)); // drops would be too big in the small picture
+  const was=hide.map(o=>o.visible);hide.forEach(o=>o.visible=false);u.swMir.value=blank;R.getClearColor(cc);const al=R.getClearAlpha();R.setRenderTarget(mir);R.setClearColor(0,0);R.clear();R.shadowMap.autoUpdate=false;R.render(scn,mc);cost=R.info.render.triangles;R.shadowMap.autoUpdate=true;R.setRenderTarget(null);R.setClearColor(cc,al);hide.forEach((o,i)=>o.visible=was[i]);
+  u.swMir.value=mir.texture}
+ const vs=new THREE.Vector2();
 
  // once per frame while Earth is in view. su: numbers of the big shader, X: km flown, h: km up, y: height of the water in the scene, near: 1 if water is close by
  function frame(su,bg,flat,quad0,fg,back,ship,X,h,y,near){if(cur!=='ocean')make('ocean');const on=h<14;if(on){tiles();place(X*1000+cam.position.x,cam.position.z)}
   if(tick%4===0)sky(bg,flat,quad0,su);u.swSky.value=pr.texture;
   const m=near&&Q.tier>1&&h<.14;if(m)mirror(fg,y,[back]);else u.swMir.value=blank;u.swN.value.set(on?1:0,near&&Q.tier>1&&h<.2?h*1000:0,m?1:0,0);
   const s=Splash.at;if(s)u.swP.value.set((s.x-cam.position.x)/1000,(s.z-cam.position.z)/1000,s.t,s.b);else u.swP.value.w=0;tick++}
+
+ // ----- lakes: once per frame while the land is drawn -----
+ const LK={lkM:{value:null},lkV:{value:V2(1,1)},lkO:{value:V4()},lkW:{value:V4()}},dv=new THREE.Vector3();
+ function lake(){if(!Lake.visible)return;const k=G.w.star?'trap':'titan';if(cur!==k)make(k);tiles();place(0,0);tick++;
+  // a mirror only if there is liquid ahead and close by
+  const c=cam.position,y=Land.lake;let see=0;if(Q.tier>1&&c.y-y<90){cam.getWorldDirection(dv);const a0=Math.atan2(dv.z,dv.x),f=Math.atan(Math.tan(cam.fov*DEG/2)*cam.aspect);for(const q of[-.8,0,.8])for(const l of[6,18,45,90,170,300]){const a=a0+q*f;if(Land.h(c.x+Math.cos(a)*l,c.z+Math.sin(a)*l)<y)see=1}}
+  if(see){mirror(scene,y,[Lake]);LK.lkM.value=mir.texture;R.getDrawingBufferSize(vs);LK.lkV.value.copy(vs)}else LK.lkM.value=blank;LK.lkO.value.set(see,0,0,0);
+  const p=Rover.p,d=y-Land.h(p.x,p.z);LK.lkW.value.set(p.x,p.z,G.mode==='drive'&&d>0&&d<2?Math.min(.12,Math.abs(Rover.sp)*.05):0,U.uT.value)}
 
  // ----- for the big shader in 31_space.js. Lengths in km from the camera, like there -----
  const GLSL=`uniform sampler2D swA,swB,swC,swSky,swMir;uniform vec4 swO[3];uniform vec4 swN,swP,swR;uniform highp mat3 uV;uniform highp vec2 uF;
@@ -78,6 +88,10 @@ vec4 seaWaves(inout vec2 q,vec3 rd,vec2 gx,vec2 gy,inout float sv){sv=.044;if(sw
 #endif
  float w1=max(length(gx),length(gy)),w0=min(length(gx),length(gy)),fp=max(w0,w1/float(STEPS>10?8:STEPS>7?4:2));
  vec4 a=textureGrad(swA,swO[0].xy+q*swO[0].z,gx*swO[0].z,gy*swO[0].z)*2.-1.,b=textureGrad(swB,swO[1].xy+q*swO[1].z,gx*swO[1].z,gy*swO[1].z)*2.-1.;
+#if STEPS>7
+ // the same waves from another part of the tile take turns, so that the eye finds no pattern from high up
+ b=mix(b,textureGrad(swB,swO[1].xy+q*swO[1].z+vec2(.37,.61),gx*swO[1].z,gy*swO[1].z)*2.-1.,smoothstep(.42,.58,textureLod(uT2,q*2.1+.3,0.).r));
+#endif
  vec3 lost=smoothstep(vec3(-5.),vec3(-1.5),log2(fp*vec3(swO[0].z,swO[1].z,swO[2].z)));sv=swR.w+dot(lost,vec3(swO[0].w,swO[1].w,swO[2].w));
 #if STEPS>7
  vec4 c=textureGrad(swC,swO[2].xy+q*swO[2].z,gx*swO[2].z,gy*swO[2].z)*2.-1.;
@@ -99,4 +113,4 @@ vec3 seaLight(vec3 col,vec3 rd,vec3 n,vec3 N,vec3 P,float sv,vec3 sunE,vec3 uS,f
  vec3 h=normalize(uS-rd);float nh=max(.001,dot(n,h)),v2=max(sv,.004)*2.,D2=exp((nh*nh-1.)/(nh*nh*v2))/(3.14159*v2*nh*nh*nh*nh);
  return col*(1.-F)+c*F+sunE*D2*(.02+.98*pow(1.-max(0.,dot(uS,h)),5.))*.25/max(nv,.12);}
 `;
- return{u,GLSL,frame,make,tiles,place,at,mirror,done,SET,get cur(){return cur}}})();
+ return{u,GLSL,frame,make,tiles,place,at,mirror,lake,LK,SET,get mir(){return mir},get cost(){return cost},get cur(){return cur}}})();

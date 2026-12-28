@@ -54,4 +54,5 @@ function draw(){const m=G.mode,sp=m==='climb'||m==='cruise'||m==='entry'||(m==='
  Q.scene('qa');if(G.inGal){R.toneMappingExposure=1;Post.ao=0;return Galaxy.draw()}if(m==='lab'||(m==='menu'&&!$('title').classList.contains('on')))return;
  const c=cam.position;Ground.move(c.x,c.z);if(m!=='land'||G.L.h<150)Rocks.move(c.x,c.z);const f=m==='land'?Lander.m.position:m==='drone'?Drone:m==='drill'&&Work.on?Work.at:m==='wreck'?Wreck.at:Rover.p;Sky.land(true);Sight.update();Work.cull();Ground.cull();
  cam.getWorldDirection(vA);const l=Math.hypot(vA.x,vA.z)||1,far=m==='land'&&G.L.h>60;shadowAt(f.x,far?Land.h(f.x,f.z):f.y,f.z,vA.x/l,vA.z/l);Rocks.cull(sun.target.position);
+ Sea.lake();
  contact();R.toneMappingExposure=iris(f);Post.ao=Post.land;Post.begin();R.render(scene,cam);Post.end()}

@@ -69,8 +69,10 @@ vec4 site(vec2 q,float fp){float n=textureLod(uT2,q*.11+.2,max(0.,log2(fp*28.)))
  vec2 q3=mat2(.8,.6,-.6,.8)*q;float f2=textureLod(uT2,q3*3.7,max(0.,log2(fp*950.))).g;f=mix(f,f2,.45);vec3 c=mix(vec3(.048,.066,.024),vec3(.118,.112,.055),smoothstep(.3,.75,m*.6+f*.4));c*=.55+.75*mix(.5,g,smoothstep(.02,.001,fp));c=mix(c,vec3(.33,.29,.21),smoothstep(.62,.80,f*.55+m*.25+f2*.25)*.6);
  float bed=q.x-east;c=mix(c,vec3(.50,.45,.36),smoothstep(-.055,-.030,bed+(f-.5)*.02));
  float rd=min(abs(q.y-.0-.02*sin(q.x*3.))*step(q.x,-.07)*step(-1.62,q.x)+step(-.07,q.x)+step(q.x,-1.62),abs(q.x+.30+.01*sin(q.y*2.))+step(4.,abs(q.y)));c=mix(c,vec3(.24,.23,.21),smoothstep(.0085+fp,.0065,rd));
- float w=max(sea,max(lag,pond));float foam=smoothstep(.0,.006,bed)*smoothstep(.052,.008,bed+.018*sin(q.y*60.+f*7.+uT*.35))*smoothstep(.45,.62,f);
- c=mix(c,mix(vec3(.030,.052,.045),vec3(.016,.062,.082),sea),w);c=mix(c,vec3(.05,.16,.17),sea*smoothstep(.22,.0,bed)*.7);return vec4(c+foam*.55,w*(1.-foam));}
+ float w=max(sea,max(lag,pond));
+ // breakers: rows of waves run in at 3.4 m/s (sqrt(g * depth)) where it is about a meter deep, broken up along the shore, and end as a sheet of foam on the sand
+ float ln=bed*42.+uT*.14+2.2*(m-.5)+.5*sin(q.y*9.),sw=fract(ln),lv=smoothstep(.024,.006,fp),foam=sea*smoothstep(-.002,.003,bed)*max(smoothstep(.018,.004,bed+.012*(m-.5)),smoothstep(.10,.055,bed+.05*(m-.5))*mix(.30,smoothstep(.62,.95,sw)*smoothstep(1.,.97,sw)*smoothstep(.36,.58,f*.5+textureLod(uT2,vec2(q.y*2.3,floor(ln)*.37),1.).r*.5)*1.3+.10*smoothstep(.45,.7,f),lv));
+ c=mix(c,mix(vec3(.030,.052,.045),vec3(.012,.052,.074)+vec3(.24,.24,.18)*exp(-max(bed,0.)*20.*vec3(1.5,.50,.62)),sea),w);return vec4(c+foam*.5,w*(1.-foam*.9));}
 #endif
 float star(vec3 v,float s,float t){vec3 a=abs(v);vec2 p=a.x>a.y&&a.x>a.z?v.yz/a.x+sign(v.x)*3.:a.y>a.z?v.xz/a.y+sign(v.y)*7.:v.xy/a.z+sign(v.z)*11.;p=(p+20.)*s;vec2 i=floor(p),f=fract(p)-.5;float h=h21(i);vec2 o=(vec2(h21(i+3.),h21(i+8.))-.5)*.7;return step(t,h)*smoothstep(max(.08,uPx*s*1.1),0.,length(f-o))*(.1+2.4*pow(h21(i+5.),6.));}
 void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b*b-cc,t=1e9;bool hit=rd.y<0.&&dq>0.;if(hit)t=cc/(-b+sqrt(dq));
@@ -91,16 +93,20 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
 #elif KIND==5
   vec4 w=detail(uT2,p,fp,256.);vec3 m=mix(uG,mapAt(N,fp).rgb,uMp);float sea=smoothstep(.0,.05,m.b-m.r)*smoothstep(.35,.2,m.r);al=m*mix(.55+.45*w.r,1.,sea);al=mix(al,al*vec3(.55,.75,1.),sea*.4);
   if(uQ.z>0.){vec2 q=uQ.xy+P.xz;vec4 st=site(q,fp);float k=uQ.z*smoothstep(26.,9.,length(q));al=mix(al,st.rgb,k);sea=mix(sea,st.a,k);}
+  // the picture of the whole Earth is too coarse at the coast: past the beach there is only sea
+  {float k=step(.001,uQ.w)*smoothstep(1.,3.,uQ.x+P.x)*smoothstep(160.,60.,length(P.xz))*(1.-sea);sea+=k;al=mix(al,vec3(.012,.045,.07),k);}
   vec3 sun=sunAt(0.,dot(N,uS));vec2 q2=(p+uQ.xy*uQ.z);vec2 s=(vec2(w.b,w.a)-1.)*.10*(1.-sea);
-  float sv=.044,wc=0.;if(sea>0.){vec2 ps=P.xz;vec4 wv=seaWaves(ps,rd,gX,gY,sv);s+=sea*wv.yz;sv*=.75+.5*w.r;
+  float sv=.044,wc=0.;if(sea>0.){vec2 ps=P.xz;vec4 wv=seaWaves(ps,rd,gX,gY,sv);s+=sea*wv.yz*(.7+.6*w.r);
    // foam where a crest gets too sharp (about half a percent of the sea in this wind), and light that shines through thin crests
-   float br=wv.w-.40;if(br>-.12)wc=smoothstep(0.,.16,br+(textureLod(uT2,ps*83.,max(0.,log2(fp*21000.))).b-.5)*.24);al+=sea*vec3(.004,.034,.032)*clamp(wv.x*.9+.2,0.,1.5);al=mix(al,vec3(.62,.66,.68),wc*sea);sea*=1.-wc*.9;}
+   float br=wv.w-max(.19,min(.40,2.75*sqrt(max(0.,.044-sv))));if(br>-.12)wc=smoothstep(0.,.16,br+(textureLod(uT2,ps*83.,max(0.,log2(fp*21000.))).b-.5)*.24);sv*=.75+.5*w.r;al+=sea*vec3(.004,.030,.030)*clamp(wv.x*.9+.2,0.,1.5);al=mix(al,vec3(.62,.66,.68),wc*sea);sea*=1.-wc*.9;}
   Ns=normalize(N-Xt*s.x-Zt*s.y);float sh=1.;
 #ifdef CLOUDS
   sh=1.-.62*cloud(p+uS.xz/max(uS.y,.2)*2.5,N,fp);
 #endif
   col=al*uE*(sun*mu0(Ns)*sh+vec3(.10,.15,.24)*smoothstep(-.1,.3,dot(N,uS)))/PI;
   if(sea>0.)col=mix(col,seaLight(col,rd,Ns,N,P,sv,uE*sun*sh*smoothstep(0.,.1,m0),uS,smoothstep(-.05,.3,dot(N,uS))),sea);
+  // the horizon is a soft edge, or its curve would show as steps of one pixel
+  if(swN.x>.5)col=mix(seaSky(normalize(vec3(rd.x,.006,rd.z)),1.),col,max(1.-sea,smoothstep(-.2,1.6,(-b-sqrt(cc))/(ro*uPx))));
 #elif KIND==6
   // no picture exists: one plain color, with only a trace of grain near the ground
   float gr=detail(uT2,p,fp,256.).r;al*=1.+(gr-1.)*.10;
@@ -226,7 +232,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
   if(E5())Sea.frame(u,bg,flat,quad,fg,back,ship,X0,hc,-h-gy,mode==='home'||X0>.45);
   // on slower machines the ground and sky are drawn smaller and stretched; the ship stays sharp
   let lo=false;if(sk<1&&HDR){R.getDrawingBufferSize(vs);const x=Math.ceil(vs.x*sk),y=Math.ceil(vs.y*sk);if(!low)low=new THREE.WebGLRenderTarget(x,y,{type:THREE.HalfFloatType,depthBuffer:false});else if(low.width!==x||low.height!==y)low.setSize(x,y);R.setRenderTarget(low);R.render(bg,flat);R.setRenderTarget(null);lo=true}
-  up.uniforms.t.value=lo?low.texture:null;back.material=lo?up:quad.material;Post.begin();R.render(fg,cam);Post.end();Sea.done();U.uN.value=n0}
+  up.uniforms.t.value=lo?low.texture:null;back.material=lo?up:quad.material;Post.begin();R.render(fg,cam);Post.end();U.uN.value=n0}
  const v2c=new THREE.Color(),E5=()=>!w0,vs=new THREE.Vector2(),up=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null}},vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});let low=null;
  // the backdrop goes first in the same pass as the ship, so the smooth edges are worked out once
  const back=new THREE.Mesh(quad.geometry,up);back.frustumCulled=false;back.renderOrder=-100;fg.add(back);

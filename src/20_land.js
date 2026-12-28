@@ -334,11 +334,25 @@ const Rocks=(()=>{const mat=RockFX.make(),o=new THREE.Object3D(),col=new THREE.C
    N1.forEach((m,t)=>{let n=0;for(const r of D[t]){const x=r.x-f.x,y=r.y-f.y,z=r.z-f.z,q=h+r.s*1.6+2.2;if(Math.abs(x*ax+z*az)<q&&Math.abs(x*bx+y*by+z*bz)<q)m.instanceMatrix.array.set(r.m,n++*16)}m.n=n;send(m.instanceMatrix,n)})}}
  return{set,move,cull,rockGeo,mat,get style(){return style},get I(){return I},get D(){return D},get solid(){return solid},show(v){vis=v;for(const m of[...I,...N1,...F1])m.visible=v}}})();
 
-// Liquid methane on Titan. The seas there are almost as flat as glass: the waves are only a few millimeters high
-const Lake=(()=>{const m=new THREE.MeshStandardMaterial({color:'#160d05',roughness:.05,metalness:0,envMapIntensity:1.2,transparent:true,opacity:.95}),M=new THREE.Mesh(new THREE.PlaneGeometry(16000,16000).rotateX(-Math.PI/2),m);
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='varying vec3 vWP;\n'+s.vertexShader.replace('#include <project_vertex>','vWP=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
-  s.fragmentShader='varying vec3 vWP;uniform float uT;uniform highp sampler2D uNZ,uH;\n'+LANDFX.haze()+s.fragmentShader.replace('#include <color_fragment>',`float ld=length(vWP-cameraPosition);vec2 lp=floor(vWP.xz/4.+.5);
-float dp=vWP.y-texelFetch(uH,ivec2(mod(lp,1024.)),0).r;diffuseColor.a=mix(.72,.97,smoothstep(0.,2.2,dp));`)
-   .replace('#include <normal_fragment_maps>',`vec2 lw=vWP.xz;vec4 w1=texture2D(uNZ,lw/37.+uT*vec2(.006,.003)),w2=texture2D(uNZ,lw/11.-uT*vec2(.007,.011)),w3=texture2D(uNZ,lw/640.);
-normal=normalize(normal+(viewMatrix*vec4(((w1.xz-.5)*.045+(w2.yx-.5)*.03)*(.35+1.3*w3.x)/(1.+ld*.012),0.,0.).xzyw).xyz);`);s.fragmentShader=LANDFX.uniq(LANDFX.end(s.fragmentShader))};
+// Lakes: methane on Titan, and water that could be on TRAPPIST-1 e. The waves come from 28_sea.js, summed in every frame.
+// The liquid mirrors the sky, and in full quality also the land. Reflection grows toward the horizon (Fresnel)
+const Lake=(()=>{const m=new THREE.MeshStandardMaterial({color:'#160d05',roughness:.2,metalness:0,envMapIntensity:0,transparent:true}),M=new THREE.Mesh(new THREE.PlaneGeometry(16000,16000).rotateX(-Math.PI/2),m),K={lkF:{value:.02},lkD:{value:1}};
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,Sea.u,Sea.LK,K);s.vertexShader='varying vec3 vWP;\n'+s.vertexShader.replace('#include <project_vertex>','vWP=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
+  s.fragmentShader='varying vec3 vWP;uniform sampler2D swA,swB,swC,lkM;uniform vec4 swO[3],swR,lkO,lkW;uniform vec2 lkV;uniform float lkF,lkD;\n'+LANDFX.haze()+LANDFX.h+s.fragmentShader.replace('#include <color_fragment>',`vec2 lw=vWP.xz;float ld=length(vWP-cameraPosition),dp=max(0.,vWP.y-hh(lw));
+ // near the shore you look through the liquid at the ground; the longer the way through it, the more it hides
+ vec3 lv=normalize(vWP-cameraPosition);diffuseColor.a=1.-exp(-dp*(1.+1./max(.25,-lv.y))*lkD);
+ vec4 t1=texture2D(swA,lw*swO[0].z*.001)*2.-1.,t2=texture2D(swB,lw*swO[1].z*.001)*2.-1.,t3=texture2D(swC,lw*swO[2].z*.001)*2.-1.;
+ // gusts: some patches are rougher, others lie still. Waves die out where it is only centimeters deep
+ float gu=smoothstep(.3,.7,texture2D(uNZ,lw/310.).x)*1.1+.15,sh=smoothstep(0.,.25,dp);vec2 ls=(t1.yz+t2.yz+t3.yz)*gu*sh;
+ if(lkW.z>0.){vec2 e=lw-lkW.xy;float r=max(length(e),.5);ls+=e/r*lkW.z*exp(-r*.22)*sin(r*6.-lkW.w*5.);}
+ vec3 lost=smoothstep(vec3(-5.),vec3(-1.5),log2(length(fwidth(lw))*.5*vec3(swO[0].z,swO[1].z,swO[2].z)*.001));float sv=(swR.w+dot(lost,vec3(swO[0].w,swO[1].w,swO[2].w)))*gu*gu;`)
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(sqrt(sqrt(2.*sv+2e-5)),.09,1.);')
+   .replace('#include <normal_fragment_maps>','vec3 ln=normalize(vec3(-ls.x,1.,-ls.y));normal=normalize((viewMatrix*vec4(ln,0.)).xyz);')
+   .replace('#include <opaque_fragment>',`float sg=sqrt(sv),nv=max(.01,-dot(lv,ln)),lf=lkF+(1.-lkF)*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*sg*sqrt(sg)*sg);
+ vec3 lr=reflect(lv,ln);lr.y=abs(lr.y)+sg*.55*(1.-nv);vec3 lc=airLight(normalize(lr));
+ if(lkO.x>.5){vec2 q=gl_FragCoord.xy/lkV;q.y=1.-q.y;vec3 vn=(viewMatrix*vec4(ls.x,0.,ls.y,0.)).xyz;q-=vec2(vn.x,-abs(vn.z)-sg*.3)*vec2(.55,.5);q=clamp(q,.002,.998);vec4 mr=texture2D(lkM,q);lc=mix(lc,mr.rgb,min(1.,mr.a));}
+ vec3 lb=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;float la=diffuseColor.a;diffuseColor.a=la+(1.-la)*lf;
+ outgoingLight=(lb*la*(1.-lf)+lc*lf+reflectedLight.directSpecular)/max(diffuseColor.a,.01);
+#include <opaque_fragment>`);s.fragmentShader=s.fragmentShader.replace('uniform sampler2D swA','uniform highp sampler2D uNZ;uniform sampler2D swA');s.fragmentShader=LANDFX.uniq(LANDFX.end(s.fragmentShader))};
+ M.look=w=>{m.color.set(w.lake||'#160d05');K.lkF.value=w.star?.02:.0145;K.lkD.value=w.star?.30:.45};
  M.visible=false;scene.add(M);return M})();
