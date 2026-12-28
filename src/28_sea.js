@@ -115,4 +115,4 @@ vec3 seaLight(vec3 col,vec3 rd,vec3 n,vec3 N,vec3 P,float sv,vec3 sunE,vec3 uS,f
  vec3 h=normalize(uS-rd);float nh=max(.001,dot(n,h)),v2=max(sv,.004)*2.,D2=exp((nh*nh-1.)/(nh*nh*v2))/(3.14159*v2*nh*nh*nh*nh);
  return col*(1.-F)+c*F+sunE*D2*(.02+.98*pow(1.-max(0.,dot(uS,h)),5.))*.25/max(nv,.12);}
 `;
- return{u,GLSL,frame,make,tiles,place,at,mirror,lake,LK,SET,get mir(){return mir},get cost(){return cost},get cur(){return cur}}})();
+ return{u,GLSL,frame,make,tiles,place,at,mirror,lake,LK,redo(){tick=0},SET,get mir(){return mir},get cost(){return cost},get cur(){return cur}}})();

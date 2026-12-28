@@ -166,7 +166,7 @@ void main(){vec3 rd=normalize(vD);float ro=uR+uH,b=ro*rd.y,cc=uH*(2.*uR+uH),dq=b
  // small surroundings for reflections: sky above, world below
  const envA={};
  // after the graphics were lost: make the reflections again
- function redo(){for(const k in env){const o=env[k];delete env[k];const t=around(k,...envA[k]);if(fg.environment===o)fg.environment=t}}
+ function redo(){Sea.redo();for(const k in env){const o=env[k];delete env[k];const t=around(k,...envA[k]);if(fg.environment===o)fg.environment=t}}
  function around(k,top,hor,gnd){if(env[k])return env[k];envA[k]=[top,hor,gnd];const s=new THREE.Scene(),m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{a:{value:new THREE.Color(top)},b:{value:new THREE.Color(hor)},c:{value:new THREE.Color(gnd)}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:'varying vec3 d;uniform vec3 a,b,c;void main(){float y=normalize(d).y;gl_FragColor=vec4(y>0.?mix(b,a,pow(y,.5)):mix(b,c,smoothstep(0.,-.25,y)),1.);}'});const e=new THREE.Mesh(new THREE.SphereGeometry(5,32,24),m);s.add(e);const p=new THREE.PMREMGenerator(R),t=p.fromScene(s,.02,.1,20);p.dispose();return env[k]=t.texture}
  // smoke trail behind the first stage while the air is thick
