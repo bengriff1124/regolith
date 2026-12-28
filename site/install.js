@@ -4,7 +4,7 @@
   const had=!!navigator.serviceWorker.controller;let used=false,reg=null,at=0,fresh=false,going=false;
   for(const n of['pointerdown','keydown'])addEventListener(n,()=>{used=true;
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})},{once:true,capture:true});
-  const onTitle=()=>{const d=window.rego;return !d||d.G.mode==='title'};
+  const onTitle=()=>{const t=document.getElementById('title');return !window.rego||!!t&&t.classList.contains('on')}; // settings, help and the story are not the title
   const go=()=>{if(going)return;going=true;location.reload()};
   // Phones wake an installed game from memory instead of starting it, so look for a new version each time it comes back too
   const look=()=>{if(reg&&!document.hidden&&Date.now()-at>30000){at=Date.now();reg.update().catch(()=>{})}};

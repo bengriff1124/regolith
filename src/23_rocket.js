@@ -121,7 +121,7 @@ const bell=(r,h,n=26)=>{const P=[[r*.5,h*1.32],[r*.5,h*1.16],[r*.27,h]];for(let 
 const pipe=(pts,r,n=20)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),n,r,7);
 
 // ----- the rocket: our own design. First stage 34 m, second stage, cargo ring with the lander, crew capsule with an escape tower -----
-function makeRocket(){const S1=new THREE.Group(),S2=new THREE.Group(),{add,cyl,sph,box,bar,bake}=K,W0=SM.white,D=SM.dark,S=SM.steel,O=SM.orange,cs=(a,q,y)=>[Math.cos(a)*q,y,Math.sin(a)*q];
+function makeRocket(){const S1=new THREE.Group(),S2=new THREE.Group(),S3=new THREE.Group(),S4=new THREE.Group(),{add,cyl,sph,box,bar,bake}=K,W0=SM.white,D=SM.dark,S=SM.steel,O=SM.orange,cs=(a,q,y)=>[Math.cos(a)*q,y,Math.sin(a)*q];
  const team=(SAVE.team||'Homeward').toUpperCase();
  const A=skin(32,{seed:5,frost:[[14.4,28.6]],ribs:[[11.2,14.2],[29,32]],bands:[[10.6,11.1,'#c8420f'],[28.7,29,'#c8420f']],soot:9,text:[team,15.2,1.5],hatch:7});
  add(S1,cyl(2.1,2.1,32,56,true),A,0,17,0);add(S1,lathe([[2.1,33],[2.13,33.05],[2.13,33.4],[2.1,33.5],[2.1,35.3],[1.2,35.32]],56),D,0,0,0);
@@ -145,12 +145,13 @@ function makeRocket(){const S1=new THREE.Group(),S2=new THREE.Group(),{add,cyl,s
  const C=skin(2.6,{seed:14,hatch:2,rough:.4});add(S2,cyl(2.1,2.1,2.6,56,true),C,0,10.7,0);for(let i=0;i<8;i++){const a=i/8*TAU+.2;add(S2,box(.05,1.7,1.0,.02),i%2?W0:SM.foil,...cs(a,2.14,10.7),0,-a)}
  for(let i=0;i<4;i++){const a=i*Math.PI/2+.785;add(S2,box(.3,.5,.5,.06),SM.gray,...cs(a,2.2,11.6),0,-a);for(const s of[-1,1])add(S2,cyl(.05,.1,.18,10),S,...cs(a,2.38,11.6+s*.2))}
  add(S2,lathe([[2.1,12],[2.12,12.06],[2.12,12.3],[2.0,12.38]],56),D);
- add(S2,lathe([[2.0,12.38],[1.96,12.7],[.98,14.75],[.8,14.98],[.62,15.05]],56),W0);for(const a of[1.0,2.0,-1.1]){const q=1.44,o=add(S2,sph(.2,14),SM.glass,...cs(a,q,13.75));o.scale.set(.5,1.2,1);o.rotation.set(0,-a,.44)}
- add(S2,box(.06,1.15,.8,.05),SM.gray,...cs(.45,1.56,13.55),0,-.45,.44);add(S2,lathe([[1.27,14.15],[1.31,14.13],[1.27,14.26]],48),O);
+ add(S3,lathe([[2.0,12.38],[1.96,12.7],[.98,14.75],[.8,14.98],[.62,15.05]],56),W0);for(const a of[1.0,2.0,-1.1]){const q=1.44,o=add(S3,sph(.2,14),SM.glass,...cs(a,q,13.75));o.scale.set(.5,1.2,1);o.rotation.set(0,-a,.44)}
+ add(S3,box(.06,1.15,.8,.05),SM.gray,...cs(.45,1.56,13.55),0,-.45,.44);add(S3,lathe([[1.27,14.15],[1.31,14.13],[1.27,14.26]],48),O);
+ add(S3,cyl(1.98,1.9,.12,40),SM.shield,0,12.4,0);
  // escape tower: a lattice, a solid motor with tilted nozzles, a pointed cap
- for(let i=0;i<4;i++){const a=i*Math.PI/2,b=a+Math.PI/2;bar(S2,S,cs(a,.6,15),cs(a,.26,17.1),.035);for(let k=0;k<4;k++){const f=k/4,q0=.6-.34*f,q1=.6-.34*(f+.25);bar(S2,S,cs(a,q0,15+2.1*f),cs(b,q1,15+2.1*(f+.25)),.02)}add(S2,cyl(.05,.11,.32,12,true),SM.bell,...cs(a+.4,.36,17.25),0,0,0)}
- add(S2,cyl(.27,.27,3.1,24),W0,0,18.7,0);add(S2,cyl(.275,.275,.3,24),O,0,19.8,0);add(S2,lathe([[.27,20.25],[.2,20.7],[.05,21.2],[0,21.25]],24),W0);
- const a=bake(S1),b=bake(S2);b.position.y=35.6;const g=new THREE.Group();g.add(a,b);g.userData={a,b};return g}
+ for(let i=0;i<4;i++){const a=i*Math.PI/2,b=a+Math.PI/2;bar(S4,S,cs(a,.6,15),cs(a,.26,17.1),.035);for(let k=0;k<4;k++){const f=k/4,q0=.6-.34*f,q1=.6-.34*(f+.25);bar(S4,S,cs(a,q0,15+2.1*f),cs(b,q1,15+2.1*(f+.25)),.02)}add(S4,cyl(.05,.11,.32,12,true),SM.bell,...cs(a+.4,.36,17.25),0,0,0)}
+ add(S4,cyl(.27,.27,3.1,24),W0,0,18.7,0);add(S4,cyl(.275,.275,.3,24),O,0,19.8,0);add(S4,lathe([[.27,20.25],[.2,20.7],[.05,21.2],[0,21.25]],24),W0);
+ const a=bake(S1),b=bake(S2),c=bake(S3),t=bake(S4);b.position.y=c.position.y=t.position.y=35.6;const g=new THREE.Group();g.add(a,b,c,t);g.userData={a,b,c,t};return g}
 
 // ----- the launch site. The ground is at y=-4, the rocket stands at 0 -----
 function makeSite(){const g=new THREE.Group(),q=new THREE.Group(),{add,box,cyl,sph,bar,bake}=K,S=SM.steel,Gy=SM.gray,D=SM.dark,O=SM.orange,W0=SM.white,C=SM.conc,B0=SM.bldg,V=new THREE.Vector3();

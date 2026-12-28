@@ -10,10 +10,22 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // Everything saved lives under one key. Read with defaults, so that old saves keep working.
 const KEY='regolith.v1';
-const SAVE=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}return Object.assign({pilot:0,looks:{},guide:{},found:{},ideas:{},best:{},units:'km',easy:1,snd:1,q:'auto',photos:[],seenV:''},s)})();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SAVE))}catch(e){if(SAVE.photos.length){SAVE.photos.splice(6);try{localStorage.setItem(KEY,JSON.stringify(SAVE))}catch(e){}}}};
+const CAREER0=()=>({cash:40,sci:0,earned:0,n:0,gear:{},rig:{},hires:{},tier:0,first:0}),SETTLE0=()=>({n:'',yr:0,pop:6,mood:60,b:{hab:1,air:1,water:1,food:1,power:1,shield:1},cul:[],know:0,trade:0,ev:null,seen:[],org:null,green:0,log:['Six people moved in.']});
+// A part that is missing or has the wrong shape (an early version, a damaged or a pasted save) becomes the starting one, and the rest stays
+const like=(o,z)=>{o=o&&typeof o==='object'&&!Array.isArray(o)?o:{};for(const k in z){const a=z[k],b=o[k];if(a===null)continue;if(Array.isArray(a)?!Array.isArray(b):a&&typeof a==='object'?!b||typeof b!=='object'||Array.isArray(b):typeof a==='number'?!Number.isFinite(b):typeof a!==typeof b)o[k]=a;else if(a&&typeof a==='object'&&!Array.isArray(a))like(b,a)}return o};
+const mend=s=>{s=like(s,{looks:{},guide:{},found:{},ideas:{},best:{},photos:[],units:'km',seenV:''});for(const[k,v]of[['pilot',0],['easy',1],['snd',1],['q','auto']])if(s[k]===undefined||s[k]===null)s[k]=v;for(const k in s.best)if(!Number.isFinite(s.best[k]))delete s.best[k];s.photos=s.photos.filter(p=>p&&p.url);
+ if(s.cards&&!Array.isArray(s.cards))s.cards=[];if(s.career){const c=s.career=like(s.career,CAREER0());c.tier=clamp(c.tier|0,0,4);if(c.col){like(c,{col:{}});for(const id in c.col){const o=c.col[id]=like(like(c.col[id],{}),SETTLE0()),g=o.org;if(g&&!(Array.isArray(g.genes)&&Number.isFinite(g.p*g.o*g.f)))o.org=null}}}return s};
+const SAVE=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}return mend(s)})();
+let kept=1; // 0 when this browser keeps nothing: private window, blocked or full
+let disk=null;try{disk=localStorage.getItem(KEY)}catch(e){}
+const save=()=>{const put=()=>{try{const s=JSON.stringify(SAVE);localStorage.setItem(KEY,s);disk=s;return 1}catch(e){return 0}};kept=put();if(!kept&&SAVE.photos.length){SAVE.photos.splice(6);kept=put()}};
+// The game may be open twice, as an app and in the browser. Take over what the other one saved, so that neither writes over it
+const adopt=()=>{try{const s=localStorage.getItem(KEY);if(!s||s===disk)return;const o=mend(JSON.parse(s)),c=SAVE.career;disk=s;Object.assign(SAVE,o);if(c&&o.career)SAVE.career=Object.assign(c,o.career);Learn.badge()}catch(e){}};
+addEventListener('storage',e=>{if(e.key===KEY)adopt()});
 const spd=v=>SAVE.units==='km'?v*3.6:v*2.237,spdU=()=>SAVE.units==='km'?'km/h':'mph';
 const dist=m=>SAVE.units==='km'?(m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(m<1e4?1:0)} km`):(m<300?`${Math.round(m*3.281/10)*10} ft`:`${(m/1609.3).toFixed(m<16000?1:0)} mi`);
+// speeds and heights in flight: km/s and m, or mi/s, mph and ft
+const metric=()=>SAVE.units==='km',kms=v=>metric()?`${(v/1e3).toFixed(1)} km/s`:`${(v/1609.3).toFixed(1)} mi/s`,mps=v=>metric()?`${v.toFixed(1)} m/s`:`${(v*2.237).toFixed(1)} mph`,len=m=>metric()?`${num(Math.round(m))} m`:`${num(Math.round(m*3.281))} ft`,high=m=>metric()?(m<1e4?len(m):`${num(m/1e3)} km`):m<3e3?len(m):`${num(m/1609.3)} mi`;
 const temp=c=>SAVE.units==='km'?`${num(c)}°C`:`${num(c*1.8+32)}°F`;
 
 // The state of the current mission
@@ -31,6 +43,6 @@ const Snd=(()=>{let A,out,eng,engG,engF,osc,oscG,wind,windG,windF;
   wind=noise();windF=F('bandpass',500);windG=g0();wind.connect(windF).connect(windG).connect(out)};
  const to=(p,v)=>p.setTargetAtTime(v,A.currentTime,.08);
  const tone=(f,t=.12,v=.12,type='sine',at=0)=>{if(!A)return;const o=A.createOscillator(),g=A.createGain(),n=A.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+t);o.connect(g).connect(out);o.start(n);o.stop(n+t+.02)};
- return{start,tone,vol(){if(A)to(out.gain,SAVE.snd?.7:0)},
+ return{start,tone,sleep(on){if(A&&A.state!=='closed')(on?A.suspend():A.resume()).catch(()=>{})},vol(){if(A)to(out.gain,SAVE.snd?.7:0)},
   thrust(v,air){if(A){to(engG.gain,v*.8);to(engF.frequency,air?900:170)}},motor(v,sp){if(A){to(oscG.gain,v*.05);to(osc.frequency,40+sp*9)}},air(v,f=500){if(A){to(windG.gain,v);to(windF.frequency,f)}},
-  quiet(){if(A)for(const g of[engG,oscG,windG])to(g.gain,0)},ok(){tone(660);tone(990,.18,.12,'sine',.09)},no(){tone(180,.2,.12,'triangle')},shut(){tone(1800,.03,.14,'square');tone(900,.04,.1,'square',.06)},beep(){tone(1200,.06,.07)},win(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,.12,'triangle',i*.12))},thud(){tone(60,.3,.4)}}})();
+  quiet(){if(A)for(const g of[engG,oscG,windG])to(g.gain,0)},ok(){tone(660);tone(990,.18,.12,'sine',.09)},no(){tone(180,.2,.12,'triangle')},shut(){tone(1800,.03,.14,'square');tone(900,.04,.1,'square',.06)},beep(){tone(1200,.06,.07)},win(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,.12,'triangle',i*.12))},thud(){tone(60,.3,.4)},boom(){tone(38,2.6,.7);tone(55,1.6,.5,'triangle');if(!A)return;const s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain(),n=A.currentTime;s.buffer=eng.buffer;f.type='lowpass';f.frequency.setValueAtTime(1400,n);f.frequency.exponentialRampToValueAtTime(90,n+3.5);g.gain.setValueAtTime(1.6,n);g.gain.exponentialRampToValueAtTime(.001,n+4.5);s.connect(f).connect(g).connect(out);s.start(n);s.stop(n+4.6)}}})();

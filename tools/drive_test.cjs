@@ -1,0 +1,22 @@
+// Plays the drive badly. node tools/drive_test.cjs   Exits with 1 when the rover gets stuck, or when one mission leaves something behind for the next
+const {chromium}=require('playwright'),path=require('path'),root=path.join(__dirname,'..');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});let bad=0;
+await Promise.all([['titan','trap'],['moon','europa','far']].map(async L=>{for(const job of L){const p=await b.newPage();p.on('pageerror',e=>{bad=1;console.log(job,e.stack.slice(0,400))});await p.route('**/three.min.js',r=>r.fulfill({path:root+'/tools/three.min.js',contentType:'application/javascript'}));await p.route('**/fonts.g*/**',r=>r.abort());await p.addInitScript('window.regoStop=true;window.regoSkip=99');await p.goto('file://'+root+'/dist/index.html',{timeout:90000});await p.waitForFunction('window.rego&&!document.getElementById("load").classList.contains("on")',null,{timeout:90000});
+const r=await p.evaluate(async job=>{const d=rego,P=Rover,o={},ok=(n,t,...x)=>o[n]=[t?'ok':'BAD',...x],off=()=>{inp.go=inp.brk=inp.sx=inp.sy=inp.kx=inp.ky=0},calmDay=()=>{G.storm={at:1e9,s:0}};
+ // stones and rocks move along with the rover, as they do when the game draws. f may end the run
+ const run=(s,f)=>{for(let i=0;i<s*30;i++){if(f&&f()===false)return i/30;Rocks.move(P.p.x,P.p.z);d.step(1/30)}return s};
+ const start=(w,s)=>{SAVE.easy=1;MapS.w=ALL.findIndex(x=>x.id===w);MapS.site=s;goMap();launch();world(G.w,s,5);startLand();P.hp=1;startDrive();calmDay();off()};
+ const trip=(x,z,yaw,tx,tz,max)=>{off();Events.clear();G.power=300;P.place(x,z,yaw);G.target={x:tx,z:tz};run(1);inp.go=1;const t=run(max,()=>{G.power=300;return Math.hypot(P.p.x-G.target.x,P.p.z-G.target.z)>25});off();return t<max};
+ if(job==='titan'||job==='trap'){start(job,0);let n=0,stuck=0;for(let a=0;a<6.2&&n<8;a+=.3)for(let q=60;q<900;q+=6){const x=Math.sin(a)*q,z=-Math.cos(a)*q,h=Land.h(x,z)-Land.lake;if(h<.5||h>1.4)continue;const m=Land.nor(x,z,new THREE.Vector3(),4),to=Math.atan2(m.x,-m.z);n++;
+    for(const back of[0,1]){off();Events.clear();G.power=300;P.place(x,z,to+back*Math.PI);run(1);SAVE.easy=0;if(back)inp.brk=1;else inp.go=1;run(14);off();SAVE.easy=1;G.target={x:0,z:0,home:1};inp.go=1;if(run(40,()=>Land.h(P.p.x,P.p.z)<Land.lake+.3)>=40)stuck++}break}
+   off();ok('out of the lake',n>3&&!stuck,n,stuck)}
+ if(job==='europa'){start('europa',0);let n=0,l=0,inside=0;for(const m of G.marks.filter(m=>m.wide).slice(0,4)){n++;if(!trip(m.x+m.solid+m.wide+4,m.z,-Math.PI/2,m.x-m.solid-90,m.z,110))l++;P.place(m.x+m.ax*(m.solid+1),m.z+m.az*(m.solid+1),0);run(1);if(Math.hypot(P.p.x-m.x,P.p.z-m.z)<m.solid+m.wide)inside++}ok('around giant ice blocks',n&&!l,n,l);ok('ice blocks are solid from end to end',!inside)}
+ if(job==='far'){start('mars',2);ok('home from 2 km away',trip(0,-2200,0,0,0,450));start('moon',0);ok('home from 3 km away',trip(-2500,1500,0,0,0,450))}
+ if(job==='moon'){const word=()=>{const s=[],o=Msg.push;Msg.push=(...a)=>{s.push(a[0]);return o(...a)};G.power=61;run(3);G.power=1;run(3);Msg.push=o;return s.filter(t=>/minute left|battery is empty/.test(t)).length+(G.target.home?1:0)};
+   start('moon',1);const a=word();start('moon',1);ok('time warnings on every mission',a===3&&word()===3);
+   start('moon',1);ok('the lander in the way',[0,2,4].every(a=>trip(Math.sin(a)*8,-Math.cos(a)*8,a+Math.PI,-Math.sin(a)*90,Math.cos(a)*90,40)));
+   start('moon',1);run(1);$('bDrn').click();run(80,()=>G.mode==='drone');ok('buttons after the drone ran out of time',G.mode==='drive'&&/^Go/.test($('bGo').textContent)&&/^Drone/.test($('bDrn').textContent));
+   start('moon',1);run(1);video();pause();$('pause').querySelector('[data-a=q]').click();$('cardB').lastChild.click();ok('filming ends with the mission',!$('rec').classList.contains('on'));ok('a report with nothing in it',!/NaN|undefined/.test($('report').textContent));
+   start('moon',1);P.place(300,300,0);G.power=5;G.storm={at:0,s:1,c:.2};run(1);ok('a storm never adds time',G.power<=5);
+   start('moon',1);run(40,()=>{inp.go=1;return!Events.str});off();const S=Events.str&&Events.str.S[0];G.storm={at:0,s:1,c:30};if(S){P.place(S.x,S.z,P.yaw());run(.2)}ok('stones count during a storm',S&&!S.g)}
+ return o},job);for(const k in r)if(r[k][0]!=='ok')bad=1;console.log(job,JSON.stringify(r));await p.close()}}));await b.close();console.log(bad?'BAD':'bad driving ends well');process.exit(bad)})();

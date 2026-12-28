@@ -9,7 +9,8 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
   await self.clients.claim()})()));
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method!=='GET')return;
   if(u.origin===location.origin){if(!u.href.startsWith(self.registration.scope))return;
-    e.respondWith((async()=>{const c=await caches.open(VER);return await c.match(q.mode==='navigate'?'index.html':q,{ignoreSearch:true})||fetch(q)})())}
+    // a phone with a full or broken store may refuse it: then the network has to do
+    e.respondWith((async()=>{let h;try{h=await(await caches.open(VER)).match(q.mode==='navigate'?'index.html':q,{ignoreSearch:true})}catch(e){}return h||fetch(q)})())}
   else if(/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))
-    e.respondWith((async()=>{const c=await caches.open(FONTS),h=await c.match(q.url);if(h)return h;
-      const r=await fetch(q.url,{mode:'cors',credentials:'omit'});if(r.ok)await c.put(q.url,r.clone());return r})())});
+    e.respondWith((async()=>{let c,h;try{c=await caches.open(FONTS);h=await c.match(q.url)}catch(e){}if(h)return h;
+      const r=await fetch(q.url,{mode:'cors',credentials:'omit'});if(r.ok&&c)c.put(q.url,r.clone()).catch(()=>{});return r})())});
